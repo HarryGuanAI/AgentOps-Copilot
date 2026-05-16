@@ -1,0 +1,271 @@
+# 开发里程碑
+
+## 目标
+
+本路线图用于指导 AgentOps Copilot 从项目骨架到可演示 MVP 的开发过程。规划采用垂直切片优先的方式，每个阶段都应产出可运行、可验证、可展示的功能。
+
+## 开发原则
+
+- 先打通端到端主链路，再扩展页面和细节。
+- 每个阶段必须有明确验收标准。
+- Demo 数据和 E2E 验证要尽早进入项目。
+- 优先保证企业落地感：稳定部署、清晰日志、状态可追踪、失败可解释。
+- 不为了炫技引入过重架构。
+
+## Phase 0：项目骨架与基础设施
+
+目标：建立可运行的工程骨架。
+
+交付物：
+
+- `frontend/` Next.js 项目骨架。
+- `backend/` FastAPI 项目骨架。
+- `sdk/` Python SDK 目录骨架。
+- `infra/` Nginx 配置骨架。
+- `scripts/` 初始化和 Demo 数据脚本目录。
+- `docker-compose.yml`。
+- `.env.example`。
+- 后端健康检查接口。
+- PostgreSQL、Redis、Backend、Frontend、Worker、Nginx 可启动。
+
+验收标准：
+
+- `docker compose up -d` 可以启动基础服务。
+- `GET /api/v1/health` 返回 ok。
+- Nginx 能访问前端和 API。
+- Alembic 能执行空迁移或初始迁移。
+
+演示价值：
+
+- 证明项目不是文档草案，而是可运行产品骨架。
+
+## Phase 1：数据模型、迁移与 Demo Seed
+
+目标：建立核心数据库模型和第一批 Demo 数据。
+
+交付物：
+
+- SQLAlchemy 模型。
+- Alembic 初始迁移。
+- `agents`、`agent_versions`、`runs`、`spans`、`run_evidence`。
+- `evaluations`、`datasets`、`dataset_cases`、`evaluation_jobs`、`evaluation_case_results`。
+- `alerts`、`alert_rules`。
+- `copilot_sessions`、`copilot_messages`、`copilot_actions`。
+- `reports`。
+- `scripts/seed_demo_data.py`。
+- 核心 RAG 幻觉风险 Demo Run。
+
+验收标准：
+
+- 数据库迁移成功。
+- seed 脚本可重复执行。
+- seed 后至少有 2 个 Agent、4 个版本、30 条 Runs。
+- 核心 RAG 幻觉案例包含 6 个 Span、Evidence 和 Evaluation。
+
+演示价值：
+
+- 后续页面和 API 都有稳定数据来源。
+
+## Phase 2：Runs / Trace 垂直切片
+
+目标：打通第一条主演示链路的读取侧。
+
+交付物：
+
+- Runs API：
+  - `GET /api/v1/runs`
+  - `GET /api/v1/runs/{run_id}`
+  - `GET /api/v1/runs/{run_id}/spans`
+  - `GET /api/v1/runs/{run_id}/evidence`
+  - `GET /api/v1/runs/{run_id}/evaluation`
+- Runs 页面。
+- Trace Detail 页面。
+- Trace 时间线状态点和耗时条。
+- Evidence Tab。
+- Evaluation Tab。
+- Raw JSON Tab。
+
+验收标准：
+
+- 可以筛选 RAG 高风险 Run。
+- 可以打开上海差旅住宿报销幻觉案例。
+- Trace Detail 展示 6 个 Span。
+- Evidence Tab 高亮“650 元/天”无证据结论。
+- Evaluation Tab 显示总分 62 和 high 风险。
+
+演示价值：
+
+- 用户能看到 AgentOps 如何还原一次高风险 RAG 运行。
+
+## Phase 3：Trace Ingestion 与 SDK 接入
+
+目标：让外部项目可以上报 Trace。
+
+交付物：
+
+- `POST /api/v1/ingest/traces`。
+- 固定 API Key 认证。
+- Agent / Version 自动创建。
+- Python SDK：
+  - `AgentOpsClient`
+  - `trace()`
+  - `span()`
+- LangGraph callback。
+- SDK 单元测试。
+- RAG 接入示例。
+- Workflow 接入示例。
+
+验收标准：
+
+- SDK 可以上报一个 Run 和多个 Spans。
+- 上报失败不会影响业务主流程。
+- LangGraph callback 能生成 workflow_node 和 tool_call Span。
+- 上报后 Runs 页面能看到新数据。
+
+演示价值：
+
+- 证明平台不是静态 Demo，而是能接入真实 Agent。
+
+## Phase 4：评测与 Worker
+
+目标：打通自动评测和 Dataset 回归评测。
+
+交付物：
+
+- Celery Worker。
+- 模型客户端。
+- RAG evaluator。
+- Workflow evaluator。
+- `extract_run_evidence`。
+- `evaluate_run`。
+- `evaluate_dataset_job`。
+- Evaluations API。
+- Datasets Tab。
+- Evaluation Jobs Tab。
+- Job 详情。
+
+验收标准：
+
+- Trace 上报后自动触发 Run 级评测。
+- Evaluation Job 可以异步执行。
+- 样本级结果可以分页查看。
+- 从 Run 加入 Dataset Case 可用。
+- 模型 fake client 测试覆盖合法 JSON、非法 JSON 和 timeout。
+
+演示价值：
+
+- 证明 AgentOps 不只是日志平台，而是有质量评测闭环。
+
+## Phase 5：Copilot 诊断闭环
+
+目标：让 Copilot 能基于证据诊断，并执行确认后的动作。
+
+交付物：
+
+- Copilot API：
+  - sessions
+  - messages
+  - SSE stream
+  - actions confirm
+- Copilot 右侧面板。
+- Copilot 全屏页。
+- Evidence 面板。
+- Actions 面板。
+- “加入回归测试集”可确认动作。
+- 基于当前 Run 的高风险诊断。
+
+验收标准：
+
+- 在 Trace Detail 中询问“这次运行为什么高风险？”可以获得流式回答。
+- 回答引用当前 Run 的 Evidence 和 Evaluation。
+- Evidence 面板能显示引用对象。
+- 用户确认后可以把该 Run 加入 Dataset。
+- Copilot 不在无数据或模型失败时伪造诊断。
+
+演示价值：
+
+- 形成第一条完整闭环：发现问题 -> 证据诊断 -> 建议 -> 沉淀测试样本。
+
+## Phase 6：Overview、Agents、Alerts、Reports
+
+目标：补齐主页面，形成完整产品体验。
+
+交付物：
+
+- Dashboard API。
+- Overview 页面。
+- Agents API 和页面。
+- Agent 详情页。
+- Alerts API 和页面。
+- Rules Tab。
+- Reports API。
+- Reports Tab。
+- Markdown 报告保存和查看。
+
+验收标准：
+
+- Overview 显示 8 个核心指标、趋势、排行、最近异常。
+- Agents 页面显示接入状态、版本和健康摘要。
+- Alerts 页面支持确认和标记解决。
+- Rules Tab 支持启用禁用、阈值和时间窗口配置。
+- Reports Tab 可查看评测、异常诊断和版本对比报告。
+
+演示价值：
+
+- 产品从单条链路升级为完整 AgentOps 控制台。
+
+## Phase 7：测试、文档与演示打磨
+
+目标：让项目达到可开源、可部署、可展示的成品状态。
+
+交付物：
+
+- 后端测试。
+- Worker 测试。
+- SDK 测试。
+- 前端关键组件测试。
+- Playwright E2E。
+- Docker Compose 冒烟测试。
+- README 完善。
+- 部署指南。
+- SDK 接入指南。
+- Demo 演示脚本。
+- 架构说明和数据模型说明。
+
+验收标准：
+
+- 核心测试通过。
+- Docker Compose 一键启动成功。
+- E2E 跑通第一条 RAG 幻觉风险演示流。
+- 文档能指导用户启动项目、查看 Demo、接入 SDK。
+- GitHub 仓库没有私有笔记或本地复盘内容。
+
+演示价值：
+
+- 使用者可以看到完整、专业、可运行的开源项目。
+
+## 第一版 MVP 完成标准
+
+MVP 完成时必须具备：
+
+- Docker Compose 一键部署。
+- Demo 模式可用。
+- Overview、Agents、Runs、Trace Detail、Evaluations、Alerts、Copilot 页面可用。
+- 核心 RAG 幻觉风险案例可完整演示。
+- SDK 能接入真实 RAG 或 Workflow Agent。
+- Run 级评测和 Dataset 级评测可用。
+- Copilot 能基于证据输出诊断并执行确认动作。
+- README、部署指南、SDK 接入指南、架构文档完整。
+
+## 建议实现顺序
+
+1. Phase 0：项目骨架与基础设施。
+2. Phase 1：数据模型、迁移与 Demo Seed。
+3. Phase 2：Runs / Trace 垂直切片。
+4. Phase 5 的一部分：当前 Run Copilot 诊断和加入回归测试集。
+5. Phase 4：评测与 Worker。
+6. Phase 3：Trace Ingestion 与 SDK 接入。
+7. Phase 6：补齐 Overview、Agents、Alerts、Reports。
+8. Phase 7：测试、文档与演示打磨。
+
+说明：Phase 3 和 Phase 4 可以根据开发节奏交换，但第一条演示链路应优先完成。

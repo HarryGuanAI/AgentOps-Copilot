@@ -1,0 +1,16 @@
+.git/
+.private/
+frontend/node_modules/
+frontend/.next/
+frontend/.npm-cache/
+backend/__pycache__/
+backend/.pytest_cache/
+backend/.ruff_cache/
+**/__pycache__/
+*.pyc
+task_plan.md
+findings.md
+progress.md
+.env
+.env.*
+!.env.example
