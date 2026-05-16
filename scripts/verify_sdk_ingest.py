@@ -20,6 +20,7 @@ from agentops_client import AgentOpsClient  # noqa: E402
 DEFAULT_API_BASE_URL = "http://localhost/api/v1"
 DEFAULT_API_KEY = "change-me"
 DEFAULT_TIMEOUT_SECONDS = 10
+LONG_CONTEXT = "A" * 9000
 
 
 def main() -> int:
@@ -29,17 +30,11 @@ def main() -> int:
     trace_id = os.getenv("AGENTOPS_VERIFY_TRACE_ID", "sdk_verify_trace_manual_ingest")
     user_input = "SDK 验证：请记录一次 Trace Ingestion 手动上报。"
 
-    client = AgentOpsClient(
-        endpoint=f"{api_base_url}/ingest/traces",
-        api_key=api_key,
-        agent_name=os.getenv("AGENTOPS_VERIFY_AGENT_NAME", "SDK 验证 RAG 助手"),
-        agent_type=os.getenv("AGENTOPS_VERIFY_AGENT_TYPE", "rag"),
-        agent_version=os.getenv("AGENTOPS_VERIFY_AGENT_VERSION", "sdk-verify-v1"),
-        environment=os.getenv("AGENTOPS_VERIFY_ENVIRONMENT", "sdk_verify"),
-        model_name=os.getenv("AGENTOPS_VERIFY_MODEL_NAME", "deepseek-chat"),
-        prompt_hash=os.getenv("AGENTOPS_VERIFY_PROMPT_HASH", "sdk-verify-prompt"),
-        timeout_seconds=timeout_seconds,
-    )
+    try:
+        client = _build_client(api_base_url, api_key, timeout_seconds)
+    except ValueError as exc:
+        print(f"SDK Ingestion 验证失败：from_env 配置不完整：{exc}")
+        return 2
 
     with client.trace(user_input=user_input, trace_id=trace_id, metadata={"source": "verify_sdk_ingest"}) as trace:
         with trace.span(
@@ -47,11 +42,32 @@ def main() -> int:
             name="verify_vector_search",
             input_payload={"query": "Trace Ingestion SDK 验证"},
         ) as span:
-            span.set_output({"doc_count": 2})
+            span.set_output(
+                {
+                    "doc_count": 2,
+                    "preview_docs": [
+                        {
+                            "title": "SDK 验证文档",
+                            "customer_id": "customer-001",
+                            "content": LONG_CONTEXT,
+                        }
+                    ],
+                }
+            )
 
         with trace.span(span_type="generation", name="verify_answer_generation") as span:
-            span.set_input({"context_docs": 2})
-            span.set_output({"answer": "SDK 已生成测试 Trace，并准备上报到 AgentOps Copilot。"})
+            span.set_input(
+                {
+                    "context_docs": 2,
+                    "headers": {"authorization": "Bearer verify-token"},
+                }
+            )
+            span.set_output(
+                {
+                    "answer": "SDK 已生成测试 Trace，并准备上报到 AgentOps Copilot。",
+                    "api_key": "verify-api-key",
+                }
+            )
 
     if client.last_error is not None:
         print(f"SDK Ingestion 验证失败：无法上报 Trace：{client.last_error}")
@@ -76,6 +92,26 @@ def main() -> int:
     print(f"Status: {run['status']}")
     print(f"Span 数量: {span_count}")
     return 0
+
+
+def _build_client(api_base_url: str, api_key: str, timeout_seconds: int) -> AgentOpsClient:
+    if _env_enabled("AGENTOPS_VERIFY_USE_FROM_ENV"):
+        return AgentOpsClient.from_env(timeout_seconds=timeout_seconds)
+    return AgentOpsClient(
+        endpoint=f"{api_base_url}/ingest/traces",
+        api_key=api_key,
+        agent_name=os.getenv("AGENTOPS_VERIFY_AGENT_NAME", "SDK 验证 RAG 助手"),
+        agent_type=os.getenv("AGENTOPS_VERIFY_AGENT_TYPE", "rag"),
+        agent_version=os.getenv("AGENTOPS_VERIFY_AGENT_VERSION", "sdk-verify-v1"),
+        environment=os.getenv("AGENTOPS_VERIFY_ENVIRONMENT", "sdk_verify"),
+        model_name=os.getenv("AGENTOPS_VERIFY_MODEL_NAME", "deepseek-chat"),
+        prompt_hash=os.getenv("AGENTOPS_VERIFY_PROMPT_HASH", "sdk-verify-prompt"),
+        timeout_seconds=timeout_seconds,
+    )
+
+
+def _env_enabled(name: str) -> bool:
+    return os.getenv(name, "").strip().lower() in {"1", "true", "yes", "on"}
 
 
 def _find_run(api_base_url: str, trace_id: str, timeout_seconds: int) -> dict:

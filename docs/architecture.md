@@ -722,7 +722,7 @@ sdk/
 - Span `input_payload` 和 `output_payload` 中超过 8192 字符的单个字符串会默认截断，并支持通过 `max_string_length` 或 `AGENTOPS_MAX_STRING_LENGTH` 配置。
 - Span 内抛出的异常会标记该 Span 和 Run 为 failed，同时业务异常继续抛给调用方。
 - 上报失败默认只写入 `client.last_error`，不影响业务主流程。
-- `scripts/verify_sdk_ingest.py` 可使用 SDK 发起一条测试 Trace，并通过 Runs API 查询 Run 和 Spans，验证 SDK -> Ingestion -> Runs 查询链路。
+- `scripts/verify_sdk_ingest.py` 可使用 SDK 发起一条测试 Trace，并通过 Runs API 查询 Run 和 Spans，验证 SDK -> Ingestion -> Runs 查询链路；设置 `AGENTOPS_VERIFY_USE_FROM_ENV=true` 时会使用 `AgentOpsClient.from_env()`，并覆盖环境变量初始化、敏感字段脱敏和超长字符串截断验证。
 
 ### 配置方式
 

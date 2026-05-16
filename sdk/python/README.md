@@ -13,7 +13,7 @@ Python SDK 用于把 RAG 助手和业务流程 Agent 的运行 Trace 上报到 A
 - Span `input_payload` / `output_payload` 默认递归脱敏 `password`、`token`、`api_key`、`secret`、`authorization`
 - Span `input_payload` / `output_payload` 中超过 8192 字符的单个字符串会默认截断，并追加 `...[truncated]` 标记
 - 脱敏字段和单字段截断长度可通过客户端参数或环境变量配置
-- 可配合仓库根目录的 `scripts/verify_sdk_ingest.py` 验证 SDK -> Ingestion -> Runs 查询链路
+- 可配合仓库根目录的 `scripts/verify_sdk_ingest.py` 验证 SDK -> Ingestion -> Runs 查询链路；`AGENTOPS_VERIFY_USE_FROM_ENV=true` 模式可覆盖 `from_env()`、脱敏和截断配置
 
 ## 快速示例
 

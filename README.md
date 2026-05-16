@@ -86,7 +86,7 @@ POST /api/v1/ingest/traces
 - `trace.span()`：记录检索、生成、工具调用等步骤的输入、输出、耗时、状态和异常。
 - Span 输入输出默认递归脱敏 `password`、`token`、`api_key`、`secret`、`authorization`，并支持通过 `redact_keys` 或 `AGENTOPS_REDACT_KEYS` 配置。
 - Span 输入输出中的单个字符串超过 8192 字符时默认截断，并支持通过 `max_string_length` 或 `AGENTOPS_MAX_STRING_LENGTH` 配置。
-- `scripts/verify_sdk_ingest.py`：使用本仓库 SDK 发起测试 Trace，并通过 Runs API 查询确认写入结果。
+- `scripts/verify_sdk_ingest.py`：使用本仓库 SDK 发起测试 Trace，并通过 Runs API 查询确认写入结果；可选 `from_env` 模式会覆盖环境变量初始化、脱敏和截断验证。
 
 当前验证状态：
 
@@ -127,6 +127,19 @@ npm run verify:runs
 验证 SDK 到 Ingestion API 的写入链路：
 
 ```bash
+python scripts/verify_sdk_ingest.py
+```
+
+如需验证 SDK `from_env()` 初始化、可配置脱敏和可配置截断，可显式提供 SDK 环境变量：
+
+```bash
+AGENTOPS_VERIFY_USE_FROM_ENV=true \
+AGENTOPS_ENDPOINT=http://localhost/api/v1/ingest/traces \
+AGENTOPS_API_KEY=change-me \
+AGENTOPS_AGENT_NAME="SDK 验证 RAG 助手" \
+AGENTOPS_AGENT_TYPE=rag \
+AGENTOPS_REDACT_KEYS=password,token,api_key,secret,authorization,customer_id \
+AGENTOPS_MAX_STRING_LENGTH=4096 \
 python scripts/verify_sdk_ingest.py
 ```
 
