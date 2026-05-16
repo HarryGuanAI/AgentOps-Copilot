@@ -225,3 +225,51 @@ def test_client_truncates_long_span_strings_by_default() -> None:
     assert len(content) == 8192
     assert content.endswith("...[truncated]")
     assert content.startswith("A" * 32)
+
+
+def test_client_allows_custom_redact_keys_and_max_string_length() -> None:
+    recorded_request = {}
+
+    def fake_post(url: str, *, headers: dict, json: dict, timeout: float) -> dict:
+        recorded_request["json"] = json
+        return {"status_code": 202, "body": {}}
+
+    client = AgentOpsClient(
+        endpoint="https://agentops.example.com/api/v1/ingest/traces",
+        api_key="test-api-key",
+        agent_name="configured-agent",
+        agent_type="workflow",
+        redact_keys={"customer_id", "session_cookie"},
+        max_string_length=32,
+        post=fake_post,
+    )
+
+    with client.trace(user_input="handle configured payload") as trace:
+        with trace.span(
+            span_type="tool_call",
+            name="call_crm",
+            input_payload={"customer_id": "cust-001", "password": "not-redacted-by-custom-set"},
+            output_payload={"session_cookie": "cookie-value", "notes": "B" * 80},
+        ):
+            pass
+
+    span_payload = recorded_request["json"]["spans"][0]
+    assert span_payload["input_payload"]["customer_id"] == "***"
+    assert span_payload["input_payload"]["password"] == "not-redacted-by-custom-set"
+    assert span_payload["output_payload"]["session_cookie"] == "***"
+    assert len(span_payload["output_payload"]["notes"]) == 32
+    assert span_payload["output_payload"]["notes"].endswith("...[truncated]")
+
+
+def test_client_from_env_reads_optional_redaction_and_truncation_settings(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("AGENTOPS_ENDPOINT", "https://agentops.example.com/api/v1/ingest/traces")
+    monkeypatch.setenv("AGENTOPS_API_KEY", "env-api-key")
+    monkeypatch.setenv("AGENTOPS_AGENT_NAME", "customer-support-agent")
+    monkeypatch.setenv("AGENTOPS_AGENT_TYPE", "rag")
+    monkeypatch.setenv("AGENTOPS_REDACT_KEYS", "customer_id, session_cookie")
+    monkeypatch.setenv("AGENTOPS_MAX_STRING_LENGTH", "64")
+
+    client = AgentOpsClient.from_env()
+
+    assert client.redact_keys == {"customer_id", "session_cookie"}
+    assert client.max_string_length == 64

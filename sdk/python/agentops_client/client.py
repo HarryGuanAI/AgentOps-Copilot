@@ -9,7 +9,7 @@ from uuid import uuid4
 
 import httpx
 
-from agentops_client.utils import redact_payload
+from agentops_client.utils import DEFAULT_MAX_STRING_LENGTH, redact_payload
 
 
 class AgentOpsReportError(RuntimeError):
@@ -60,6 +60,8 @@ class AgentOpsClient:
     model_name: str | None = None
     prompt_hash: str | None = None
     config: dict = field(default_factory=dict)
+    redact_keys: set[str] | None = None
+    max_string_length: int = DEFAULT_MAX_STRING_LENGTH
     timeout_seconds: float = 3.0
     raise_report_errors: bool = False
     post: Callable[..., Any] | None = None
@@ -88,6 +90,14 @@ class AgentOpsClient:
             "agent_version": env.get("AGENTOPS_AGENT_VERSION", "unknown"),
             "environment": env.get("AGENTOPS_ENVIRONMENT", "default"),
         }
+        if env.get("AGENTOPS_REDACT_KEYS"):
+            values["redact_keys"] = {
+                item.strip().lower()
+                for item in env["AGENTOPS_REDACT_KEYS"].split(",")
+                if item.strip()
+            }
+        if env.get("AGENTOPS_MAX_STRING_LENGTH"):
+            values["max_string_length"] = int(env["AGENTOPS_MAX_STRING_LENGTH"])
         values.update(overrides)
         return cls(**values)
 
@@ -204,7 +214,13 @@ class TraceContext:
                 "latency_ms": _latency_ms(self.started_at, ended_at),
                 "metadata": self.metadata,
             },
-            "spans": [span.payload() for span in self.spans],
+            "spans": [
+                span.payload(
+                    redact_keys=self.client.redact_keys,
+                    max_string_length=self.client.max_string_length,
+                )
+                for span in self.spans
+            ],
         }
 
 
@@ -244,7 +260,12 @@ class SpanContext:
     def set_output(self, payload: dict) -> None:
         self.output_payload = payload
 
-    def payload(self) -> dict:
+    def payload(
+        self,
+        *,
+        redact_keys: set[str] | None = None,
+        max_string_length: int = DEFAULT_MAX_STRING_LENGTH,
+    ) -> dict:
         ended_at = self.ended_at or _utc_now()
         return {
             "span_id": self.span_id,
@@ -255,8 +276,8 @@ class SpanContext:
             "started_at": _isoformat(self.started_at),
             "ended_at": _isoformat(ended_at),
             "latency_ms": _latency_ms(self.started_at, ended_at),
-            "input_payload": redact_payload(self.input_payload),
-            "output_payload": redact_payload(self.output_payload),
+            "input_payload": redact_payload(self.input_payload, redact_keys, max_string_length),
+            "output_payload": redact_payload(self.output_payload, redact_keys, max_string_length),
             "error_payload": self.error_payload,
             "metadata": self.metadata,
         }
