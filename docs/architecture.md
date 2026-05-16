@@ -180,7 +180,7 @@ GET /api/v1/runs/{run_id}/evaluation
 - Runs 右侧 Copilot 面板已接入当前选中 Run 的静态诊断，快捷问题包括高风险原因、无证据结论和修复建议，并展示会话、消息和 action 标识，支持 SSE 流式诊断文本和确认“加入回归测试集”。
 - Next.js 服务端渲染请求使用 `INTERNAL_API_BASE` 访问 Compose 内部的 `backend:8000/api`，避免服务端请求误走浏览器相对路径。
 - 前端提供 `npm run verify:runs` 作为核心演示链路质量门，验证上海差旅高风险 Run、6 个 Span、Evidence 的 650 元无证据结论、Evaluation 的 62 / high / hallucination_risk 88、Copilot 会话消息、SSE 事件、action pending/executed 状态流转，以及 Dataset Case 确认写入结果。
-- Trace Ingestion 第一段写入接口已落地，可接收外部 Run + Spans 并写入数据库；SDK 封装和 Worker 自动评测会在后续阶段补齐。
+- Trace Ingestion 第一段写入接口已落地，可接收外部 Run + Spans 并写入数据库；Python SDK 第一段手动埋点能力已落地，可采集 Trace / Span 并同步上报；LangGraph callback 和 Worker 自动评测会在后续阶段补齐。
 
 `GET /api/v1/runs` 支持分页、筛选和排序：
 
@@ -712,6 +712,14 @@ sdk/
 
 第一版只提供 Python SDK。前端或 Node.js SDK 不在 MVP 范围内。
 
+当前 SDK 已实现第一段手动埋点能力：
+
+- `AgentOpsClient` 初始化 endpoint、API Key、Agent 元数据和模型元数据。
+- `client.trace(...)` 记录一次用户请求，并在上下文退出时批量上报。
+- `trace.span(...)` 记录检索、生成、工具调用等步骤的输入、输出、耗时和状态。
+- Span 内抛出的异常会标记该 Span 和 Run 为 failed，同时业务异常继续抛给调用方。
+- 上报失败默认只写入 `client.last_error`，不影响业务主流程。
+
 ### 配置方式
 
 SDK 通过环境变量或初始化参数配置：
@@ -747,27 +755,32 @@ RAG 助手使用显式上下文管理器记录检索、生成、引用校验和�
 ```python
 from agentops_client import AgentOpsClient
 
-agentops = AgentOpsClient.from_env()
+agentops = AgentOpsClient(
+    endpoint="http://localhost/api/v1/ingest/traces",
+    api_key="change-me",
+    agent_name="Enterprise RAG Assistant",
+    agent_type="rag",
+    agent_version="v1",
+    environment="demo",
+)
 
 with agentops.trace(user_input=query, metadata={"request_id": request_id}) as trace:
-    with trace.span("intent", name="classify_intent") as span:
+    with trace.span(span_type="intent", name="classify_intent") as span:
         intent = classify_intent(query)
         span.set_output({"intent": intent})
 
-    with trace.span("retrieval", name="vector_search") as span:
+    with trace.span(span_type="retrieval", name="vector_search") as span:
         docs = retriever.search(query, top_k=5)
         span.set_input({"query": query, "top_k": 5})
         span.set_output({"documents": docs})
 
-    with trace.span("generation", name="deepseek_chat") as span:
+    with trace.span(span_type="generation", name="deepseek_chat") as span:
         answer = llm.generate(query=query, documents=docs)
         span.set_output({"answer": answer})
 
-    with trace.span("citation_check", name="citation_validator") as span:
+    with trace.span(span_type="citation_check", name="citation_validator") as span:
         citation_result = validate_citations(answer, docs)
         span.set_output(citation_result)
-
-    trace.finish(status="success", output_summary=answer)
 ```
 
 要求：

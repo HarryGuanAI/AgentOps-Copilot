@@ -26,6 +26,7 @@ AgentOps Copilot 是一个面向企业 AI Agent 的可观测、自动评测与�
 - Runs / Trace 读取 API 与 Runs 页面，可查询运行列表、打开 Trace Detail、切换 Evidence / Evaluation / Raw JSON，并查看 Span 详情。
 - 当前 Run Copilot 诊断接口与 Runs 右侧 Copilot 面板，可基于 Run、Span、Evidence 和 Evaluation 返回中文结构化诊断，记录会话消息和建议动作，并确认写入回归测试样本。
 - Trace Ingestion 第一段接口，可通过固定 API Key 接收外部 Run + Spans，并自动创建或复用 Agent / Version。
+- Python SDK 第一段手动埋点能力，可用 `AgentOpsClient.trace()` 和 `trace.span()` 采集并上报一次运行。
 
 已完成的设计文档：
 
@@ -84,6 +85,7 @@ POST /api/v1/ingest/traces
 - 前端 `/runs` 页面本机构建通过，并已完成 Docker 镜像级验证。
 - `verify:runs` 可验证核心 RAG 幻觉风险演示链路：上海差旅问题、6 个 Span、Evidence 中的 650 元无证据结论、Evaluation 中的 62 / high / hallucination_risk 88、Copilot 会话消息、SSE 事件、pending/action executed 状态流转，以及“加入回归测试集”确认写入结果。
 - Copilot 后端已拆分 `context_builder`、`rule_diagnoser`、`model_diagnoser` 和 `orchestrator`，并支持在 `rule`、`model_fake` 与 `model_real` 三种诊断器之间切换；`model_fake` 已经过 prompt payload、fake client 和结构化结果校验链路，`model_real` 已接入 OpenAI-compatible Chat Completions 客户端、超时、错误分类和手动验证脚本。
+- SDK 第一段已支持手动埋点、Span 输入输出记录、异常状态标记和失败不影响业务主流程的同步上报。
 
 ## 本地启动
 
@@ -157,6 +159,6 @@ docker compose exec backend python scripts/seed_demo_data.py --reset-demo
 
 ## 已知限制
 
-- SDK 上报封装、Worker 自动评测、真实模型 Copilot 的前端切换和生产化接入仍在后续阶段实现。
+- SDK LangGraph callback、环境变量初始化、批量缓冲、Worker 自动评测、真实模型 Copilot 的前端切换和生产化接入仍在后续阶段实现。
 - 当前 Copilot 默认诊断仍为规则版，不调用真实模型；`model_real` 已提供 API 开关和手动验证入口，但前端暂不暴露切换控件。诊断成功后会写入 `copilot_sessions`、`copilot_messages` 和 `copilot_actions`，并提供基于已生成诊断内容的 SSE 流式输出骨架。
 - Docker Compose 环境依赖 Docker Hub 镜像拉取，网络不稳定时可能需要重试前端镜像构建。

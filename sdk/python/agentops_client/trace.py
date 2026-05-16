@@ -1,15 +1,16 @@
 from contextlib import contextmanager
 from collections.abc import Iterator
 
-
-@contextmanager
-def trace() -> Iterator[None]:
-    """Trace 上下文管理器占位，Phase 3 会实现批量采集和上报。"""
-    yield
+from agentops_client.client import AgentOpsClient, SpanContext, TraceContext
 
 
 @contextmanager
-def span() -> Iterator[None]:
-    """Span 上下文管理器占位，Phase 3 会实现耗时、异常和载荷记录。"""
-    yield
+def trace(client: AgentOpsClient, **kwargs) -> Iterator[TraceContext]:
+    with client.trace(**kwargs) as trace_context:
+        yield trace_context
 
+
+@contextmanager
+def span(trace_context: TraceContext, **kwargs) -> Iterator[SpanContext]:
+    with trace_context.span(**kwargs) as span_context:
+        yield span_context
