@@ -121,6 +121,8 @@ GET /api/v1/runs/{run_id}/evaluation
 
 目标：让外部项目可以上报 Trace。
 
+当前状态：已完成第一段 Trace Ingestion API。后端提供 `POST /api/v1/ingest/traces`，使用 `X-AgentOps-Api-Key` 固定 API Key 认证，可接收一个 Run 和多个 Spans；接口会自动创建或复用 Agent / Agent Version，并按 `trace_id` 幂等写入 Run、替换该 Run 下的 Spans。SDK 封装、LangGraph callback 和上报后异步评测仍在后续阶段实现。
+
 交付物：
 
 - `POST /api/v1/ingest/traces`。
@@ -137,6 +139,7 @@ GET /api/v1/runs/{run_id}/evaluation
 
 验收标准：
 
+- API 可以接收一个 Run 和多个 Spans，并在数据库中创建或更新 Agent、Version、Run 和 Spans。
 - SDK 可以上报一个 Run 和多个 Spans。
 - 上报失败不会影响业务主流程。
 - LangGraph callback 能生成 workflow_node 和 tool_call Span。

@@ -187,7 +187,7 @@ erDiagram
 | `agent_id` | FK | 关联 `agents.id` |
 | `agent_version_id` | FK nullable | 关联 `agent_versions.id` |
 | `trace_id` | varchar | 外部 Trace ID |
-| `source` | varchar | `demo`、`ingest`、`seed` |
+| `source` | varchar | `demo`、`sdk`、`seed` |
 | `user_input` | text | 用户问题或任务请求 |
 | `input_summary` | varchar nullable | 列表用摘要 |
 | `status` | enum | `success`、`warning`、`failed`、`pending` |

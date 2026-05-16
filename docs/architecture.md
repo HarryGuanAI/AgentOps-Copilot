@@ -180,7 +180,7 @@ GET /api/v1/runs/{run_id}/evaluation
 - Runs 右侧 Copilot 面板已接入当前选中 Run 的静态诊断，快捷问题包括高风险原因、无证据结论和修复建议，并展示会话、消息和 action 标识，支持 SSE 流式诊断文本和确认“加入回归测试集”。
 - Next.js 服务端渲染请求使用 `INTERNAL_API_BASE` 访问 Compose 内部的 `backend:8000/api`，避免服务端请求误走浏览器相对路径。
 - 前端提供 `npm run verify:runs` 作为核心演示链路质量门，验证上海差旅高风险 Run、6 个 Span、Evidence 的 650 元无证据结论、Evaluation 的 62 / high / hallucination_risk 88、Copilot 会话消息、SSE 事件、action pending/executed 状态流转，以及 Dataset Case 确认写入结果。
-- 写入型 Trace Ingestion、SDK 上报和 Worker 自动评测会在后续阶段补齐。
+- Trace Ingestion 第一段写入接口已落地，可接收外部 Run + Spans 并写入数据库；SDK 封装和 Worker 自动评测会在后续阶段补齐。
 
 `GET /api/v1/runs` 支持分页、筛选和排序：
 
@@ -202,6 +202,15 @@ GET /api/v1/runs/{run_id}/evaluation
 ```text
 POST /api/v1/ingest/traces
 ```
+
+当前已实现第一段写入能力：
+
+- 使用 `X-AgentOps-Api-Key` 进行固定 API Key 认证，密钥来自 `AGENTOPS_API_KEY`。
+- 请求体包含一个 Run 和多个 Spans。
+- 根据 `agent_name`、`agent_type`、`environment` 自动创建或复用 Agent。
+- 根据 Agent、`agent_version` 和 `prompt_hash` 自动创建或复用 Agent Version。
+- 根据 `trace_id` 幂等写入 Run；重复上报同一 `trace_id` 会更新 Run，并替换该 Run 下的 Spans。
+- 当前接口只负责落库，不在请求内同步执行证据提取、自动评测或告警检测；这些任务会在 Worker 阶段异步补齐。
 
 该接口一次接收一个 Run 及其多个 Spans：
 

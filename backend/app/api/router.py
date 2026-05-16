@@ -2,9 +2,11 @@ from fastapi import APIRouter
 
 from app.api.v1.health import router as health_router
 from app.modules.copilot.router import router as copilot_router
+from app.modules.ingest.router import router as ingest_router
 from app.modules.runs.router import router as runs_router
 
 api_router = APIRouter()
 api_router.include_router(health_router, tags=["health"])
+api_router.include_router(ingest_router)
 api_router.include_router(runs_router)
 api_router.include_router(copilot_router)
