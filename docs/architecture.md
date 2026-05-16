@@ -246,7 +246,7 @@ POST /api/v1/ingest/traces
 }
 ```
 
-接口处理完成后应创建或更新 Agent、Agent Version、Run 和 Spans，并异步触发评测任务。
+当前接口处理完成后会创建或更新 Agent、Agent Version、Run 和 Spans；上报后异步触发证据提取、自动评测和告警检测属于 Worker 阶段的后续能力。
 
 上报认证：
 
@@ -723,7 +723,7 @@ sdk/
 
 ### 配置方式
 
-SDK 通过环境变量或初始化参数配置：
+SDK 当前通过初始化参数配置，后续会补充 `from_env()` 环境变量初始化入口：
 
 ```text
 AGENTOPS_ENDPOINT=http://backend:8000/api/v1/ingest/traces

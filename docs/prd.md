@@ -1304,7 +1304,7 @@ GET /api/v1/runs/{run_id}/evaluation
 POST /api/v1/ingest/traces
 ```
 
-该接口一次接收一个 Run 和多个 Spans，供 RAG SDK 和 LangGraph callback 使用。服务端接收后创建或更新 Agent、Agent Version、Run 和 Spans，并异步触发评测任务。
+该接口一次接收一个 Run 和多个 Spans，供 RAG SDK 和后续 LangGraph callback 使用。当前服务端接收后创建或更新 Agent、Agent Version、Run 和 Spans；自动评测调度属于 Worker 阶段的后续能力。
 
 上报认证使用固定 API Key：
 

@@ -16,7 +16,7 @@ AgentOps Copilot 是一个面向企业 AI Agent 的可观测、自动评测与�
 
 ## 项目状态
 
-当前项目已完成 Phase 0 和 Phase 1 的基础能力，并完成 Phase 2 的 Runs / Trace 垂直切片主体能力；Phase 5 当前 Run Copilot 诊断闭环已形成第一条可演示闭环，Phase 3 Trace Ingestion 已开始落地第一段写入接口。
+当前项目已完成 Phase 0 和 Phase 1 的基础能力，并完成 Phase 2 的 Runs / Trace 垂直切片主体能力；Phase 5 当前 Run Copilot 诊断闭环已形成第一条可演示闭环，Phase 3 已完成 Trace Ingestion API、Python SDK 手动埋点和 SDK 写入验证脚本的第一段。
 
 已完成能力包括：
 
@@ -79,9 +79,15 @@ POST /api/v1/ingest/traces
 
 该接口使用 `X-AgentOps-Api-Key` 认证，按 `trace_id` 幂等写入 Run，并替换该 Run 下的 Spans。首次上报会自动创建 Agent 和 Agent Version；重复上报同一 `trace_id` 会更新 Run 与 Spans，避免重复数据。
 
+已实现的 Phase 3 SDK 能力：
+
+- `AgentOpsClient.trace()`：记录一次用户请求并在上下文退出时上报。
+- `trace.span()`：记录检索、生成、工具调用等步骤的输入、输出、耗时、状态和异常。
+- `scripts/verify_sdk_ingest.py`：使用本仓库 SDK 发起测试 Trace，并通过 Runs API 查询确认写入结果。
+
 当前验证状态：
 
-- 后端健康检查、Demo seed 集成测试、Runs API、Trace Ingestion API 和 Copilot Run 诊断 / 确认动作 API 测试通过。
+- 后端健康检查、Demo seed 集成测试、Runs API、Trace Ingestion API、SDK 验证脚本和 Copilot Run 诊断 / 确认动作 API 测试通过。
 - 前端 `/runs` 页面本机构建通过，并已完成 Docker 镜像级验证。
 - `verify:runs` 可验证核心 RAG 幻觉风险演示链路：上海差旅问题、6 个 Span、Evidence 中的 650 元无证据结论、Evaluation 中的 62 / high / hallucination_risk 88、Copilot 会话消息、SSE 事件、pending/action executed 状态流转，以及“加入回归测试集”确认写入结果。
 - Copilot 后端已拆分 `context_builder`、`rule_diagnoser`、`model_diagnoser` 和 `orchestrator`，并支持在 `rule`、`model_fake` 与 `model_real` 三种诊断器之间切换；`model_fake` 已经过 prompt payload、fake client 和结构化结果校验链路，`model_real` 已接入 OpenAI-compatible Chat Completions 客户端、超时、错误分类和手动验证脚本。

@@ -9,6 +9,7 @@ Python SDK 用于把 RAG 助手和业务流程 Agent 的运行 Trace 上报到 A
 - Trace 结束时批量上报一个 Run 和多个 Spans
 - Span 自动记录开始、结束、耗时、状态和异常信息
 - 上报失败默认不影响业务主流程
+- 可配合仓库根目录的 `scripts/verify_sdk_ingest.py` 验证 SDK -> Ingestion -> Runs 查询链路
 
 ## 快速示例
 
