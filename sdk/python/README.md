@@ -10,6 +10,7 @@ Python SDK 用于把 RAG 助手和业务流程 Agent 的运行 Trace 上报到 A
 - Span 自动记录开始、结束、耗时、状态和异常信息
 - 上报失败默认不影响业务主流程
 - `AgentOpsClient.from_env()` 可从标准环境变量初始化客户端
+- `AgentOpsLangGraphCallback` 可记录 Workflow Agent 的节点、工具调用和审批检查点
 - Span `input_payload` / `output_payload` 默认递归脱敏 `password`、`token`、`api_key`、`secret`、`authorization`
 - Span `input_payload` / `output_payload` 中超过 8192 字符的单个字符串会默认截断，并追加 `...[truncated]` 标记
 - 脱敏字段和单字段截断长度可通过客户端参数或环境变量配置
@@ -38,6 +39,40 @@ with agentops.trace(user_input="员工去上海出差需要哪些住宿报销凭
     with trace.span(span_type="generation", name="answer_generation") as span:
         span.set_output({"answer": "需要酒店发票和出差审批单。"})
 ```
+
+## LangGraph / Workflow 示例
+
+第一段 callback 提供轻量方法，用于在 Workflow Agent 执行过程中记录节点、工具调用和审批检查点。它不吞业务异常；如果某一步失败，调用方仍应按业务逻辑继续抛出或处理异常。
+
+```python
+from agentops_client import AgentOpsClient, AgentOpsLangGraphCallback
+
+agentops = AgentOpsClient.from_env()
+callback = AgentOpsLangGraphCallback(
+    client=agentops,
+    user_input="帮我给 A 客户生成 8 折报价并提交审批",
+    metadata={"workflow": "quote_approval"},
+)
+
+callback.start_run()
+try:
+    callback.on_node_start("parse_task", input_payload={"request": "8 折报价"})
+    callback.on_node_end("parse_task", output_payload={"intent": "create_quote"})
+
+    callback.on_tool_start("create_quote", input_payload={"discount": 0.8})
+    callback.on_tool_end("create_quote", output_payload={"quote_id": "quote-001"})
+
+    callback.on_approval_start("discount_approval", input_payload={"threshold": 0.85})
+    callback.on_approval_end("discount_approval", output_payload={"required": True})
+except Exception as exc:
+    callback.on_tool_error("create_quote", exc)
+    callback.end_run(exc)
+    raise
+else:
+    callback.end_run()
+```
+
+上报时会生成 `workflow_node`、`tool_call` 和 `approval` Span，并复用 SDK 的脱敏、截断和失败上报策略。
 
 也可以使用环境变量初始化：
 
@@ -117,9 +152,8 @@ agentops = AgentOpsClient(
 - 当前 SDK 使用同步上报，适合开发、演示和轻量接入。
 - `raise_report_errors=False` 为默认值，上报失败会记录到 `client.last_error`，但不会打断业务流程。
 - 当前脱敏和单字段截断支持基础配置；整包大小限制和批量缓冲会在后续阶段补齐。
-- LangGraph callback 会在后续阶段补齐。
+- 当前 LangGraph callback 为第一段轻量适配层，覆盖节点、工具调用和审批检查点 Span；更深的真实框架事件自动适配可继续扩展。
 
 后续阶段会继续实现：
 
-- LangGraph callback
 - 整包大小限制与批量缓冲

@@ -180,7 +180,7 @@ GET /api/v1/runs/{run_id}/evaluation
 - Runs 右侧 Copilot 面板已接入当前选中 Run 的静态诊断，快捷问题包括高风险原因、无证据结论和修复建议，并展示会话、消息和 action 标识，支持 SSE 流式诊断文本和确认“加入回归测试集”。
 - Next.js 服务端渲染请求使用 `INTERNAL_API_BASE` 访问 Compose 内部的 `backend:8000/api`，避免服务端请求误走浏览器相对路径。
 - 前端提供 `npm run verify:runs` 作为核心演示链路质量门，验证上海差旅高风险 Run、6 个 Span、Evidence 的 650 元无证据结论、Evaluation 的 62 / high / hallucination_risk 88、Copilot 会话消息、SSE 事件、action pending/executed 状态流转，以及 Dataset Case 确认写入结果。
-- Trace Ingestion 第一段写入接口已落地，可接收外部 Run + Spans 并写入数据库；Python SDK 第一段手动埋点、环境变量初始化、可配置基础脱敏和可配置超长字符串截断能力已落地，可采集 Trace / Span 并同步上报；LangGraph callback、批量缓冲、整包大小限制和 Worker 自动评测会在后续阶段补齐。
+- Trace Ingestion 第一段写入接口已落地，可接收外部 Run + Spans 并写入数据库；Python SDK 第一版已支持手动埋点、LangGraph callback 第一段、环境变量初始化、可配置基础脱敏和可配置超长字符串截断，可采集 RAG / Workflow Agent Trace 与 Span 并同步上报；批量缓冲、整包大小限制和 Worker 自动评测会在后续阶段补齐。
 
 `GET /api/v1/runs` 支持分页、筛选和排序：
 
@@ -712,12 +712,13 @@ sdk/
 
 第一版只提供 Python SDK。前端或 Node.js SDK 不在 MVP 范围内。
 
-当前 SDK 已实现第一段手动埋点能力：
+当前 SDK 已实现第一版接入能力：
 
 - `AgentOpsClient` 初始化 endpoint、API Key、Agent 元数据和模型元数据。
 - `AgentOpsClient.from_env()` 从 `AGENTOPS_ENDPOINT`、`AGENTOPS_API_KEY`、`AGENTOPS_AGENT_NAME`、`AGENTOPS_AGENT_TYPE`、`AGENTOPS_AGENT_VERSION` 和 `AGENTOPS_ENVIRONMENT` 读取接入配置。
 - `client.trace(...)` 记录一次用户请求，并在上下文退出时批量上报。
 - `trace.span(...)` 记录检索、生成、工具调用等步骤的输入、输出、耗时和状态。
+- `AgentOpsLangGraphCallback` 记录 Workflow Agent 的 `workflow_node`、`tool_call` 和 `approval` Span。
 - Span `input_payload` 和 `output_payload` 默认递归脱敏 `password`、`token`、`api_key`、`secret`、`authorization` 字段，并支持通过 `redact_keys` 或 `AGENTOPS_REDACT_KEYS` 配置。
 - Span `input_payload` 和 `output_payload` 中超过 8192 字符的单个字符串会默认截断，并支持通过 `max_string_length` 或 `AGENTOPS_MAX_STRING_LENGTH` 配置。
 - Span 内抛出的异常会标记该 Span 和 Run 为 failed，同时业务异常继续抛给调用方。
@@ -801,29 +802,43 @@ with agentops.trace(user_input=query, metadata={"request_id": request_id}) as tr
 
 ### LangGraph Callback
 
-业务流程 Agent 使用 LangGraph callback 自动采集图节点、状态流转、工具调用和错误。
+业务流程 Agent 使用 LangGraph callback 第一段适配层采集图节点、工具调用、审批检查点和错误。
 
 ```python
-from agentops_client.langgraph_callback import AgentOpsLangGraphCallback
+from agentops_client import AgentOpsClient, AgentOpsLangGraphCallback
 
-callback = AgentOpsLangGraphCallback.from_env(
+agentops = AgentOpsClient.from_env()
+callback = AgentOpsLangGraphCallback(
+    client=agentops,
     user_input=user_request,
     metadata={"workflow": "quote_approval"},
 )
 
-result = graph.invoke(
-    initial_state,
-    config={"callbacks": [callback]},
-)
+callback.start_run()
+try:
+    callback.on_node_start("parse_task", input_payload={"request": user_request})
+    parsed = parse_task(user_request)
+    callback.on_node_end("parse_task", output_payload=parsed)
+
+    callback.on_tool_start("create_quote", input_payload={"discount": 0.8})
+    quote = create_quote(parsed)
+    callback.on_tool_end("create_quote", output_payload={"quote_id": quote["id"]})
+
+    callback.on_approval_start("discount_approval", input_payload={"threshold": 0.85})
+    callback.on_approval_end("discount_approval", output_payload={"required": True})
+except Exception as exc:
+    callback.on_tool_error("create_quote", exc)
+    callback.end_run(exc)
+    raise
+else:
+    callback.end_run()
 ```
 
 采集内容：
 
-- 图执行开始和结束。
 - 节点开始和结束。
 - 节点输入和输出摘要。
 - 工具调用名称、参数摘要、结果摘要。
-- 状态流转摘要。
 - 人工审批检查点。
 - 错误和异常。
 
@@ -832,7 +847,6 @@ LangGraph callback 输出的 Span 类型：
 - `workflow_node`
 - `tool_call`
 - `approval`
-- `evaluation`
 
 ### 批量上报
 
@@ -939,8 +953,8 @@ RAG 助手最小接入只需要：
 
 流程 Agent 最小接入只需要：
 
-- 初始化 LangGraph callback。
-- 在 `graph.invoke` config 中传入 callback。
+- 初始化 `AgentOpsLangGraphCallback`。
+- 在业务流程关键步骤显式调用节点、工具和审批检查点方法。
 
 ### 第一版边界
 
@@ -1262,7 +1276,7 @@ Copilot 输出可以分为：
 MVP 使用两种接入方式：
 
 - RAG 助手通过 `agentops_client` SDK 手动埋点，记录检索、生成、引用、成本、延迟和错误。
-- 业务流程 Agent 通过 LangGraph callback 采集节点执行、状态流转、工具调用、审批检查点和错误。
+- 业务流程 Agent 通过 LangGraph callback 第一段适配层采集关键节点、工具调用、审批检查点和错误。
 
 两个接入方式最终都会把标准化的 Run 和 Span 数据发送到 FastAPI ingestion API。
 

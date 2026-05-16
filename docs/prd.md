@@ -1113,8 +1113,8 @@ RAG 接入：
 LangGraph 接入：
 
 - 使用 `AgentOpsLangGraphCallback`。
-- 在 `graph.invoke(..., config={"callbacks": [callback]})` 中接入。
-- 自动采集节点执行、状态流转、工具调用、审批检查点和错误。
+- 第一版提供轻量显式方法适配层，在业务流程执行时调用 `start_run()`、`on_node_start()` / `on_node_end()`、`on_tool_start()` / `on_tool_end()`、`on_approval_start()` / `on_approval_end()` 和 `end_run()`。
+- 采集工作流节点、工具调用、审批检查点和错误；更深的框架原生事件自动适配后续扩展。
 
 SDK 生产化要求：
 
@@ -1304,7 +1304,7 @@ GET /api/v1/runs/{run_id}/evaluation
 POST /api/v1/ingest/traces
 ```
 
-该接口一次接收一个 Run 和多个 Spans，供 RAG SDK 和后续 LangGraph callback 使用。当前服务端接收后创建或更新 Agent、Agent Version、Run 和 Spans；自动评测调度属于 Worker 阶段的后续能力。
+该接口一次接收一个 Run 和多个 Spans，供 RAG SDK 和 LangGraph callback 使用。当前服务端接收后创建或更新 Agent、Agent Version、Run 和 Spans；自动评测调度属于 Worker 阶段的后续能力。
 
 上报认证使用固定 API Key：
 
