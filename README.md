@@ -74,7 +74,7 @@ POST /api/v1/copilot/actions/add-to-regression-dataset:confirm
 - 后端健康检查、Demo seed 集成测试、Runs API 测试和 Copilot Run 诊断 / 确认动作 API 测试通过。
 - 前端 `/runs` 页面本机构建通过，并已完成 Docker 镜像级验证。
 - `verify:runs` 可验证核心 RAG 幻觉风险演示链路：上海差旅问题、6 个 Span、Evidence 中的 650 元无证据结论、Evaluation 中的 62 / high / hallucination_risk 88、Copilot 会话消息、SSE 事件、pending/action executed 状态流转，以及“加入回归测试集”确认写入结果。
-- Copilot 后端已拆分 `context_builder`、`rule_diagnoser`、`model_diagnoser` 和 `orchestrator`，并支持在 `rule`、`model_fake` 与 `model_real` 三种诊断器之间切换；`model_fake` 已经过 prompt payload、fake client 和结构化结果校验链路，`model_real` 已接入 OpenAI-compatible Chat Completions 客户端、超时和错误分类。
+- Copilot 后端已拆分 `context_builder`、`rule_diagnoser`、`model_diagnoser` 和 `orchestrator`，并支持在 `rule`、`model_fake` 与 `model_real` 三种诊断器之间切换；`model_fake` 已经过 prompt payload、fake client 和结构化结果校验链路，`model_real` 已接入 OpenAI-compatible Chat Completions 客户端、超时、错误分类和手动验证脚本。
 
 ## 本地启动
 
@@ -108,6 +108,32 @@ npm run verify:runs
 
 部署或演示前请修改 `.env` 中的 `AGENTOPS_API_KEY`、`ADMIN_PASSWORD` 和数据库密码。
 
+## 可选真实模型诊断验证
+
+默认 Copilot 诊断器仍为 `rule`，前端演示和 `verify:runs` 不依赖外部模型。需要手动验证真实模型路径时，可在后端运行环境配置 OpenAI-compatible Chat Completions 参数：
+
+```bash
+MODEL_API_BASE=https://api.deepseek.com
+MODEL_API_KEY=your-model-api-key
+COPILOT_MODEL=deepseek-chat
+```
+
+重启后端后，可以直接调用 API：
+
+```bash
+curl -X POST http://localhost/api/v1/copilot/run-diagnosis \
+  -H "Content-Type: application/json" \
+  -d '{"run_id":"demo_run_rag_shanghai_travel_hallucination","diagnoser":"model_real"}'
+```
+
+也可以运行开发辅助脚本，脚本会输出诊断结论、证据引用数量和建议动作状态：
+
+```bash
+python scripts/verify_copilot_model_real.py
+```
+
+如果未配置 `MODEL_API_KEY`，脚本会给出明确中文提示并退出，不会发起 API 请求。`model_real` 缺少密钥、认证失败、限流、超时或非法 JSON 输出时，后端返回 `503`，并且不会写入伪造的 Copilot 会话、消息或 action。
+
 ## 初始化 Demo 数据
 
 执行初始迁移和服务启动后，可以写入 Demo 数据：
@@ -122,6 +148,6 @@ docker compose exec backend python scripts/seed_demo_data.py --reset-demo
 
 ## 已知限制
 
-- Trace Ingestion、SDK 上报、Worker 自动评测和真实模型 Copilot 仍在后续阶段实现。
-- 当前 Copilot 默认诊断仍为规则版，不调用真实模型；`model_real` 需要配置 `MODEL_API_KEY` 后才会调用 OpenAI-compatible Chat Completions，缺少密钥、认证失败、限流、超时或非法 JSON 输出都会返回明确错误，不会伪造诊断。诊断成功后会写入 `copilot_sessions`、`copilot_messages` 和 `copilot_actions`，并提供基于已生成诊断内容的 SSE 流式输出骨架。
+- Trace Ingestion、SDK 上报、Worker 自动评测、真实模型 Copilot 的前端切换和生产化接入仍在后续阶段实现。
+- 当前 Copilot 默认诊断仍为规则版，不调用真实模型；`model_real` 已提供 API 开关和手动验证入口，但前端暂不暴露切换控件。诊断成功后会写入 `copilot_sessions`、`copilot_messages` 和 `copilot_actions`，并提供基于已生成诊断内容的 SSE 流式输出骨架。
 - Docker Compose 环境依赖 Docker Hub 镜像拉取，网络不稳定时可能需要重试前端镜像构建。

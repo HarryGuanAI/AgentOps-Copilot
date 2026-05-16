@@ -87,7 +87,7 @@ orchestrator.py     # 编排 session、message、action、SSE 和确认动作
 service.py          # 兼容入口，供 router 调用
 ```
 
-该拆分用于隔离上下文构造、诊断生成和流程编排。当前 `run-diagnosis` 请求可选择 `rule`、`model_fake` 或 `model_real` 诊断器，默认仍为 `rule`；`model_fake` 不调用外部模型，但会经过模型提示词载荷构造、fake client 返回、结构化结果解析和证据引用校验，用于稳定 API 契约、会话落库、证据引用和 action 编排路径；`model_real` 使用 OpenAI-compatible Chat Completions 客户端，复用 `MODEL_API_BASE`、`MODEL_API_KEY`、`COPILOT_MODEL`、`MODEL_TIMEOUT_SECONDS` 和 `MODEL_MAX_RETRIES` 配置。
+该拆分用于隔离上下文构造、诊断生成和流程编排。当前 `run-diagnosis` 请求可选择 `rule`、`model_fake` 或 `model_real` 诊断器，默认仍为 `rule`；`model_fake` 不调用外部模型，但会经过模型提示词载荷构造、fake client 返回、结构化结果解析和证据引用校验，用于稳定 API 契约、会话落库、证据引用和 action 编排路径；`model_real` 使用 OpenAI-compatible Chat Completions 客户端，复用 `MODEL_API_BASE`、`MODEL_API_KEY`、`COPILOT_MODEL`、`MODEL_TIMEOUT_SECONDS` 和 `MODEL_MAX_RETRIES` 配置，并可通过 `scripts/verify_copilot_model_real.py` 做开发环境手动验证。
 
 ## 前端目录结构
 
@@ -344,7 +344,7 @@ POST /api/v1/copilot/sessions/{session_id}/messages:stream
 POST /api/v1/copilot/actions/add-to-regression-dataset:confirm
 ```
 
-诊断接口输入 `run_id`，并可选传入 `diagnoser`：`rule`、`model_fake` 或 `model_real`。接口由 `context_builder` 读取当前 Run、Span、Evidence 和 Evaluation，再由所选 diagnoser 生成诊断结论、证据引用、业务风险、优化建议和 pending 建议动作，最后由 `orchestrator` 写入 `copilot_sessions`、`copilot_messages` 和 `copilot_actions`。模型诊断器会先将上下文格式化为模型提示词载荷，要求输出中文结构化 JSON 草稿，并通过解析器校验 `diagnosis_conclusion`、`evidence_refs`、`business_risks` 和 `optimization_suggestions`；结构不合法时不会生成诊断草稿。`model_real` 缺少密钥、认证失败、限流、超时或非法 JSON 输出时返回 `503`，并且不写入 Copilot 会话和 action。SSE 接口读取已生成的 assistant message、evidence refs 和 action，输出 `message_delta`、`evidence_refs`、`action_created` 和 `done` 事件。确认接口在用户确认后将当前 Run 写入回归测试 Dataset Case，以 `source_run_id` 做幂等复用，并把 action 更新为 executed。
+诊断接口输入 `run_id`，并可选传入 `diagnoser`：`rule`、`model_fake` 或 `model_real`。接口由 `context_builder` 读取当前 Run、Span、Evidence 和 Evaluation，再由所选 diagnoser 生成诊断结论、证据引用、业务风险、优化建议和 pending 建议动作，最后由 `orchestrator` 写入 `copilot_sessions`、`copilot_messages` 和 `copilot_actions`。模型诊断器会先将上下文格式化为模型提示词载荷，要求输出中文结构化 JSON 草稿，并通过解析器校验 `diagnosis_conclusion`、`evidence_refs`、`business_risks` 和 `optimization_suggestions`；结构不合法时不会生成诊断草稿。`model_real` 缺少密钥、认证失败、限流、超时或非法 JSON 输出时返回 `503`，并且不写入 Copilot 会话和 action。开发者可用 `python scripts/verify_copilot_model_real.py` 手动验证真实模型路径；脚本会检查 `MODEL_API_KEY`，并打印诊断结论、证据引用数量和建议动作状态。SSE 接口读取已生成的 assistant message、evidence refs 和 action，输出 `message_delta`、`evidence_refs`、`action_created` 和 `done` 事件。确认接口在用户确认后将当前 Run 写入回归测试 Dataset Case，以 `source_run_id` 做幂等复用，并把 action 更新为 executed。
 
 `messages:stream` 使用 Server-Sent Events 返回分段内容、证据引用和待确认动作。
 

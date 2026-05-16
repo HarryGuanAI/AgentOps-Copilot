@@ -3,6 +3,7 @@ from sqlalchemy import func, select
 
 from app.db.session import SessionLocal
 from app.main import app
+from app.modules.copilot import model_diagnoser
 from app.modules.copilot.models import CopilotAction, CopilotMessage, CopilotSession
 from app.modules.evaluations.models import Dataset, DatasetCase
 from scripts.seed_demo_data import CORE_RAG_RUN_ID, seed_demo_data
@@ -114,6 +115,116 @@ def test_run_diagnosis_model_real_returns_503_when_model_is_not_configured() -> 
     with SessionLocal() as session:
         messages = list(session.scalars(select(CopilotMessage)))
         assert not any("Copilot 模型未配置" in message.content for message in messages)
+
+
+def test_run_diagnosis_model_real_can_use_configured_model_client(monkeypatch) -> None:
+    class FakeRealModelClient:
+        def __init__(
+            self,
+            api_base: str,
+            api_key: str,
+            model: str,
+            timeout_seconds: int,
+            max_retries: int,
+        ) -> None:
+            self.api_base = api_base
+            self.api_key = api_key
+            self.model = model
+            self.timeout_seconds = timeout_seconds
+            self.max_retries = max_retries
+
+        def create_run_diagnosis(self, prompt_payload: dict) -> dict:
+            assert prompt_payload["run"]["run_id"] == CORE_RAG_RUN_ID
+            assert prompt_payload["evaluation"]["metrics"]["hallucination_risk"] == 88
+            return {
+                "diagnosis_conclusion": "真实模型诊断草稿：本次运行高风险，650 元住宿上限缺少证据支持。",
+                "evidence_refs": [
+                    {
+                        "evidence_type": "unsupported_claim",
+                        "title": "无证据金额结论",
+                        "summary": "回答中的 650 元住宿费上限没有检索证据支持。",
+                        "source_id": "demo_evidence_core_unsupported_650",
+                    },
+                    {
+                        "evidence_type": "evaluation_metric",
+                        "title": "Evaluation 指标",
+                        "summary": "overall_score=62，risk_level=high，hallucination_risk=88。",
+                        "source_id": "demo_eval_rag_shanghai_travel_hallucination",
+                    },
+                ],
+                "business_risks": ["报销金额可能被错误放大，影响费用审核与合规判断。"],
+                "optimization_suggestions": ["金额类结论必须绑定明确证据；缺少上海上限时应提示人工确认。"],
+            }
+
+    seed_demo_data(reset_demo=True)
+    monkeypatch.setattr(model_diagnoser, "OpenAICompatibleCopilotModelClient", FakeRealModelClient)
+    client = TestClient(app)
+
+    response = client.post(
+        "/api/v1/copilot/run-diagnosis",
+        json={"run_id": CORE_RAG_RUN_ID, "diagnoser": "model_real"},
+    )
+
+    assert response.status_code == 200
+    data = response.json()
+    assert data["run_id"] == CORE_RAG_RUN_ID
+    assert data["session_id"].startswith("demo_copilot_session_")
+    assert data["assistant_message_id"].startswith("demo_copilot_message_")
+    assert "真实模型诊断草稿" in data["diagnosis_conclusion"]
+    assert "高风险" in data["diagnosis_conclusion"]
+    assert "650 元" in data["diagnosis_conclusion"]
+    assert any(ref["evidence_type"] == "unsupported_claim" and "650 元" in ref["summary"] for ref in data["evidence_refs"])
+    assert any(ref["evidence_type"] == "evaluation_metric" and "hallucination_risk=88" in ref["summary"] for ref in data["evidence_refs"])
+    assert any(action["action_type"] == "add_to_regression_dataset" for action in data["suggested_actions"])
+
+    messages_response = client.get(f"/api/v1/copilot/sessions/{data['session_id']}/messages")
+
+    assert messages_response.status_code == 200
+    messages_data = messages_response.json()
+    assert [message["role"] for message in messages_data["messages"]] == ["user", "assistant"]
+    assert "真实模型诊断草稿" in messages_data["messages"][1]["content"]
+    assert messages_data["actions"][0]["id"] == data["suggested_actions"][0]["action_id"]
+    assert messages_data["actions"][0]["status"] == "pending"
+
+
+def test_run_diagnosis_model_real_returns_503_for_invalid_model_structure_without_persisting(monkeypatch) -> None:
+    class InvalidRealModelClient:
+        def __init__(
+            self,
+            api_base: str,
+            api_key: str,
+            model: str,
+            timeout_seconds: int,
+            max_retries: int,
+        ) -> None:
+            pass
+
+        def create_run_diagnosis(self, prompt_payload: dict) -> dict:
+            return {
+                "diagnosis_conclusion": "缺少证据引用和建议的模型输出",
+                "evidence_refs": [],
+            }
+
+    seed_demo_data(reset_demo=True)
+    monkeypatch.setattr(model_diagnoser, "OpenAICompatibleCopilotModelClient", InvalidRealModelClient)
+    client = TestClient(app)
+
+    with SessionLocal() as session:
+        session_count_before = session.scalar(select(func.count()).select_from(CopilotSession))
+
+    response = client.post(
+        "/api/v1/copilot/run-diagnosis",
+        json={"run_id": CORE_RAG_RUN_ID, "diagnoser": "model_real"},
+    )
+
+    assert response.status_code == 503
+    assert "Copilot 模型不可用：模型诊断输出不符合结构要求" in response.json()["detail"]
+
+    with SessionLocal() as session:
+        session_count_after = session.scalar(select(func.count()).select_from(CopilotSession))
+        assert session_count_after == session_count_before
+        messages = list(session.scalars(select(CopilotMessage)))
+        assert not any("缺少证据引用和建议的模型输出" in message.content for message in messages)
 
 
 def test_run_diagnosis_returns_404_for_missing_run() -> None:
