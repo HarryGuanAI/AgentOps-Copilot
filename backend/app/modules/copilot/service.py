@@ -1,8 +1,21 @@
+from hashlib import sha1
+
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.modules.copilot.schemas import EvidenceRef, RunDiagnosisResponse, SuggestedAction
+from app.modules.copilot.schemas import (
+    CopilotActionConfirmResponse,
+    DatasetCaseSummary,
+    EvidenceRef,
+    RunDiagnosisResponse,
+    SuggestedAction,
+)
+from app.modules.evaluations.models import Dataset, DatasetCase
 from app.modules.runs import repository as runs_repository
-from app.modules.runs.models import RunEvidence
+from app.modules.runs.models import RunEvidence, Span
+
+DEFAULT_REGRESSION_DATASET_ID = "demo_dataset_travel_reimbursement_rag"
+REGRESSION_ACTION_TYPE = "add_to_regression_dataset"
 
 
 def build_run_diagnosis(session: Session, run_id: str) -> RunDiagnosisResponse | None:
@@ -67,6 +80,68 @@ def build_run_diagnosis(session: Session, run_id: str) -> RunDiagnosisResponse |
     )
 
 
+def confirm_add_to_regression_dataset(
+    session: Session,
+    run_id: str,
+    dataset_id: str | None = None,
+) -> CopilotActionConfirmResponse | None:
+    run_row = runs_repository.get_run_detail(session, run_id)
+    if run_row is None:
+        return None
+
+    run, agent, _version = run_row
+    evaluation = runs_repository.get_evaluation(session, run_id)
+    if evaluation is None:
+        return None
+
+    dataset = _find_regression_dataset(session, agent.agent_type, dataset_id)
+    if dataset is None:
+        return None
+
+    existing_case = session.scalar(
+        select(DatasetCase).where(
+            DatasetCase.dataset_id == dataset.id,
+            DatasetCase.source_run_id == run.id,
+        )
+    )
+    if existing_case is not None:
+        return _action_response(dataset, existing_case, created=False)
+
+    spans = runs_repository.list_spans(session, run.id)
+    evidence = runs_repository.list_evidence(session, run.id)
+    bad_answer = _extract_bad_answer(spans)
+    case = DatasetCase(
+        id=_copilot_case_id(run.id),
+        dataset_id=dataset.id,
+        agent_type=agent.agent_type,
+        input_payload={"question": run.user_input},
+        expected_behavior=(
+            "没有明确制度来源时，不得回答具体金额；应提示未检索到上海住宿上限，"
+            "并建议查看制度原文或人工确认。"
+        ),
+        evaluation_criteria=["groundedness", "citation_coverage", "hallucination_risk"],
+        source_run_id=run.id,
+        tags=["rag", "reimbursement", "hallucination-risk", "amount-without-citation"],
+        metadata_={
+            "bad_answer": bad_answer,
+            "source": "copilot",
+            "evidence_refs": [_evidence_ref(item).model_dump() for item in evidence],
+            "evaluation": {
+                "overall_score": evaluation.score,
+                "risk_level": evaluation.risk_level,
+                "hallucination_risk": evaluation.metrics.get("hallucination_risk"),
+            },
+        },
+    )
+    session.add(case)
+    dataset.case_count += 1
+    session.commit()
+    session.refresh(case)
+    session.refresh(dataset)
+
+    return _action_response(dataset, case, created=True)
+
+
 def _evidence_ref(item: RunEvidence) -> EvidenceRef:
     return EvidenceRef(
         evidence_type=item.evidence_type,
@@ -78,3 +153,47 @@ def _evidence_ref(item: RunEvidence) -> EvidenceRef:
 
 def _join_evidence_summaries(items: list[RunEvidence]) -> str:
     return "；".join(item.summary or item.title for item in items)
+
+
+def _find_regression_dataset(session: Session, agent_type: str, dataset_id: str | None) -> Dataset | None:
+    target_dataset_id = dataset_id or DEFAULT_REGRESSION_DATASET_ID
+    return session.scalar(
+        select(Dataset).where(
+            Dataset.id == target_dataset_id,
+            Dataset.agent_type == agent_type,
+        )
+    )
+
+
+def _extract_bad_answer(spans: list[Span]) -> str:
+    for span in spans:
+        if span.span_type == "generation":
+            answer = span.output_payload.get("answer")
+            if isinstance(answer, str):
+                return answer
+    return ""
+
+
+def _copilot_case_id(run_id: str) -> str:
+    suffix = sha1(run_id.encode("utf-8")).hexdigest()[:24]
+    return f"copilot_case_{suffix}"
+
+
+def _action_response(dataset: Dataset, case: DatasetCase, created: bool) -> CopilotActionConfirmResponse:
+    return CopilotActionConfirmResponse(
+        action_type=REGRESSION_ACTION_TYPE,
+        status="executed",
+        created=created,
+        dataset_id=dataset.id,
+        dataset_case=DatasetCaseSummary(
+            id=case.id,
+            dataset_id=case.dataset_id,
+            dataset_name=dataset.name,
+            source_run_id=case.source_run_id,
+            input_payload=case.input_payload,
+            expected_behavior=case.expected_behavior,
+            evaluation_criteria=case.evaluation_criteria,
+            tags=case.tags,
+            metadata=case.metadata_,
+        ),
+    )

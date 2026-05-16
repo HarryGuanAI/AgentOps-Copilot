@@ -28,3 +28,28 @@ class RunDiagnosisResponse(BaseModel):
     business_risks: list[str]
     optimization_suggestions: list[str]
     suggested_actions: list[SuggestedAction]
+
+
+class ConfirmRegressionDatasetRequest(BaseModel):
+    run_id: str
+    dataset_id: str | None = None
+
+
+class DatasetCaseSummary(BaseModel):
+    id: str
+    dataset_id: str
+    dataset_name: str
+    source_run_id: str | None
+    input_payload: dict
+    expected_behavior: str
+    evaluation_criteria: list
+    tags: list
+    metadata: dict
+
+
+class CopilotActionConfirmResponse(BaseModel):
+    action_type: str
+    status: str
+    created: bool
+    dataset_id: str
+    dataset_case: DatasetCaseSummary

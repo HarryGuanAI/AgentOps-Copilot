@@ -180,7 +180,7 @@ GET /api/v1/runs/{run_id}/evaluation
 
 目标：让 Copilot 能基于证据诊断，并执行确认后的动作。
 
-当前状态：已完成第一段静态诊断闭环。后端提供 `POST /api/v1/copilot/run-diagnosis`，输入 `run_id` 后读取 Run、Evidence 和 Evaluation，返回中文结构化诊断；前端 Runs 右侧 Copilot 面板已接入当前选中 Run，并展示快捷问题、证据引用、业务风险、优化建议和 pending 建议动作。
+当前状态：已完成当前 Run 静态诊断与首个确认动作闭环。后端提供 `POST /api/v1/copilot/run-diagnosis`，输入 `run_id` 后读取 Run、Evidence 和 Evaluation，返回中文结构化诊断；同时提供 `POST /api/v1/copilot/actions/add-to-regression-dataset:confirm`，可在用户确认后幂等写入 Dataset Case。前端 Runs 右侧 Copilot 面板已接入当前选中 Run，并展示快捷问题、证据引用、业务风险、优化建议和“加入回归测试集”确认按钮。
 
 交付物：
 
@@ -197,13 +197,15 @@ GET /api/v1/runs/{run_id}/evaluation
 - 基于当前 Run 的高风险诊断。
 - 静态规则版 Run 诊断接口：
   - `POST /api/v1/copilot/run-diagnosis`
+- 当前 Run 加入回归测试集确认接口：
+  - `POST /api/v1/copilot/actions/add-to-regression-dataset:confirm`
 
 验收标准：
 
 - 在 Trace Detail 中询问“这次运行为什么高风险？”可以获得结构化诊断；后续升级为流式回答。
 - 回答引用当前 Run 的 Evidence 和 Evaluation。
 - Evidence 面板能显示引用对象。
-- 建议动作以 pending/preview 方式展示；用户确认后加入 Dataset 属于后续写入闭环。
+- 建议动作以 pending 状态展示；用户确认后可幂等加入 Dataset，重复确认不会创建重复样本。
 - Copilot 不在无数据或模型失败时伪造诊断。
 
 演示价值：

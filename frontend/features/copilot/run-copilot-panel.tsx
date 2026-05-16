@@ -1,11 +1,11 @@
 "use client";
 
-import { AlertTriangle, ClipboardPlus, Loader2, MessageSquareText, Wrench } from "lucide-react";
+import { AlertTriangle, CheckCircle2, ClipboardPlus, Loader2, MessageSquareText, Wrench } from "lucide-react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 
-import { diagnoseRun } from "@/lib/api/copilot";
-import type { RunDiagnosis } from "@/lib/types/copilot";
+import { confirmAddToRegressionDataset, diagnoseRun } from "@/lib/api/copilot";
+import type { CopilotActionConfirmResult, RunDiagnosis } from "@/lib/types/copilot";
 
 const coreRunId = "demo_run_rag_shanghai_travel_hallucination";
 
@@ -23,6 +23,9 @@ export function RunCopilotPanel() {
   const [activeQuestion, setActiveQuestion] = useState(quickQuestions[0]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [actionResult, setActionResult] = useState<CopilotActionConfirmResult | null>(null);
+  const [isConfirmingAction, setIsConfirmingAction] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!runId) {
@@ -33,6 +36,8 @@ export function RunCopilotPanel() {
     let cancelled = false;
     setIsLoading(true);
     setError(null);
+    setActionResult(null);
+    setActionError(null);
     diagnoseRun(runId, activeQuestion)
       .then((result) => {
         if (!cancelled) {
@@ -55,6 +60,23 @@ export function RunCopilotPanel() {
       cancelled = true;
     };
   }, [activeQuestion, runId]);
+
+  const handleConfirmAction = async () => {
+    if (!runId) {
+      return;
+    }
+
+    setIsConfirmingAction(true);
+    setActionError(null);
+    try {
+      const result = await confirmAddToRegressionDataset(runId);
+      setActionResult(result);
+    } catch {
+      setActionError("确认动作执行失败，请稍后重试。");
+    } finally {
+      setIsConfirmingAction(false);
+    }
+  };
 
   if (pathname !== "/runs") {
     return <DefaultCopilotPanel />;
@@ -125,10 +147,37 @@ export function RunCopilotPanel() {
                 <div className="flex items-center justify-between gap-2">
                   <p className="text-sm font-semibold">{action.title}</p>
                   <span className="rounded-md border border-amber-200 px-2 py-1 text-xs font-semibold text-warning">
-                    {action.status}
+                    {actionResult?.action_type === action.action_type ? actionResult.status : action.status}
                   </span>
                 </div>
                 <p className="mt-2 text-sm leading-6 text-muted">{action.description}</p>
+                {action.action_type === "add_to_regression_dataset" ? (
+                  <div className="mt-3 space-y-3">
+                    <button
+                      type="button"
+                      onClick={handleConfirmAction}
+                      disabled={isConfirmingAction || actionResult?.action_type === action.action_type}
+                      className="inline-flex h-9 items-center gap-2 rounded-md bg-ink px-3 text-sm font-semibold text-white transition hover:bg-ink/90 disabled:cursor-not-allowed disabled:bg-slate-300"
+                    >
+                      {isConfirmingAction ? <Loader2 className="h-4 w-4 animate-spin" /> : <ClipboardPlus className="h-4 w-4" />}
+                      确认加入
+                    </button>
+                    {actionError ? <p className="text-sm text-danger">{actionError}</p> : null}
+                    {actionResult?.action_type === action.action_type ? (
+                      <div className="rounded-md border border-emerald-200 bg-emerald-50 p-3">
+                        <div className="flex items-center gap-2">
+                          <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                          <p className="text-sm font-semibold text-emerald-800">
+                            {actionResult.created ? "已加入回归测试集" : "已存在回归测试样本"}
+                          </p>
+                        </div>
+                        <p className="mt-2 text-sm leading-6 text-emerald-900">
+                          {actionResult.dataset_case.dataset_name} / {actionResult.dataset_case.id}
+                        </p>
+                      </div>
+                    ) : null}
+                  </div>
+                ) : null}
               </div>
             ))}
           </section>

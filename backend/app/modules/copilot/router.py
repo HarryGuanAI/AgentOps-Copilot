@@ -2,8 +2,13 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from app.db.session import get_db
-from app.modules.copilot.schemas import RunDiagnosisRequest, RunDiagnosisResponse
-from app.modules.copilot.service import build_run_diagnosis
+from app.modules.copilot.schemas import (
+    ConfirmRegressionDatasetRequest,
+    CopilotActionConfirmResponse,
+    RunDiagnosisRequest,
+    RunDiagnosisResponse,
+)
+from app.modules.copilot.service import build_run_diagnosis, confirm_add_to_regression_dataset
 from app.modules.runs import repository as runs_repository
 
 router = APIRouter(prefix="/copilot", tags=["copilot"])
@@ -18,3 +23,20 @@ def diagnose_run(payload: RunDiagnosisRequest, db: Session = Depends(get_db)) ->
     if diagnosis is None:
         raise HTTPException(status_code=404, detail="Evaluation 不存在")
     return diagnosis
+
+
+@router.post(
+    "/actions/add-to-regression-dataset:confirm",
+    response_model=CopilotActionConfirmResponse,
+)
+def confirm_add_to_regression_dataset_action(
+    payload: ConfirmRegressionDatasetRequest,
+    db: Session = Depends(get_db),
+) -> CopilotActionConfirmResponse:
+    if runs_repository.get_run_detail(db, payload.run_id) is None:
+        raise HTTPException(status_code=404, detail="Run 不存在")
+
+    action_result = confirm_add_to_regression_dataset(db, payload.run_id, payload.dataset_id)
+    if action_result is None:
+        raise HTTPException(status_code=404, detail="Dataset 或 Evaluation 不存在")
+    return action_result

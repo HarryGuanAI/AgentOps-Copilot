@@ -88,4 +88,29 @@ assert(
   "Copilot 诊断缺少 pending 的加入回归测试集建议动作"
 );
 
+const actionResult = await fetchJson(`${apiBaseUrl}/copilot/actions/add-to-regression-dataset:confirm`, {
+  method: "POST",
+  body: JSON.stringify({ run_id: coreRunId })
+});
+assert(actionResult.action_type === "add_to_regression_dataset", "Copilot 确认动作类型不正确");
+assert(actionResult.status === "executed", "Copilot 确认动作未执行成功");
+assert(actionResult.dataset_id === "demo_dataset_travel_reimbursement_rag", "Copilot 确认动作写入的数据集不正确");
+assert(actionResult.dataset_case?.source_run_id === coreRunId, "Copilot 确认动作缺少 source_run_id");
+assert(
+  actionResult.dataset_case?.dataset_name === "差旅报销高风险问答集",
+  "Copilot 确认动作返回的数据集名称不正确"
+);
+assert(
+  actionResult.dataset_case?.expected_behavior?.includes("不得回答具体金额"),
+  "Copilot 确认动作缺少期望行为"
+);
+assert(
+  actionResult.dataset_case?.tags?.includes("hallucination-risk"),
+  "Copilot 确认动作缺少 hallucination-risk 标签"
+);
+assert(
+  actionResult.dataset_case?.metadata?.bad_answer?.includes("650 元"),
+  "Copilot 确认动作缺少错误回答元数据"
+);
+
 console.log("Runs demo verification passed.");
