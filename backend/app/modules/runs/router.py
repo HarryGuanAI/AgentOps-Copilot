@@ -3,7 +3,7 @@ from sqlalchemy.orm import Session
 
 from app.db.session import get_db
 from app.modules.runs import repository
-from app.modules.runs.models import Run, RunEvidence, Span
+from app.modules.runs.models import Run, Span
 from app.modules.runs.schemas import (
     AgentSummary,
     AgentVersionSummary,
@@ -134,4 +134,3 @@ def _span_response(span: Span) -> SpanResponse:
         error_payload=span.error_payload,
         metadata=span.metadata_,
     )
-

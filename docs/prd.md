@@ -880,7 +880,7 @@ Copilot 支持：
 
 第一条垂直切片使用“差旅 / 报销制度”的 RAG 幻觉风险案例。
 
-当前实现备注：Demo seed 已包含该核心案例；后端读取接口已支持查询 Run、Trace Spans、Evidence 和 Evaluation；前端 Runs 页面已能呈现并切换 Trace Detail、Span 详情、Evidence、Evaluation 和 Raw JSON，并提供 `verify:runs` 自动化验证脚本。当前已新增 Trace Ingestion 第一段写入接口，支持通过 `X-AgentOps-Api-Key` 接收外部 Run + Spans，自动创建或复用 Agent / Agent Version，并按 `trace_id` 幂等更新 Run 与 Spans。Python SDK 已提供 `AgentOpsClient.trace()` 和 `trace.span()` 手动埋点能力，可在 Trace 结束时同步上报，并在上报失败时默认不影响业务主流程；`scripts/verify_sdk_ingest.py` 可用 SDK 发起测试 Trace，并通过 Runs API 查询确认写入结果。当前已新增 Copilot Run 诊断接口和 Runs 右侧 Copilot 面板，可返回诊断结论、证据引用、业务风险、优化建议和 pending 的“加入回归测试集”建议动作，并写入 Copilot 会话、消息与 action 记录；SSE 接口可基于已生成诊断输出 `message_delta`、`evidence_refs`、`action_created` 和 `done` 事件；用户确认后可幂等写入 Dataset Case，并将 action 更新为 executed。后端已拆分上下文构造、规则诊断、model diagnoser 和流程编排，`run-diagnosis` 支持 `rule`、`model_fake` 与 `model_real` 三种诊断器选择；`model_real` 使用 OpenAI-compatible Chat Completions 客户端，并在缺少密钥、认证失败、限流、超时或非法 JSON 输出时返回明确错误，不会伪造诊断。
+当前实现备注：Demo seed 已包含该核心案例；后端读取接口已支持查询 Run、Trace Spans、Evidence 和 Evaluation；前端 Runs 页面已能呈现并切换 Trace Detail、Span 详情、Evidence、Evaluation 和 Raw JSON，并提供 `verify:runs` 自动化验证脚本。当前已新增 Trace Ingestion 第一段写入接口，支持通过 `X-AgentOps-Api-Key` 接收外部 Run + Spans，自动创建或复用 Agent / Agent Version，并按 `trace_id` 幂等更新 Run 与 Spans。Python SDK 已提供 `AgentOpsClient.from_env()`、`AgentOpsClient.trace()`、`trace.span()` 和 `AgentOpsLangGraphCallback`，可在 Trace 结束时同步上报，并在上报失败时默认不影响业务主流程；`scripts/verify_sdk_ingest.py` 可用 SDK 发起测试 Trace，并通过 Runs API 查询确认写入结果。当前已新增 Worker 自动评测第一段：Trace 上报后触发 `run_evaluation_pipeline` 入队，Worker 可提取 Evidence、生成规则版 Evaluation、回写 Run 风险摘要，并按启用规则生成基础 Alert。当前已新增 Copilot Run 诊断接口和 Runs 右侧 Copilot 面板，可返回诊断结论、证据引用、业务风险、优化建议和 pending 的“加入回归测试集”建议动作，并写入 Copilot 会话、消息与 action 记录；SSE 接口可基于已生成诊断输出 `message_delta`、`evidence_refs`、`action_created` 和 `done` 事件；用户确认后可幂等写入 Dataset Case，并将 action 更新为 executed。后端已拆分上下文构造、规则诊断、model diagnoser 和流程编排，`run-diagnosis` 支持 `rule`、`model_fake` 与 `model_real` 三种诊断器选择；`model_real` 使用 OpenAI-compatible Chat Completions 客户端，并在缺少密钥、认证失败、限流、超时或非法 JSON 输出时返回明确错误，不会伪造诊断。
 
 场景：
 
@@ -1304,7 +1304,7 @@ GET /api/v1/runs/{run_id}/evaluation
 POST /api/v1/ingest/traces
 ```
 
-该接口一次接收一个 Run 和多个 Spans，供 RAG SDK 和 LangGraph callback 使用。当前服务端接收后创建或更新 Agent、Agent Version、Run 和 Spans；自动评测调度属于 Worker 阶段的后续能力。
+该接口一次接收一个 Run 和多个 Spans，供 RAG SDK 和 LangGraph callback 使用。当前服务端接收后创建或更新 Agent、Agent Version、Run 和 Spans，并触发 Worker 自动评测 pipeline 入队；第一段 Worker 使用规则版评测逻辑生成 Evidence、Evaluation 和基础 Alert，模型评测器会在后续阶段补齐。
 
 上报认证使用固定 API Key：
 

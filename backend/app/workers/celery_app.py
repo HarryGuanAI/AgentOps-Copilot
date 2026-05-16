@@ -15,6 +15,7 @@ celery_app.conf.update(
     task_soft_time_limit=240,
     task_default_queue="default",
     task_routes={
+        "app.workers.tasks.run_evaluation_pipeline": {"queue": "evaluation"},
         "app.workers.tasks.evaluate_run": {"queue": "evaluation"},
         "app.workers.tasks.extract_run_evidence": {"queue": "evaluation"},
         "app.workers.tasks.evaluate_dataset_job": {"queue": "evaluation"},
@@ -22,4 +23,3 @@ celery_app.conf.update(
         "app.workers.tasks.generate_report": {"queue": "reports"},
     },
 )
-

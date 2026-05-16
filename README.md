@@ -16,7 +16,7 @@ AgentOps Copilot 是一个面向企业 AI Agent 的可观测、自动评测与�
 
 ## 项目状态
 
-当前项目已完成 Phase 0 和 Phase 1 的基础能力，并完成 Phase 2 的 Runs / Trace 垂直切片主体能力；Phase 5 当前 Run Copilot 诊断闭环已形成第一条可演示闭环，Phase 3 Trace Ingestion 与 SDK 接入已完成第一版闭环。
+当前项目已完成 Phase 0 和 Phase 1 的基础能力，并完成 Phase 2 的 Runs / Trace 垂直切片主体能力；Phase 5 当前 Run Copilot 诊断闭环已形成第一条可演示闭环，Phase 3 Trace Ingestion 与 SDK 接入已完成第一版闭环，Phase 4 Worker 自动评测已完成第一段。
 
 已完成能力包括：
 
@@ -27,6 +27,7 @@ AgentOps Copilot 是一个面向企业 AI Agent 的可观测、自动评测与�
 - 当前 Run Copilot 诊断接口与 Runs 右侧 Copilot 面板，可基于 Run、Span、Evidence 和 Evaluation 返回中文结构化诊断，记录会话消息和建议动作，并确认写入回归测试样本。
 - Trace Ingestion 第一段接口，可通过固定 API Key 接收外部 Run + Spans，并自动创建或复用 Agent / Version。
 - Python SDK 第一版接入能力，可用 `AgentOpsClient.from_env()`、`AgentOpsClient.trace()`、`trace.span()` 和 `AgentOpsLangGraphCallback` 采集 RAG / Workflow Agent 运行，并可配置常见敏感字段脱敏和超长字符串截断。
+- Worker 自动评测第一段，可在 Trace 上报后触发 `run_evaluation_pipeline`，依次提取 Evidence、生成规则版 Run Evaluation，并执行基础告警规则检查。
 
 已完成的设计文档：
 
@@ -89,6 +90,14 @@ POST /api/v1/ingest/traces
 - Span 输入输出中的单个字符串超过 8192 字符时默认截断，并支持通过 `max_string_length` 或 `AGENTOPS_MAX_STRING_LENGTH` 配置。
 - `scripts/verify_sdk_ingest.py`：使用本仓库 SDK 发起测试 Trace，并通过 Runs API 查询确认写入结果；可选 `from_env` 模式会覆盖环境变量初始化、脱敏和截断验证。
 
+已实现的 Phase 4 Worker 第一段能力：
+
+- `run_evaluation_pipeline(run_id)`：串联 Evidence 提取、Run 级评测和告警检查。
+- `extract_run_evidence(run_id)`：从 retrieval / generation Span 中提取检索证据和无证据结论。
+- `evaluate_run(run_id)`：使用规则版评测器生成 `evaluations`，并回写 `runs.overall_score` 与 `runs.risk_level`。
+- `check_alert_rules(agent_id, run_id)`：根据启用的告警规则生成 `alerts`，并回写 `runs.alert_count`。
+- `POST /api/v1/ingest/traces` 成功落库后会触发 Worker pipeline 入队；入队失败不会影响 Trace 写入结果。
+
 当前验证状态：
 
 - 后端健康检查、Demo seed 集成测试、Runs API、Trace Ingestion API、SDK 验证脚本和 Copilot Run 诊断 / 确认动作 API 测试通过。
@@ -96,6 +105,7 @@ POST /api/v1/ingest/traces
 - `verify:runs` 可验证核心 RAG 幻觉风险演示链路：上海差旅问题、6 个 Span、Evidence 中的 650 元无证据结论、Evaluation 中的 62 / high / hallucination_risk 88、Copilot 会话消息、SSE 事件、pending/action executed 状态流转，以及“加入回归测试集”确认写入结果。
 - Copilot 后端已拆分 `context_builder`、`rule_diagnoser`、`model_diagnoser` 和 `orchestrator`，并支持在 `rule`、`model_fake` 与 `model_real` 三种诊断器之间切换；`model_fake` 已经过 prompt payload、fake client 和结构化结果校验链路，`model_real` 已接入 OpenAI-compatible Chat Completions 客户端、超时、错误分类和手动验证脚本。
 - SDK 第一版已支持手动埋点、LangGraph callback 第一段、环境变量初始化、Span 输入输出记录、可配置敏感字段脱敏、可配置超长字符串截断、异常状态标记和失败不影响业务主流程的同步上报。
+- Worker 第一段已支持 Trace 上报后的 Run 级规则评测链路；模型评测器、Dataset Job 全量执行和 Evaluations 页面仍在后续切片完善。
 
 ## 本地启动
 
@@ -194,6 +204,6 @@ docker compose exec backend python scripts/seed_demo_data.py --reset-demo
 
 ## 已知限制
 
-- SDK 批量缓冲、整包大小限制、Worker 自动评测、真实模型 Copilot 的前端切换和生产化接入仍在后续阶段实现。
+- SDK 批量缓冲、整包大小限制、模型评测器、Dataset Job 全量执行、真实模型 Copilot 的前端切换和生产化接入仍在后续阶段实现。
 - 当前 Copilot 默认诊断仍为规则版，不调用真实模型；`model_real` 已提供 API 开关和手动验证入口，但前端暂不暴露切换控件。诊断成功后会写入 `copilot_sessions`、`copilot_messages` 和 `copilot_actions`，并提供基于已生成诊断内容的 SSE 流式输出骨架。
 - Docker Compose 环境依赖 Docker Hub 镜像拉取，网络不稳定时可能需要重试前端镜像构建。

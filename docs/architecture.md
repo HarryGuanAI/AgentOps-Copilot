@@ -180,7 +180,7 @@ GET /api/v1/runs/{run_id}/evaluation
 - Runs 右侧 Copilot 面板已接入当前选中 Run 的静态诊断，快捷问题包括高风险原因、无证据结论和修复建议，并展示会话、消息和 action 标识，支持 SSE 流式诊断文本和确认“加入回归测试集”。
 - Next.js 服务端渲染请求使用 `INTERNAL_API_BASE` 访问 Compose 内部的 `backend:8000/api`，避免服务端请求误走浏览器相对路径。
 - 前端提供 `npm run verify:runs` 作为核心演示链路质量门，验证上海差旅高风险 Run、6 个 Span、Evidence 的 650 元无证据结论、Evaluation 的 62 / high / hallucination_risk 88、Copilot 会话消息、SSE 事件、action pending/executed 状态流转，以及 Dataset Case 确认写入结果。
-- Trace Ingestion 第一段写入接口已落地，可接收外部 Run + Spans 并写入数据库；Python SDK 第一版已支持手动埋点、LangGraph callback 第一段、环境变量初始化、可配置基础脱敏和可配置超长字符串截断，可采集 RAG / Workflow Agent Trace 与 Span 并同步上报；批量缓冲、整包大小限制和 Worker 自动评测会在后续阶段补齐。
+- Trace Ingestion 第一段写入接口已落地，可接收外部 Run + Spans 并写入数据库；Python SDK 第一版已支持手动埋点、LangGraph callback 第一段、环境变量初始化、可配置基础脱敏和可配置超长字符串截断，可采集 RAG / Workflow Agent Trace 与 Span 并同步上报；Worker 自动评测第一段已可在上报后触发 `run_evaluation_pipeline`，生成规则版 Evidence、Evaluation 和基础 Alert。批量缓冲、整包大小限制、模型评测器和 Dataset Job 全量执行会在后续阶段补齐。
 
 `GET /api/v1/runs` 支持分页、筛选和排序：
 
@@ -210,7 +210,7 @@ POST /api/v1/ingest/traces
 - 根据 `agent_name`、`agent_type`、`environment` 自动创建或复用 Agent。
 - 根据 Agent、`agent_version` 和 `prompt_hash` 自动创建或复用 Agent Version。
 - 根据 `trace_id` 幂等写入 Run；重复上报同一 `trace_id` 会更新 Run，并替换该 Run 下的 Spans。
-- 当前接口只负责落库，不在请求内同步执行证据提取、自动评测或告警检测；这些任务会在 Worker 阶段异步补齐。
+- 当前接口只在请求内完成落库；落库成功后触发 `run_evaluation_pipeline` 入队，证据提取、自动评测和告警检测由 Worker 异步执行，入队失败不影响 Trace 写入结果。
 
 该接口一次接收一个 Run 及其多个 Spans：
 
@@ -246,7 +246,7 @@ POST /api/v1/ingest/traces
 }
 ```
 
-当前接口处理完成后会创建或更新 Agent、Agent Version、Run 和 Spans；上报后异步触发证据提取、自动评测和告警检测属于 Worker 阶段的后续能力。
+当前接口处理完成后会创建或更新 Agent、Agent Version、Run 和 Spans，并触发 Worker pipeline 入队。第一段 Worker 使用规则版评测逻辑，后续可替换为模型评测器或更细粒度任务编排。
 
 上报认证：
 
@@ -510,6 +510,7 @@ MVP Docker Compose 可以先启动一个 `worker` 服务监听全部队列，架
 
 | 任务 | 队列 | 触发时机 | 主要职责 |
 |---|---|---|---|
+| `run_evaluation_pipeline` | evaluation | Trace 上报完成后 | 串联 Evidence 提取、Run 评测和告警检查 |
 | `evaluate_run` | evaluation | Trace 上报完成后 | 对单次 Run 执行自动评测，写入 `evaluations`，回写 `runs.overall_score` 和 `runs.risk_level` |
 | `extract_run_evidence` | evaluation | Trace 上报完成后 | 从 spans 中提取检索证据、引用映射和无证据结论，写入 `run_evidence` |
 | `evaluate_dataset_job` | evaluation | 创建 Evaluation Job 后 | 执行 Dataset 回归评测，写入 `evaluation_case_results`，汇总 `evaluation_jobs` |
@@ -531,13 +532,11 @@ sequenceDiagram
 
     SDK->>API: POST /api/v1/ingest/traces
     API->>DB: upsert Agent / Version / Run / Spans
-    API->>Q: enqueue extract_run_evidence(run_id)
-    API->>Q: enqueue evaluate_run(run_id)
+    API->>Q: enqueue run_evaluation_pipeline(run_id)
     API-->>SDK: 202 Accepted
     W->>DB: read Run and Spans
     W->>DB: write run_evidence
     W->>DB: write evaluations and update runs summary
-    W->>Q: enqueue check_alert_rules(agent_id, run_id)
     W->>DB: write alerts if triggered
 ```
 
@@ -593,8 +592,9 @@ Run 级评测任务没有单独 job 表，结果落在：
 
 后台任务需要尽量幂等，避免重试造成重复数据。
 
-- `evaluate_run(run_id)`：按 `(run_id, evaluation_type)` 查找已有评测，默认更新或覆盖最新结果。
-- `extract_run_evidence(run_id)`：按 `run_id` 删除旧的派生 evidence 后重建，或使用 `(run_id, evidence_type, title)` upsert。
+- `run_evaluation_pipeline(run_id)`：可重复执行；子任务使用稳定 ID 写入派生数据。
+- `evaluate_run(run_id)`：使用稳定评测 ID 更新或覆盖当前规则版结果。
+- `extract_run_evidence(run_id)`：删除旧的 Worker 派生 evidence 后重建，不删除 Demo 或人工证据。
 - `evaluate_dataset_job(job_id)`：如果 job 已是 `completed`，默认直接返回；如果是 `running` 且超时，可由维护任务标记失败后重跑。
 - `check_alert_rules(...)`：同一规则、同一 Agent、同一窗口内避免重复创建相同告警，可用 `dedupe_key` 写入 `alerts.metadata` 或后续结构化字段。
 - `generate_report(...)`：同一 scope 可生成多份报告，但保存时需要明确 title 和 report_type。

@@ -121,7 +121,7 @@ GET /api/v1/runs/{run_id}/evaluation
 
 目标：让外部项目可以上报 Trace。
 
-当前状态：已完成。后端提供 `POST /api/v1/ingest/traces`，使用 `X-AgentOps-Api-Key` 固定 API Key 认证，可接收一个 Run 和多个 Spans；接口会自动创建或复用 Agent / Agent Version，并按 `trace_id` 幂等写入 Run、替换该 Run 下的 Spans。SDK 已提供 `AgentOpsClient.from_env()`、`AgentOpsClient.trace()`、`trace.span()` 和 `AgentOpsLangGraphCallback`，可从环境变量读取接入配置，采集 RAG 手动埋点和 Workflow Agent 节点 / 工具调用 / 审批检查点，记录 Span 输入输出、耗时、异常状态，并在 Trace 结束时同步上报；Span 输入输出默认递归脱敏常见敏感字段，单个字符串超过 8192 字符时会截断并追加标记，且可通过客户端参数或环境变量调整脱敏字段和截断长度，上报失败默认不影响业务主流程。`scripts/verify_sdk_ingest.py` 可用 SDK 发一条测试 Trace，并通过 Runs API 查询确认写入结果；`AGENTOPS_VERIFY_USE_FROM_ENV=true` 模式可验证 `from_env()`、脱敏字段和截断长度配置。批量缓冲、整包大小限制和上报后异步评测会在后续阶段实现。
+当前状态：已完成。后端提供 `POST /api/v1/ingest/traces`，使用 `X-AgentOps-Api-Key` 固定 API Key 认证，可接收一个 Run 和多个 Spans；接口会自动创建或复用 Agent / Agent Version，并按 `trace_id` 幂等写入 Run、替换该 Run 下的 Spans。SDK 已提供 `AgentOpsClient.from_env()`、`AgentOpsClient.trace()`、`trace.span()` 和 `AgentOpsLangGraphCallback`，可从环境变量读取接入配置，采集 RAG 手动埋点和 Workflow Agent 节点 / 工具调用 / 审批检查点，记录 Span 输入输出、耗时、异常状态，并在 Trace 结束时同步上报；Span 输入输出默认递归脱敏常见敏感字段，单个字符串超过 8192 字符时会截断并追加标记，且可通过客户端参数或环境变量调整脱敏字段和截断长度，上报失败默认不影响业务主流程。`scripts/verify_sdk_ingest.py` 可用 SDK 发一条测试 Trace，并通过 Runs API 查询确认写入结果；`AGENTOPS_VERIFY_USE_FROM_ENV=true` 模式可验证 `from_env()`、脱敏字段和截断长度配置。批量缓冲和整包大小限制会在后续阶段实现。
 
 交付物：
 
@@ -158,14 +158,19 @@ GET /api/v1/runs/{run_id}/evaluation
 
 目标：打通自动评测和 Dataset 回归评测。
 
+当前状态：第一段已完成。Trace 上报成功后会触发 `run_evaluation_pipeline` 入队；Worker 任务可提取 retrieval / generation Span 中的证据，生成规则版 Run Evaluation，回写 Run 分数和风险等级，并根据启用的告警规则生成 Alert。当前仍是规则版最小闭环，模型评测器、Dataset Job 全量执行、样本级分页结果和 Evaluations 前端页会在后续切片补齐。
+
 交付物：
 
 - Celery Worker。
+- 规则版 Run evaluator 第一段。
+- `run_evaluation_pipeline`。
+- `extract_run_evidence`。
+- `evaluate_run`。
+- `check_alert_rules`。
 - 模型客户端。
 - RAG evaluator。
 - Workflow evaluator。
-- `extract_run_evidence`。
-- `evaluate_run`。
 - `evaluate_dataset_job`。
 - Evaluations API。
 - Datasets Tab。
@@ -174,7 +179,7 @@ GET /api/v1/runs/{run_id}/evaluation
 
 验收标准：
 
-- Trace 上报后自动触发 Run 级评测。
+- Trace 上报后自动触发 Run 级评测第一段。
 - Evaluation Job 可以异步执行。
 - 样本级结果可以分页查看。
 - 从 Run 加入 Dataset Case 可用。

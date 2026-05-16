@@ -589,6 +589,8 @@ Phase 2 已基于 `runs`、`spans`、`run_evidence` 和 `evaluations` 实现读�
 
 Phase 3 已基于 `agents`、`agent_versions`、`runs` 和 `spans` 实现 Trace Ingestion 第一版闭环。`POST /api/v1/ingest/traces` 会按 `agent_name + agent_type + environment` 复用 Agent，按 Agent、版本号和 `prompt_hash` 复用 Agent Version，按 `trace_id` 幂等更新 Run，并替换该 Run 下的 Spans。Python SDK 可通过手动埋点或 `AgentOpsLangGraphCallback` 上报数据；后者使用 `integration_type=langgraph_callback`，并生成 `workflow_node`、`tool_call` 和 `approval` Span。SDK 在生成 Span payload 时默认递归脱敏常见敏感字段，并截断超过 8192 字符的单个字符串；脱敏字段和截断阈值可通过客户端参数或环境变量配置，以降低敏感输入输出和超长上下文落库风险。SDK 验证脚本写入的数据使用 `source=sdk` 和独立 `environment`，不会被 Demo reset 清理。
 
+Phase 4 Worker 自动评测第一段已开始写入真实派生数据。`extract_run_evidence` 使用稳定 `worker_evidence_*` ID 写入 Worker 派生 Evidence；重跑时只替换 Worker 派生证据，不删除 Demo 或人工证据。`evaluate_run` 使用稳定 `worker_eval_*` ID 写入规则版 Run Evaluation，并回写 `runs.overall_score` 和 `runs.risk_level`。`check_alert_rules` 使用稳定 `worker_alert_*` ID 写入告警，并回写 `runs.alert_count`，避免任务重试造成重复告警。
+
 ## 关键查询支持
 
 ### Overview
