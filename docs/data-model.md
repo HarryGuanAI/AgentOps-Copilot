@@ -579,6 +579,14 @@ Workflow `metrics` 示例：
 - `evaluation_job_id`
 - `created_at`
 
+## 当前实现备注
+
+Phase 1 已完成核心表结构和初始迁移。当前实现采用字符串枚举与 JSONB 证据载荷，优先保证查询清晰、迁移简单和 Demo 数据可复现。
+
+Demo seed 使用稳定业务 ID 和 `demo` 来源字段写入数据，支持通过 `--reset-demo` 清理并重建 Demo 数据，不默认清空真实接入数据。
+
+Phase 2 已基于 `runs`、`spans`、`run_evidence` 和 `evaluations` 实现读取查询，支撑运行列表、Trace Detail、Evidence Tab 和 Evaluation Tab 的第一版展示。
+
 ## 关键查询支持
 
 ### Overview
@@ -680,4 +688,3 @@ Workflow `metrics` 示例：
 - 报告删除和归档状态。
 
 这些能力可以后续在不推翻核心模型的基础上扩展。
-

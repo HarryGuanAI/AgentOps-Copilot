@@ -16,7 +16,14 @@ AgentOps Copilot 是一个面向企业 AI Agent 的可观测、自动评测与�
 
 ## 项目状态
 
-当前项目已完成 Phase 0 和 Phase 1 的基础能力：工程骨架、Docker Compose 基础设施、核心数据模型、初始迁移和 Demo 数据初始化。
+当前项目已完成 Phase 0 和 Phase 1 的基础能力，并进入 Phase 2 的 Runs / Trace 垂直切片开发。
+
+已完成能力包括：
+
+- 工程骨架、Docker Compose 基础设施、后端健康检查和 Nginx 统一入口。
+- 核心数据模型、Alembic 初始迁移和幂等 Demo seed 脚本。
+- 第一条 RAG 幻觉风险核心案例，以及支撑 Overview、Runs、Evaluations、Alerts、Reports 的 Demo 数据。
+- Runs / Trace 读取 API 与 Runs 页面初版，可查询运行列表、Trace Spans、Evidence 和 Evaluation。
 
 已完成的设计文档：
 
@@ -41,6 +48,22 @@ AgentOps Copilot 是一个面向企业 AI Agent 的可观测、自动评测与�
 - Alembic 初始迁移。
 - 幂等 Demo seed 脚本。
 - 第一条 RAG 幻觉风险核心案例。
+
+已实现的 Phase 2 读取接口：
+
+```text
+GET /api/v1/runs
+GET /api/v1/runs/{run_id}
+GET /api/v1/runs/{run_id}/spans
+GET /api/v1/runs/{run_id}/evidence
+GET /api/v1/runs/{run_id}/evaluation
+```
+
+当前验证状态：
+
+- 后端健康检查、Demo seed 集成测试和 Runs API 测试通过。
+- 前端 `/runs` 页面本机构建通过。
+- 前端 Docker 镜像级验证需要在网络稳定后重新执行。
 
 ## 本地启动
 
@@ -78,3 +101,9 @@ docker compose exec backend python scripts/seed_demo_data.py --reset-demo
 脚本会创建 RAG 助手、业务流程 Agent、版本、Runs、Trace Spans、Evidence、Evaluation、Alerts、Datasets、Evaluation Jobs 和 Reports。
 
 核心 Demo 案例是“上海差旅住宿报销金额幻觉”：回答编造“650 元/天”，但检索证据没有支持该金额。
+
+## 已知限制
+
+- Trace Ingestion、SDK 上报、Worker 自动评测和 Copilot 流式诊断仍在后续阶段实现。
+- 当前 Phase 2 以前端读取和展示为主，写入型闭环动作会在 Copilot 诊断闭环阶段补齐。
+- Docker Compose 环境依赖 Docker Hub 镜像拉取，网络不稳定时可能需要重试前端镜像构建。

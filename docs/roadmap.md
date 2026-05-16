@@ -16,6 +16,8 @@
 
 目标：建立可运行的工程骨架。
 
+当前状态：已完成。基础目录、Docker Compose、FastAPI、Celery Worker、Next.js、PostgreSQL、Redis 和 Nginx 已建立，健康检查链路可用。
+
 交付物：
 
 - `frontend/` Next.js 项目骨架。
@@ -42,6 +44,8 @@
 ## Phase 1：数据模型、迁移与 Demo Seed
 
 目标：建立核心数据库模型和第一批 Demo 数据。
+
+当前状态：已完成。核心 SQLAlchemy 模型、Alembic 初始迁移和 Demo seed 脚本已落地。Demo 数据包含 RAG 与 Workflow 两类 Agent、版本、Runs、Spans、Evidence、Evaluations、Alerts、Datasets、Evaluation Jobs 和 Reports。
 
 交付物：
 
@@ -70,6 +74,8 @@
 
 目标：打通第一条主演示链路的读取侧。
 
+当前状态：进行中。后端 Runs / Trace 读取 API 已完成并有测试覆盖；前端 Runs 页面初版已完成并通过本机构建。仍需继续完成浏览器视觉验证、Docker 镜像级验证、Trace Detail 交互细节和 Raw JSON 复制能力。
+
 交付物：
 
 - Runs API：
@@ -92,6 +98,16 @@
 - Trace Detail 展示 6 个 Span。
 - Evidence Tab 高亮“650 元/天”无证据结论。
 - Evaluation Tab 显示总分 62 和 high 风险。
+
+已完成的读取接口：
+
+```text
+GET /api/v1/runs
+GET /api/v1/runs/{run_id}
+GET /api/v1/runs/{run_id}/spans
+GET /api/v1/runs/{run_id}/evidence
+GET /api/v1/runs/{run_id}/evaluation
+```
 
 演示价值：
 

@@ -161,6 +161,13 @@ GET /api/v1/runs/{run_id}/evidence
 GET /api/v1/runs/{run_id}/evaluation
 ```
 
+当前实现状态：
+
+- 后端已实现上述读取接口，并通过 API 测试覆盖运行列表、运行详情、Span、Evidence 和 Evaluation 查询。
+- 前端已接入 Runs 列表和 Trace Detail 初版，浏览器请求默认通过 `NEXT_PUBLIC_API_BASE=/api` 访问 Nginx 代理。
+- Next.js 服务端渲染请求使用 `INTERNAL_API_BASE` 访问 Compose 内部的 `backend:8000/api`，避免服务端请求误走浏览器相对路径。
+- 写入型 Trace Ingestion、Dataset Case 创建和 Copilot Action Confirm 会在后续阶段补齐。
+
 `GET /api/v1/runs` 支持分页、筛选和排序：
 
 - 时间范围。

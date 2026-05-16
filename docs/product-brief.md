@@ -390,6 +390,13 @@ MVP 采用垂直切片开发，而不是先分别堆前端或后端。第一条�
 4. 展示评测结果。
 5. 让 Copilot 基于选中 Run 做诊断。
 
+当前实现进度：
+
+- 工程骨架、基础设施、核心数据模型和 Demo seed 已完成。
+- 第一条 RAG 幻觉风险案例已写入 Demo 数据，并可通过 Runs / Trace API 查询。
+- Runs / Trace 读取侧已经开始落地，包含运行列表、运行详情、Span、Evidence 和 Evaluation 查询。
+- 前端 Runs 页面初版已完成，后续继续打磨 Trace Detail 交互、Copilot 诊断和回归测试集闭环。
+
 ## 第一条 Demo 切片
 
 第一条垂直切片使用“差旅 / 报销制度”的 RAG 幻觉风险案例：
