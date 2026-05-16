@@ -21,8 +21,9 @@ class Settings(BaseSettings):
 
     MODEL_API_BASE: str = "https://api.deepseek.com"
     MODEL_API_KEY: str = ""
-    EVALUATOR_MODEL: str = "deepseek-chat"
-    COPILOT_MODEL: str = "deepseek-chat"
+    EVALUATOR_MODE: str = "rule"
+    EVALUATOR_MODEL: str = "deepseek-v4-flash"
+    COPILOT_MODEL: str = "deepseek-v4-flash"
     MODEL_TIMEOUT_SECONDS: int = 60
     MODEL_MAX_RETRIES: int = 2
 
@@ -38,4 +39,3 @@ def get_settings() -> Settings:
 
 
 settings = get_settings()
-

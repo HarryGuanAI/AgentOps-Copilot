@@ -149,7 +149,7 @@ def test_openai_compatible_client_posts_chat_completion_and_parses_json_result()
     result = client.create_run_diagnosis({"task": "run_diagnosis", "run": {"run_id": CORE_RAG_RUN_ID}})
 
     assert result["diagnosis_conclusion"].startswith("模型诊断草稿")
-    assert recorded_request["url"] == "https://api.example.com/v1/chat/completions"
+    assert recorded_request["url"] == "https://api.example.com/chat/completions"
     assert recorded_request["headers"]["Authorization"] == "Bearer test-key"
     assert recorded_request["json"]["model"] == "test-copilot-model"
     assert recorded_request["json"]["response_format"] == {"type": "json_object"}

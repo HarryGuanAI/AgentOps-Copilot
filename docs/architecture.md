@@ -87,7 +87,7 @@ orchestrator.py     # 编排 session、message、action、SSE 和确认动作
 service.py          # 兼容入口，供 router 调用
 ```
 
-该拆分用于隔离上下文构造、诊断生成和流程编排。当前 `run-diagnosis` 请求可选择 `rule`、`model_fake` 或 `model_real` 诊断器，默认仍为 `rule`；`model_fake` 不调用外部模型，但会经过模型提示词载荷构造、fake client 返回、结构化结果解析和证据引用校验，用于稳定 API 契约、会话落库、证据引用和 action 编排路径；`model_real` 使用 OpenAI-compatible Chat Completions 客户端，复用 `MODEL_API_BASE`、`MODEL_API_KEY`、`COPILOT_MODEL`、`MODEL_TIMEOUT_SECONDS` 和 `MODEL_MAX_RETRIES` 配置，并可通过 `scripts/verify_copilot_model_real.py` 做开发环境手动验证。
+该拆分用于隔离上下文构造、诊断生成和流程编排。当前 `run-diagnosis` 请求可选择 `rule`、`model_fake` 或 `model_real` 诊断器，默认仍为 `rule`；`model_fake` 不调用外部模型，但会经过模型提示词载荷构造、fake client 返回、结构化结果解析和证据引用校验，用于稳定 API 契约、会话落库、证据引用和 action 编排路径；`model_real` 使用 DeepSeek/OpenAI-compatible Chat Completions 客户端，复用 `MODEL_API_BASE`、`MODEL_API_KEY`、`COPILOT_MODEL`、`MODEL_TIMEOUT_SECONDS` 和 `MODEL_MAX_RETRIES` 配置，并可通过 `scripts/verify_copilot_model_real.py` 做开发环境手动验证。
 
 ## 前端目录结构
 
@@ -180,7 +180,7 @@ GET /api/v1/runs/{run_id}/evaluation
 - Runs 右侧 Copilot 面板已接入当前选中 Run 的静态诊断，快捷问题包括高风险原因、无证据结论和修复建议，并展示会话、消息和 action 标识，支持 SSE 流式诊断文本和确认“加入回归测试集”。
 - Next.js 服务端渲染请求使用 `INTERNAL_API_BASE` 访问 Compose 内部的 `backend:8000/api`，避免服务端请求误走浏览器相对路径。
 - 前端提供 `npm run verify:runs` 作为核心演示链路质量门，验证上海差旅高风险 Run、6 个 Span、Evidence 的 650 元无证据结论、Evaluation 的 62 / high / hallucination_risk 88、Copilot 会话消息、SSE 事件、action pending/executed 状态流转，以及 Dataset Case 确认写入结果。
-- Trace Ingestion 第一段写入接口已落地，可接收外部 Run + Spans 并写入数据库；Python SDK 第一版已支持手动埋点、LangGraph callback 第一段、环境变量初始化、可配置基础脱敏和可配置超长字符串截断，可采集 RAG / Workflow Agent Trace 与 Span 并同步上报；Phase 4 评测与 Worker MVP 已完成，可在上报后触发 `run_evaluation_pipeline`，生成规则版 Evidence、Evaluation 和基础 Alert，并支持 Dataset、Evaluation Job 和样本级结果链路。批量缓冲、整包大小限制和模型评测器深度接入会在后续阶段补齐。
+- Trace Ingestion 第一段写入接口已落地，可接收外部 Run + Spans 并写入数据库；Python SDK 第一版已支持手动埋点、LangGraph callback 第一段、环境变量初始化、可配置基础脱敏和可配置超长字符串截断，可采集 RAG / Workflow Agent Trace 与 Span 并同步上报；Phase 4 评测与 Worker MVP 已完成，可在上报后触发 `run_evaluation_pipeline`，默认生成规则版 Evidence、Evaluation 和基础 Alert，也可通过 `EVALUATOR_MODE=model_real` 启用真实 DeepSeek Run 级模型评测，并支持 Dataset、Evaluation Job 和样本级结果链路。批量缓冲和整包大小限制会在后续阶段补齐。
 
 `GET /api/v1/runs` 支持分页、筛选和排序：
 
@@ -348,7 +348,7 @@ POST /api/v1/copilot/sessions/{session_id}/messages:stream
 POST /api/v1/copilot/actions/add-to-regression-dataset:confirm
 ```
 
-诊断接口输入 `run_id`，并可选传入 `diagnoser`：`rule`、`model_fake` 或 `model_real`。接口由 `context_builder` 读取当前 Run、Span、Evidence 和 Evaluation，再由所选 diagnoser 生成诊断结论、证据引用、业务风险、优化建议和 pending 建议动作，最后由 `orchestrator` 写入 `copilot_sessions`、`copilot_messages` 和 `copilot_actions`。会话列表接口返回最近诊断会话、消息数、pending action 数和最后一条消息摘要，供 `/copilot` 全屏诊断工作区展示左侧会话列表。模型诊断器会先将上下文格式化为模型提示词载荷，要求输出中文结构化 JSON 草稿，并通过解析器校验 `diagnosis_conclusion`、`evidence_refs`、`business_risks` 和 `optimization_suggestions`；结构不合法时不会生成诊断草稿。`model_real` 缺少密钥、认证失败、限流、超时或非法 JSON 输出时返回 `503`，并且不写入 Copilot 会话和 action。开发者可用 `python scripts/verify_copilot_model_real.py` 手动验证真实模型路径；脚本会检查 `MODEL_API_KEY`，并打印诊断结论、证据引用数量和建议动作状态。SSE 接口读取已生成的 assistant message、evidence refs 和 action，输出 `message_delta`、`evidence_refs`、`action_created` 和 `done` 事件。确认接口在用户确认后将当前 Run 写入回归测试 Dataset Case，以 `source_run_id` 做幂等复用，并把 action 更新为 executed。
+诊断接口输入 `run_id`，并可选传入 `diagnoser`：`rule`、`model_fake` 或 `model_real`。接口由 `context_builder` 读取当前 Run、Span、Evidence 和 Evaluation，再由所选 diagnoser 生成诊断结论、证据引用、业务风险、优化建议和 pending 建议动作，最后由 `orchestrator` 写入 `copilot_sessions`、`copilot_messages` 和 `copilot_actions`。会话列表接口返回最近诊断会话、消息数、pending action 数和最后一条消息摘要，供 `/copilot` 全屏诊断工作区展示左侧会话列表。模型诊断器会先将上下文格式化为模型提示词载荷，要求输出中文结构化 JSON 草稿，并通过解析器校验 `diagnosis_conclusion`、`evidence_refs`、`business_risks` 和 `optimization_suggestions`；结构不合法时不会生成诊断草稿。`model_real` 缺少密钥、认证失败、限流、超时或非法 JSON 输出时返回 `503`，并且不写入 Copilot 会话和 action。开发者可用 `python scripts/verify_copilot_model_real.py` 手动验证真实模型诊断路径，也可用 `python scripts/verify_deepseek_evaluator.py` 手动验证真实 DeepSeek 评测模型路径；脚本会检查 `MODEL_API_KEY`，并打印结构化结果摘要。SSE 接口读取已生成的 assistant message、evidence refs 和 action，输出 `message_delta`、`evidence_refs`、`action_created` 和 `done` 事件。确认接口在用户确认后将当前 Run 写入回归测试 Dataset Case，以 `source_run_id` 做幂等复用，并把 action 更新为 executed。
 
 `messages:stream` 使用 Server-Sent Events 返回分段内容、证据引用和待确认动作。
 
@@ -997,8 +997,9 @@ backend/app/core/model_client.py
 ```text
 MODEL_API_BASE=https://api.deepseek.com
 MODEL_API_KEY=your-key
-EVALUATOR_MODEL=deepseek-chat
-COPILOT_MODEL=deepseek-chat
+EVALUATOR_MODE=rule
+EVALUATOR_MODEL=deepseek-v4-flash
+COPILOT_MODEL=deepseek-v4-flash
 MODEL_TIMEOUT_SECONDS=60
 MODEL_MAX_RETRIES=2
 ```
@@ -1426,8 +1427,9 @@ DEMO_MODE=true
 
 MODEL_API_BASE=https://api.deepseek.com
 MODEL_API_KEY=
-EVALUATOR_MODEL=deepseek-chat
-COPILOT_MODEL=deepseek-chat
+EVALUATOR_MODE=rule
+EVALUATOR_MODEL=deepseek-v4-flash
+COPILOT_MODEL=deepseek-v4-flash
 MODEL_TIMEOUT_SECONDS=60
 MODEL_MAX_RETRIES=2
 

@@ -104,7 +104,7 @@ def _build_client(api_base_url: str, api_key: str, timeout_seconds: int) -> Agen
         agent_type=os.getenv("AGENTOPS_VERIFY_AGENT_TYPE", "rag"),
         agent_version=os.getenv("AGENTOPS_VERIFY_AGENT_VERSION", "sdk-verify-v1"),
         environment=os.getenv("AGENTOPS_VERIFY_ENVIRONMENT", "sdk_verify"),
-        model_name=os.getenv("AGENTOPS_VERIFY_MODEL_NAME", "deepseek-chat"),
+        model_name=os.getenv("AGENTOPS_VERIFY_MODEL_NAME", "deepseek-v4-flash"),
         prompt_hash=os.getenv("AGENTOPS_VERIFY_PROMPT_HASH", "sdk-verify-prompt"),
         timeout_seconds=timeout_seconds,
     )

@@ -7,9 +7,11 @@ from typing import Any
 
 from sqlalchemy import delete, func, or_, select
 
+from app.core.config import settings
 from app.db.session import SessionLocal
 from app.modules.alerts.models import Alert, AlertRule
 from app.modules.evaluations.models import DatasetCase, Evaluation, EvaluationCaseResult, EvaluationJob
+from app.modules.evaluations.model_evaluator import evaluate_run_with_real_model
 from app.modules.runs.models import Run, RunEvidence, Span
 from app.shared.time import utc_now
 from app.workers.celery_app import celery_app
@@ -74,7 +76,7 @@ def evaluate_run(run_id: str) -> dict:
             raise ValueError(f"Run 不存在：{run_id}")
         spans = list(session.scalars(select(Span).where(Span.run_id == run_id).order_by(Span.started_at.asc())))
         evidence = list(session.scalars(select(RunEvidence).where(RunEvidence.run_id == run_id)))
-        result = _evaluate_run(rule_input={"run": run, "spans": spans, "evidence": evidence})
+        result, model_name = _evaluate_run_for_config(run=run, spans=spans, evidence=evidence)
         evaluation = Evaluation(
             id=_stable_id("worker_eval", run_id, result["evaluation_type"]),
             run_id=run_id,
@@ -85,7 +87,7 @@ def evaluate_run(run_id: str) -> dict:
             metrics=result["metrics"],
             judge_output=result["judge_output"],
             suggestions=result["suggestions"],
-            model_name="rule-evaluator",
+            model_name=model_name,
         )
         session.merge(evaluation)
         run.overall_score = result["score"]
@@ -101,6 +103,15 @@ def evaluate_run(run_id: str) -> dict:
                 "metrics": result["metrics"],
             },
         }
+
+
+def _evaluate_run_for_config(run: Run, spans: list[Span], evidence: list[RunEvidence]) -> tuple[dict, str]:
+    mode = settings.EVALUATOR_MODE
+    if mode == "rule":
+        return _evaluate_run(rule_input={"run": run, "spans": spans, "evidence": evidence}), "rule-evaluator"
+    if mode == "model_real":
+        return evaluate_run_with_real_model(run, spans, evidence), settings.EVALUATOR_MODEL
+    raise ValueError(f"不支持的 EVALUATOR_MODE：{mode}")
 
 
 @celery_app.task(name="app.workers.tasks.check_alert_rules")

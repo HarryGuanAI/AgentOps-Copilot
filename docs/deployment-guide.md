@@ -67,12 +67,14 @@ DATABASE_URL=postgresql+psycopg://agentops:agentops_password@postgres:5432/agent
 REDIS_URL=redis://redis:6379/0
 MODEL_API_BASE=https://api.deepseek.com
 MODEL_API_KEY=
-COPILOT_MODEL=deepseek-chat
+EVALUATOR_MODE=rule
+EVALUATOR_MODEL=deepseek-v4-flash
+COPILOT_MODEL=deepseek-v4-flash
 NEXT_PUBLIC_API_BASE=/api
 INTERNAL_API_BASE=http://backend:8000/api
 ```
 
-部署或公开演示前，请修改 `AGENTOPS_API_KEY`、`ADMIN_PASSWORD`、数据库密码和其他敏感配置。`.env` 不应提交到 Git。
+部署或公开演示前，请修改 `AGENTOPS_API_KEY`、`ADMIN_PASSWORD`、数据库密码和其他敏感配置。`.env` 不应提交到 Git。默认 `EVALUATOR_MODE=rule` 不调用外部模型；如需启用真实 DeepSeek Run 级评测，可设置 `EVALUATOR_MODE=model_real` 并配置 `MODEL_API_KEY`。
 
 ## 网络边界
 

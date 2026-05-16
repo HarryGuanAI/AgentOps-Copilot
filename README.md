@@ -27,7 +27,7 @@ AgentOps Copilot 是一个面向企业 AI Agent 的可观测、自动评测与�
 - 当前 Run Copilot 诊断接口与 Runs 右侧 Copilot 面板，可基于 Run、Span、Evidence 和 Evaluation 返回中文结构化诊断，记录会话消息和建议动作，并确认写入回归测试样本。
 - Trace Ingestion 第一段接口，可通过固定 API Key 接收外部 Run + Spans，并自动创建或复用 Agent / Version。
 - Python SDK 第一版接入能力，可用 `AgentOpsClient.from_env()`、`AgentOpsClient.trace()`、`trace.span()` 和 `AgentOpsLangGraphCallback` 采集 RAG / Workflow Agent 运行，并可配置常见敏感字段脱敏和超长字符串截断。
-- Phase 4 评测闭环，可在 Trace 上报后触发 `run_evaluation_pipeline`，并提供 Dataset、Evaluation Job、样本级结果 API 与前端 Evaluations 页面。
+- Phase 4 评测闭环，可在 Trace 上报后触发 `run_evaluation_pipeline`，默认使用规则评测，也可通过 `EVALUATOR_MODE=model_real` 接入真实 DeepSeek 评测模型，并提供 Dataset、Evaluation Job、样本级结果 API 与前端 Evaluations 页面。
 - Phase 6 控制台闭环，提供 Dashboard、Agents、Alerts、Alert Rules 和 Reports API，并将 `/overview`、`/agents`、`/alerts` 和 Reports 区域升级为真实数据页面。
 - Phase 7 成品化收尾，提供 `/copilot` 全屏诊断工作区、部署指南、SDK 接入指南、Demo 演示脚本和页面级验证脚本。
 
@@ -100,7 +100,7 @@ POST /api/v1/ingest/traces
 
 - `run_evaluation_pipeline(run_id)`：串联 Evidence 提取、Run 级评测和告警检查。
 - `extract_run_evidence(run_id)`：从 retrieval / generation Span 中提取检索证据和无证据结论。
-- `evaluate_run(run_id)`：使用规则版评测器生成 `evaluations`，并回写 `runs.overall_score` 与 `runs.risk_level`。
+- `evaluate_run(run_id)`：默认使用规则版评测器生成 `evaluations`，也可在 `EVALUATOR_MODE=model_real` 时调用真实 DeepSeek 评测模型，并回写 `runs.overall_score` 与 `runs.risk_level`。
 - `check_alert_rules(agent_id, run_id)`：根据启用的告警规则生成 `alerts`，并回写 `runs.alert_count`。
 - `POST /api/v1/ingest/traces` 成功落库后会触发 Worker pipeline 入队；入队失败不会影响 Trace 写入结果。
 - Dataset API：支持创建、列表、详情、样本列表、手动添加样本，以及从 Run 生成 Dataset Case。
@@ -145,9 +145,9 @@ POST  /api/v1/reports
 - `verify:evaluations` 可验证 Evaluations 页面、Datasets API、Dataset Cases API、Evaluation Jobs API 和样本级结果 API。
 - `verify:alerts` 可验证 Alerts 页面、Alerts API、Alert Rules API、Reports API 和告警确认状态流转。
 - `verify:overview`、`verify:agents`、`verify:reports` 和 `verify:copilot` 可验证 Overview、Agents、Reports 和 Copilot 全屏页演示链路。
-- Copilot 后端已拆分 `context_builder`、`rule_diagnoser`、`model_diagnoser` 和 `orchestrator`，并支持在 `rule`、`model_fake` 与 `model_real` 三种诊断器之间切换；`model_fake` 已经过 prompt payload、fake client 和结构化结果校验链路，`model_real` 已接入 OpenAI-compatible Chat Completions 客户端、超时、错误分类和手动验证脚本。
+- Copilot 后端已拆分 `context_builder`、`rule_diagnoser`、`model_diagnoser` 和 `orchestrator`，并支持在 `rule`、`model_fake` 与 `model_real` 三种诊断器之间切换；`model_fake` 已经过 prompt payload、fake client 和结构化结果校验链路，`model_real` 已接入 DeepSeek/OpenAI-compatible Chat Completions 客户端、超时、错误分类和手动验证脚本。
 - SDK 第一版已支持手动埋点、LangGraph callback 第一段、环境变量初始化、Span 输入输出记录、可配置敏感字段脱敏、可配置超长字符串截断、异常状态标记和失败不影响业务主流程的同步上报。
-- Phase 4 已支持 Trace 上报后的 Run 级规则评测、Dataset 回归评测、样本级结果查询和 Evaluations 页面；模型评测器深度接入仍作为后续生产化增强。
+- Phase 4 已支持 Trace 上报后的 Run 级规则评测、可选真实 DeepSeek Run 级模型评测、Dataset 回归评测、样本级结果查询和 Evaluations 页面；默认演示链路仍保持规则评测以避免外部模型依赖。
 
 ## 本地启动
 
@@ -231,7 +231,9 @@ AGENTOPS_VERIFY_API_BASE_URL=http://127.0.0.1:8000/api/v1 python scripts/verify_
 ```bash
 MODEL_API_BASE=https://api.deepseek.com
 MODEL_API_KEY=your-model-api-key
-COPILOT_MODEL=deepseek-chat
+EVALUATOR_MODE=model_real
+EVALUATOR_MODEL=deepseek-v4-flash
+COPILOT_MODEL=deepseek-v4-flash
 ```
 
 重启后端后，可以直接调用 API：
@@ -248,7 +250,13 @@ curl -X POST http://localhost/api/v1/copilot/run-diagnosis \
 python scripts/verify_copilot_model_real.py
 ```
 
-如果未配置 `MODEL_API_KEY`，脚本会给出明确中文提示并退出，不会发起 API 请求。`model_real` 缺少密钥、认证失败、限流、超时或非法 JSON 输出时，后端返回 `503`，并且不会写入伪造的 Copilot 会话、消息或 action。
+验证真实 DeepSeek Run 级评测模型：
+
+```bash
+python scripts/verify_deepseek_evaluator.py
+```
+
+如果未配置 `MODEL_API_KEY`，脚本会给出明确中文提示并退出，不会发起 API 请求。`model_real` 缺少密钥、认证失败、限流、超时或非法 JSON 输出时，Copilot 诊断接口返回 `503`，并且不会写入伪造的 Copilot 会话、消息或 action；评测 Worker 在显式启用 `EVALUATOR_MODE=model_real` 后会使用真实 DeepSeek 结果写入 Evaluation。
 
 ## 初始化 Demo 数据
 
@@ -264,6 +272,6 @@ docker compose exec backend python scripts/seed_demo_data.py --reset-demo
 
 ## 已知限制
 
-- SDK 批量缓冲、整包大小限制、模型评测器深度接入、真实模型 Copilot 的前端切换和生产化接入仍在后续阶段实现。
+- SDK 批量缓冲、整包大小限制、真实模型 Copilot 的前端切换和生产化接入仍在后续阶段实现。
 - 当前 Copilot 默认诊断仍为规则版，不调用真实模型；`model_real` 已提供 API 开关和手动验证入口，但前端暂不暴露切换控件。诊断成功后会写入 `copilot_sessions`、`copilot_messages` 和 `copilot_actions`，并提供基于已生成诊断内容的 SSE 流式输出骨架。
 - Docker Compose 环境依赖 Docker Hub 镜像拉取，网络不稳定时可能需要重试前端镜像构建。

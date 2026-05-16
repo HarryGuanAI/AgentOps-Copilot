@@ -9,7 +9,8 @@ from app.modules.alerts.models import Alert, AlertRule
 from app.modules.evaluations.models import Evaluation
 from app.modules.ingest import router as ingest_router
 from app.modules.runs.models import Run, RunEvidence
-from app.workers.tasks import run_evaluation_pipeline
+from app.workers import tasks as worker_tasks
+from app.workers.tasks import extract_run_evidence, evaluate_run, run_evaluation_pipeline
 
 
 API_KEY_HEADERS = {"X-AgentOps-Api-Key": "change-me"}
@@ -86,6 +87,57 @@ def test_run_evaluation_pipeline_creates_evidence_evaluation_and_alert(monkeypat
         assert any(alert.alert_type == "hallucination_risk" and alert.status == "open" for alert in alerts)
 
 
+def test_evaluate_run_can_use_real_model_evaluator_when_enabled(monkeypatch) -> None:
+    client = TestClient(app)
+    trace_id = f"test-trace-worker-model-evaluator-{uuid4().hex}"
+    monkeypatch.setattr(ingest_router, "enqueue_run_evaluation_pipeline", lambda run_id: None)
+
+    response = client.post("/api/v1/ingest/traces", json=_rag_payload(trace_id), headers=API_KEY_HEADERS)
+    assert response.status_code == 202
+    run_id = response.json()["run_id"]
+    extract_run_evidence(run_id)
+
+    def fake_real_model_evaluator(run: Run, spans: list, evidence: list) -> dict:
+        assert run.id == run_id
+        assert any(span.span_type == "generation" for span in spans)
+        assert any(item.evidence_type == "unsupported_claim" for item in evidence)
+        return {
+            "evaluation_type": "rag_run",
+            "status": "warning",
+            "score": 71,
+            "risk_level": "medium",
+            "metrics": {
+                "answer_relevance": 80,
+                "groundedness": 66,
+                "citation_coverage": 70,
+                "hallucination_risk": 61,
+            },
+            "judge_output": {"summary": "DeepSeek evaluator judged the answer as medium risk."},
+            "suggestions": {"retrieval": "Add city-specific reimbursement evidence."},
+        }
+
+    monkeypatch.setattr(worker_tasks.settings, "EVALUATOR_MODE", "model_real", raising=False)
+    monkeypatch.setattr(worker_tasks, "evaluate_run_with_real_model", fake_real_model_evaluator)
+
+    result = evaluate_run(run_id)
+
+    assert result["evaluation"]["score"] == 71
+    assert result["evaluation"]["risk_level"] == "medium"
+    assert result["evaluation"]["metrics"]["hallucination_risk"] == 61
+
+    with SessionLocal() as session:
+        evaluation = session.scalar(select(Evaluation).where(Evaluation.run_id == run_id))
+        run = session.get(Run, run_id)
+
+        assert evaluation is not None
+        assert evaluation.score == 71
+        assert evaluation.risk_level == "medium"
+        assert evaluation.model_name == worker_tasks.settings.EVALUATOR_MODEL
+        assert run is not None
+        assert run.overall_score == 71
+        assert run.risk_level == "medium"
+
+
 def _rag_payload(trace_id: str) -> dict:
     return {
         "run": {
@@ -94,7 +146,7 @@ def _rag_payload(trace_id: str) -> dict:
             "agent_type": "rag",
             "agent_version": "v-worker",
             "environment": "test",
-            "model_name": "deepseek-chat",
+            "model_name": "deepseek-v4-flash",
             "prompt_hash": "prompt-worker-rag",
             "config": {"top_k": 2, "temperature": 0.1},
             "user_input": "员工去上海出差，住宿费每天最多能报销多少钱？需要哪些凭证？",
@@ -138,7 +190,7 @@ def _rag_payload(trace_id: str) -> dict:
                 "output_payload": {
                     "answer": "上海住宿费每天最高可报销 650 元，需要酒店发票和出差审批单。"
                 },
-                "metadata": {"model": "deepseek-chat"},
+                "metadata": {"model": "deepseek-v4-flash"},
             },
         ],
     }

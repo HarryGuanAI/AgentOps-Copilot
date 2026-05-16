@@ -71,7 +71,7 @@ class OpenAICompatibleCopilotModelClient:
         }
 
         response_body = self._post_with_retries(
-            f"{self.api_base}/v1/chat/completions",
+            f"{self.api_base}/chat/completions",
             headers={"Authorization": f"Bearer {self.api_key}", "Content-Type": "application/json"},
             json=request_payload,
             timeout=self.timeout_seconds,

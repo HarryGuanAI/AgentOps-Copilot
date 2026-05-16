@@ -158,7 +158,7 @@ GET /api/v1/runs/{run_id}/evaluation
 
 目标：打通自动评测和 Dataset 回归评测。
 
-当前状态：已完成。Trace 上报成功后会触发 `run_evaluation_pipeline` 入队；Worker 任务可提取 retrieval / generation Span 中的证据，生成规则版 Run Evaluation，回写 Run 分数和风险等级，并根据启用的告警规则生成 Alert。后端已提供 Datasets、Dataset Cases、Evaluation Jobs 和样本级结果 API；`evaluate_dataset_job` 可执行规则版 Dataset 回归评测并写入 `evaluation_case_results`，汇总通过率、平均分、失败样本数和风险分布。前端 `/evaluations` 页面已展示 Datasets、Evaluation Jobs 和样本级结果，并提供 `verify:evaluations` 演示链路验证脚本。当前评测器为规则版 MVP，模型评测器深度接入留作后续生产化增强。
+当前状态：已完成。Trace 上报成功后会触发 `run_evaluation_pipeline` 入队；Worker 任务可提取 retrieval / generation Span 中的证据，默认生成规则版 Run Evaluation，也可在 `EVALUATOR_MODE=model_real` 时调用真实 DeepSeek 评测模型，回写 Run 分数和风险等级，并根据启用的告警规则生成 Alert。后端已提供 Datasets、Dataset Cases、Evaluation Jobs 和样本级结果 API；`evaluate_dataset_job` 可执行规则版 Dataset 回归评测并写入 `evaluation_case_results`，汇总通过率、平均分、失败样本数和风险分布。前端 `/evaluations` 页面已展示 Datasets、Evaluation Jobs 和样本级结果，并提供 `verify:evaluations` 演示链路验证脚本。默认演示链路仍使用规则评测，避免外部模型和密钥依赖。
 
 交付物：
 
@@ -198,7 +198,7 @@ GET /api/v1/runs/{run_id}/evaluation
 
 当前后端实现已拆分为 `context_builder`、`rule_diagnoser`、`model_diagnoser` 和 `orchestrator`：上下文构造、规则诊断、模型诊断器接口、prompt payload、结构化输出校验、模型错误分类和会话/action/SSE 编排相互隔离。
 
-开发者可通过 `python scripts/verify_copilot_model_real.py` 手动验证 `diagnoser=model_real` 路径。该验证不进入默认前端演示链路，也不要求进入 CI；缺少 `MODEL_API_KEY` 时会给出明确中文提示，真实模型失败时后端返回 `503` 且不伪造诊断记录。
+开发者可通过 `python scripts/verify_copilot_model_real.py` 手动验证 `diagnoser=model_real` 路径，也可通过 `python scripts/verify_deepseek_evaluator.py` 手动验证真实 DeepSeek 评测模型路径。这类验证不进入默认前端演示链路，也不要求进入 CI；缺少 `MODEL_API_KEY` 时会给出明确中文提示，真实模型失败时不会伪造诊断或评测记录。
 
 交付物：
 

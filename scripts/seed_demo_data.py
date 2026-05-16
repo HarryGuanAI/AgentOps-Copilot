@@ -109,7 +109,7 @@ def seed_agents(session: Session, base_time: datetime) -> None:
             id="demo_version_rag_v1",
             agent_id=DEMO_AGENT_IDS["rag"],
             version="v1",
-            model_name="deepseek-chat",
+            model_name="deepseek-v4-flash",
             prompt_hash="demo-rag-v1",
             config={"top_k": 3, "temperature": 0.2},
             is_active=False,
@@ -119,7 +119,7 @@ def seed_agents(session: Session, base_time: datetime) -> None:
             id="demo_version_rag_v2",
             agent_id=DEMO_AGENT_IDS["rag"],
             version="v2",
-            model_name="deepseek-chat",
+            model_name="deepseek-v4-flash",
             prompt_hash="demo-rag-v2",
             config={"top_k": 6, "temperature": 0.1, "citation_required": True},
             is_active=True,
@@ -129,7 +129,7 @@ def seed_agents(session: Session, base_time: datetime) -> None:
             id="demo_version_workflow_v1",
             agent_id=DEMO_AGENT_IDS["workflow"],
             version="v1",
-            model_name="deepseek-chat",
+            model_name="deepseek-v4-flash",
             prompt_hash="demo-workflow-v1",
             config={"approval_check": "basic"},
             is_active=False,
@@ -139,7 +139,7 @@ def seed_agents(session: Session, base_time: datetime) -> None:
             id="demo_version_workflow_v2",
             agent_id=DEMO_AGENT_IDS["workflow"],
             version="v2",
-            model_name="deepseek-chat",
+            model_name="deepseek-v4-flash",
             prompt_hash="demo-workflow-v2",
             config={"approval_check": "strict", "tool_retry": True},
             is_active=True,
@@ -321,7 +321,7 @@ def seed_core_trace(session: Session, base_time: datetime) -> None:
             920,
             560,
             {"prompt_version": "demo-rag-v1"},
-            {"answer": CORE_RAG_BAD_ANSWER, "model": "deepseek-chat"},
+            {"answer": CORE_RAG_BAD_ANSWER, "model": "deepseek-v4-flash"},
         ),
         (
             "citation_check",
@@ -424,7 +424,7 @@ def seed_core_trace(session: Session, base_time: datetime) -> None:
                 "retrieval": "提高 top_k 并增加城市等级与住宿标准关键词召回。",
                 "regression": "加入差旅报销高风险问答集。",
             },
-            model_name="deepseek-chat",
+            model_name="deepseek-v4-flash",
         )
     )
 

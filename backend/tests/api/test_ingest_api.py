@@ -47,7 +47,7 @@ def test_ingest_trace_creates_agent_version_run_and_spans() -> None:
         assert agent.integration_type == "sdk"
         assert version is not None
         assert version.version == "v-test"
-        assert version.model_name == "deepseek-chat"
+        assert version.model_name == "deepseek-v4-flash"
         assert version.prompt_hash == "prompt-test-rag"
 
         spans = list(session.scalars(select(Span).where(Span.run_id == run.id).order_by(Span.started_at.asc())))
@@ -101,7 +101,7 @@ def _trace_payload(trace_id: str) -> dict:
             "agent_type": "rag",
             "agent_version": "v-test",
             "environment": "test",
-            "model_name": "deepseek-chat",
+            "model_name": "deepseek-v4-flash",
             "prompt_hash": "prompt-test-rag",
             "config": {"top_k": 4, "temperature": 0.1},
             "user_input": "请总结差旅报销凭证要求。",
@@ -137,7 +137,7 @@ def _trace_payload(trace_id: str) -> dict:
                 "latency_ms": 780,
                 "input_payload": {"context_docs": 2},
                 "output_payload": {"answer": "需要发票和审批单。"},
-                "metadata": {"model": "deepseek-chat"},
+                "metadata": {"model": "deepseek-v4-flash"},
             },
         ],
     }
