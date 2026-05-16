@@ -880,7 +880,7 @@ Copilot 支持：
 
 第一条垂直切片使用“差旅 / 报销制度”的 RAG 幻觉风险案例。
 
-当前实现备注：Demo seed 已包含该核心案例；后端读取接口已支持查询 Run、Trace Spans、Evidence 和 Evaluation；前端 Runs 页面初版已开始呈现该演示链路。Copilot 流式诊断和“加入回归测试集”确认动作属于后续闭环阶段。
+当前实现备注：Demo seed 已包含该核心案例；后端读取接口已支持查询 Run、Trace Spans、Evidence 和 Evaluation；前端 Runs 页面已能呈现并切换 Trace Detail、Span 详情、Evidence、Evaluation 和 Raw JSON，并提供 `verify:runs` 自动化验证脚本。Copilot 流式诊断和“加入回归测试集”确认动作属于后续闭环阶段。
 
 场景：
 

@@ -74,7 +74,7 @@
 
 目标：打通第一条主演示链路的读取侧。
 
-当前状态：进行中。后端 Runs / Trace 读取 API 已完成并有测试覆盖；前端 Runs 页面初版已完成并通过本机构建。仍需继续完成浏览器视觉验证、Docker 镜像级验证、Trace Detail 交互细节和 Raw JSON 复制能力。
+当前状态：进行中，接近收尾。后端 Runs / Trace 读取 API 已完成并有测试覆盖；前端 Runs 页面已支持筛选、搜索、Trace Detail、Span 详情、Evidence / Evaluation / Raw JSON Tab 和 Raw JSON 复制按钮；Docker 镜像级验证和浏览器验证已完成一轮。
 
 交付物：
 
@@ -87,17 +87,21 @@
 - Runs 页面。
 - Trace Detail 页面。
 - Trace 时间线状态点和耗时条。
+- Span 详情面板。
 - Evidence Tab。
 - Evaluation Tab。
 - Raw JSON Tab。
+- Runs 核心演示链路自动化验证脚本。
 
 验收标准：
 
 - 可以筛选 RAG 高风险 Run。
 - 可以打开上海差旅住宿报销幻觉案例。
 - Trace Detail 展示 6 个 Span。
+- Trace Detail 可以点击 Span 查看输入、输出和原始 payload。
 - Evidence Tab 高亮“650 元/天”无证据结论。
 - Evaluation Tab 显示总分 62 和 high 风险。
+- `npm run verify:runs` 可以验证第一条 RAG 幻觉风险演示流。
 
 已完成的读取接口：
 

@@ -1,6 +1,12 @@
 import { fetchJson } from "@/lib/api/client";
 import type { EvaluationItem, EvidenceItem, RunDetail, RunListResponse, SpanItem } from "@/lib/types/runs";
 
+export async function getRuns() {
+  return fetchJson<RunListResponse>("/v1/runs?page_size=50", {
+    cache: "no-store"
+  });
+}
+
 export async function getHighRiskRagRuns() {
   return fetchJson<RunListResponse>("/v1/runs?agent_type=rag&risk_level=high&page_size=20", {
     cache: "no-store"
@@ -22,4 +28,3 @@ export async function getRunEvidence(runId: string) {
 export async function getRunEvaluation(runId: string) {
   return fetchJson<EvaluationItem>(`/v1/runs/${runId}/evaluation`, { cache: "no-store" });
 }
-

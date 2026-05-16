@@ -20,8 +20,8 @@ const navigation = [
 
 export function WorkbenchShell({ children }: { children: React.ReactNode }) {
   return (
-    <main className="grid min-h-screen grid-cols-[280px_minmax(0,1fr)_420px] bg-canvas text-ink">
-      <aside className="border-r border-line bg-white px-5 py-6">
+    <main className="grid min-h-screen grid-cols-[220px_minmax(0,1fr)_300px] bg-canvas text-ink 2xl:grid-cols-[260px_minmax(0,1fr)_360px]">
+      <aside className="border-r border-line bg-white px-4 py-6">
         <div className="mb-8 flex items-center gap-3">
           <div className="grid h-10 w-10 place-items-center rounded-lg bg-ink text-white">
             <GitBranch className="h-5 w-5" />
@@ -57,9 +57,9 @@ export function WorkbenchShell({ children }: { children: React.ReactNode }) {
         </section>
       </aside>
 
-      <section className="min-w-0 px-8 py-7">{children}</section>
+      <section className="min-w-0 px-5 py-7">{children}</section>
 
-      <aside className="border-l border-line bg-white px-5 py-6">
+      <aside className="border-l border-line bg-white px-4 py-6">
         <div className="mb-4 flex items-center justify-between">
           <div>
             <p className="text-sm font-semibold">Copilot</p>
@@ -77,4 +77,3 @@ export function WorkbenchShell({ children }: { children: React.ReactNode }) {
     </main>
   );
 }
-
