@@ -4,3 +4,4 @@
 
 - `seed_demo_data.py`：幂等写入 RAG / Workflow Demo 数据，支持 `--reset-demo` 重建演示数据。
 - `verify_copilot_model_real.py`：手动验证 `diagnoser=model_real` 真实模型诊断路径，输出诊断结论、证据引用数量和建议动作状态；缺少 `MODEL_API_KEY` 时会给出明确提示并退出。
+- `verify_sdk_ingest.py`：使用本仓库 Python SDK 上报一条测试 Trace，再通过 Runs API 查询 Run 和 Spans，验证 SDK -> Ingestion -> Runs 查询链路。

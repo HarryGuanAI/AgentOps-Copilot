@@ -14,6 +14,7 @@ COPY backend/tests ./tests
 COPY backend/alembic ./alembic
 COPY backend/alembic.ini ./alembic.ini
 COPY scripts ./scripts
+COPY sdk/python ./sdk/python
 
 EXPOSE 8000
 

@@ -121,7 +121,7 @@ GET /api/v1/runs/{run_id}/evaluation
 
 目标：让外部项目可以上报 Trace。
 
-当前状态：已完成第一段 Trace Ingestion API 和 Python SDK 手动埋点能力。后端提供 `POST /api/v1/ingest/traces`，使用 `X-AgentOps-Api-Key` 固定 API Key 认证，可接收一个 Run 和多个 Spans；接口会自动创建或复用 Agent / Agent Version，并按 `trace_id` 幂等写入 Run、替换该 Run 下的 Spans。SDK 已提供 `AgentOpsClient.trace()` 和 `trace.span()`，可采集 Span 输入输出、耗时、异常状态，并在 Trace 结束时同步上报；上报失败默认不影响业务主流程。LangGraph callback 和上报后异步评测仍在后续阶段实现。
+当前状态：已完成第一段 Trace Ingestion API、Python SDK 手动埋点能力和 SDK 写入验证脚本。后端提供 `POST /api/v1/ingest/traces`，使用 `X-AgentOps-Api-Key` 固定 API Key 认证，可接收一个 Run 和多个 Spans；接口会自动创建或复用 Agent / Agent Version，并按 `trace_id` 幂等写入 Run、替换该 Run 下的 Spans。SDK 已提供 `AgentOpsClient.trace()` 和 `trace.span()`，可采集 Span 输入输出、耗时、异常状态，并在 Trace 结束时同步上报；上报失败默认不影响业务主流程。`scripts/verify_sdk_ingest.py` 可用 SDK 发一条测试 Trace，并通过 Runs API 查询确认写入结果。LangGraph callback 和上报后异步评测仍在后续阶段实现。
 
 交付物：
 

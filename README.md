@@ -115,6 +115,18 @@ cd frontend
 npm run verify:runs
 ```
 
+验证 SDK 到 Ingestion API 的写入链路：
+
+```bash
+python scripts/verify_sdk_ingest.py
+```
+
+如果在 backend 容器内运行该脚本，需要显式指定容器内 API 端口：
+
+```bash
+AGENTOPS_VERIFY_API_BASE_URL=http://127.0.0.1:8000/api/v1 python scripts/verify_sdk_ingest.py
+```
+
 默认 Compose 只暴露 Nginx 的 `80` 端口。PostgreSQL 和 Redis 仅在内部网络中访问。
 
 部署或演示前请修改 `.env` 中的 `AGENTOPS_API_KEY`、`ADMIN_PASSWORD` 和数据库密码。
