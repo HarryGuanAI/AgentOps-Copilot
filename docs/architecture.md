@@ -338,30 +338,21 @@ PATCH /api/v1/alert-rules/{rule_id}
 
 ## Copilot API
 
-第一版 Copilot API 覆盖会话、消息、SSE 流式回复和动作确认：
+第一版 Copilot API 覆盖当前 Run 诊断、会话列表、消息读取、SSE 回放和回归测试集确认动作：
 
 ```text
 GET  /api/v1/copilot/sessions
-POST /api/v1/copilot/sessions
-GET  /api/v1/copilot/sessions/{session_id}/messages
-POST /api/v1/copilot/sessions/{session_id}/messages:stream
-POST /api/v1/copilot/actions/{action_id}:confirm
-```
-
-当前已落地当前 Run 静态诊断和首个确认动作接口：
-
-```text
 POST /api/v1/copilot/run-diagnosis
 GET  /api/v1/copilot/sessions/{session_id}/messages
 POST /api/v1/copilot/sessions/{session_id}/messages:stream
 POST /api/v1/copilot/actions/add-to-regression-dataset:confirm
 ```
 
-诊断接口输入 `run_id`，并可选传入 `diagnoser`：`rule`、`model_fake` 或 `model_real`。接口由 `context_builder` 读取当前 Run、Span、Evidence 和 Evaluation，再由所选 diagnoser 生成诊断结论、证据引用、业务风险、优化建议和 pending 建议动作，最后由 `orchestrator` 写入 `copilot_sessions`、`copilot_messages` 和 `copilot_actions`。模型诊断器会先将上下文格式化为模型提示词载荷，要求输出中文结构化 JSON 草稿，并通过解析器校验 `diagnosis_conclusion`、`evidence_refs`、`business_risks` 和 `optimization_suggestions`；结构不合法时不会生成诊断草稿。`model_real` 缺少密钥、认证失败、限流、超时或非法 JSON 输出时返回 `503`，并且不写入 Copilot 会话和 action。开发者可用 `python scripts/verify_copilot_model_real.py` 手动验证真实模型路径；脚本会检查 `MODEL_API_KEY`，并打印诊断结论、证据引用数量和建议动作状态。SSE 接口读取已生成的 assistant message、evidence refs 和 action，输出 `message_delta`、`evidence_refs`、`action_created` 和 `done` 事件。确认接口在用户确认后将当前 Run 写入回归测试 Dataset Case，以 `source_run_id` 做幂等复用，并把 action 更新为 executed。
+诊断接口输入 `run_id`，并可选传入 `diagnoser`：`rule`、`model_fake` 或 `model_real`。接口由 `context_builder` 读取当前 Run、Span、Evidence 和 Evaluation，再由所选 diagnoser 生成诊断结论、证据引用、业务风险、优化建议和 pending 建议动作，最后由 `orchestrator` 写入 `copilot_sessions`、`copilot_messages` 和 `copilot_actions`。会话列表接口返回最近诊断会话、消息数、pending action 数和最后一条消息摘要，供 `/copilot` 全屏诊断工作区展示左侧会话列表。模型诊断器会先将上下文格式化为模型提示词载荷，要求输出中文结构化 JSON 草稿，并通过解析器校验 `diagnosis_conclusion`、`evidence_refs`、`business_risks` 和 `optimization_suggestions`；结构不合法时不会生成诊断草稿。`model_real` 缺少密钥、认证失败、限流、超时或非法 JSON 输出时返回 `503`，并且不写入 Copilot 会话和 action。开发者可用 `python scripts/verify_copilot_model_real.py` 手动验证真实模型路径；脚本会检查 `MODEL_API_KEY`，并打印诊断结论、证据引用数量和建议动作状态。SSE 接口读取已生成的 assistant message、evidence refs 和 action，输出 `message_delta`、`evidence_refs`、`action_created` 和 `done` 事件。确认接口在用户确认后将当前 Run 写入回归测试 Dataset Case，以 `source_run_id` 做幂等复用，并把 action 更新为 executed。
 
 `messages:stream` 使用 Server-Sent Events 返回分段内容、证据引用和待确认动作。
 
-`actions/{action_id}:confirm` 在用户确认后执行写操作，例如创建评测任务、保存报告、确认告警或将 Run 加入 Dataset。
+`actions/add-to-regression-dataset:confirm` 在用户确认后将当前 Run 沉淀为 Dataset Case。创建评测任务、保存报告和确认告警等更多动作可复用同一 action 编排模型继续扩展。
 
 Copilot 上下文：
 

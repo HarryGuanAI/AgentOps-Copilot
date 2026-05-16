@@ -593,6 +593,8 @@ Phase 4 评测与 Worker MVP 已开始写入真实派生数据。`extract_run_ev
 
 Phase 6 已基于既有 `agents`、`agent_versions`、`runs`、`alerts`、`alert_rules` 和 `reports` 表实现控制台读取与处理 API。Dashboard API 聚合运行指标、风险趋势、Agent 风险排行和最近异常；Agents API 汇总 Agent 健康、当前版本和版本列表；`alerts.status` 支持 `open`、`acknowledged`、`resolved`，并通过 `acknowledged_at`、`resolved_at` 记录处理时间；`alert_rules.thresholds`、`window_minutes`、`severity` 和 `enabled` 可通过 API 更新；`reports.content_markdown` 可通过详情接口读取，也可通过保存接口写入新的 Markdown 报告。
 
+Phase 7 已复用 `copilot_sessions`、`copilot_messages` 和 `copilot_actions` 表实现 Copilot 全屏页。会话列表按 `updated_at` 与 `created_at` 倒序返回最近诊断会话，并聚合消息数、pending action 数和最后一条消息摘要；会话详情继续通过消息与 action 表提供 Evidence / Actions 面板数据。
+
 ## 关键查询支持
 
 ### Overview

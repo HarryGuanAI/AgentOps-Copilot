@@ -1,5 +1,10 @@
 import { fetchJson } from "@/lib/api/client";
-import type { CopilotActionConfirmResult, CopilotSessionMessages, RunDiagnosis } from "@/lib/types/copilot";
+import type {
+  CopilotActionConfirmResult,
+  CopilotSessionList,
+  CopilotSessionMessages,
+  RunDiagnosis
+} from "@/lib/types/copilot";
 
 const BROWSER_API_BASE = process.env.NEXT_PUBLIC_API_BASE ?? "/api";
 
@@ -15,6 +20,12 @@ export async function confirmAddToRegressionDataset(runId: string, actionId?: st
   return fetchJson<CopilotActionConfirmResult>("/v1/copilot/actions/add-to-regression-dataset:confirm", {
     method: "POST",
     body: JSON.stringify({ run_id: runId, action_id: actionId }),
+    cache: "no-store"
+  });
+}
+
+export async function getCopilotSessions() {
+  return fetchJson<CopilotSessionList>("/v1/copilot/sessions", {
     cache: "no-store"
   });
 }

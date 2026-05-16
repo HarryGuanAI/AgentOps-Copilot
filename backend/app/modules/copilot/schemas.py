@@ -91,3 +91,20 @@ class CopilotSessionMessagesResponse(BaseModel):
     session_id: str
     messages: list[CopilotMessageSummary]
     actions: list[CopilotActionSummary]
+
+
+class CopilotSessionSummary(BaseModel):
+    id: str
+    title: str
+    scope: dict
+    message_count: int
+    pending_action_count: int
+    last_message_role: str | None = None
+    last_message_preview: str | None = None
+    created_at: str
+    updated_at: str
+
+
+class CopilotSessionListResponse(BaseModel):
+    total: int
+    items: list[CopilotSessionSummary]

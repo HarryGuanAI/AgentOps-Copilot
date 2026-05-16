@@ -399,6 +399,7 @@ MVP 采用垂直切片开发，而不是先分别堆前端或后端。第一条�
 - Phase 3 已完成第一版真实接入闭环：`POST /api/v1/ingest/traces`、固定 API Key 认证、Agent / Version 自动创建、按 `trace_id` 幂等写入 Run + Spans、Python SDK 手动埋点、`from_env()` 环境变量初始化、`AgentOpsLangGraphCallback` 轻量适配层、可配置基础敏感字段脱敏、可配置超长字符串截断和 `scripts/verify_sdk_ingest.py` 写入验证脚本。
 - Phase 4 评测与 Worker MVP 已完成：Trace 上报后触发 `run_evaluation_pipeline` 入队，Worker 可提取 Evidence、生成规则版 Evaluation、回写 Run 风险摘要，并按启用规则生成基础 Alert；后端提供 Datasets、Dataset Cases、Evaluation Jobs 和样本级结果 API，前端 `/evaluations` 页面可展示 Dataset、评测任务和样本级结果。
 - Phase 6 已完成 MVP：后端提供 Dashboard、Agents、Alerts、Alert Rules 和 Reports API，支持总览指标、Agent 健康摘要、告警处理、规则阈值更新、报告列表、Markdown 详情读取和报告保存；前端 `/overview`、`/agents`、`/alerts` 已升级为真实页面，`/evaluations` 已补充 Reports 区域，并提供 `verify:overview`、`verify:agents`、`verify:alerts` 和 `verify:reports` 演示验证脚本。
+- Phase 7 已完成第一版成品化收尾：`/copilot` 已升级为全屏诊断工作区，展示会话列表、Prompt Library、对话区、Evidence / Actions 面板和安全边界；公开文档已补充部署指南、SDK 接入指南和 Demo 演示脚本，并新增 `verify:copilot` 页面级验证脚本。
 
 ## 第一条 Demo 切片
 

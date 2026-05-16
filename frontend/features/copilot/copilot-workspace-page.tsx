@@ -1,0 +1,195 @@
+import { Bot, CheckCircle2, FileText, History, Library, MessageSquareText, ShieldAlert, Sparkles } from "lucide-react";
+import type { ReactNode } from "react";
+
+import type { CopilotActionSummary, CopilotMessageSummary, CopilotSessionSummary } from "@/lib/types/copilot";
+
+const prompts = [
+  "解释这次运行为什么高风险",
+  "哪些结论没有证据支持",
+  "生成 Markdown 评测报告",
+  "总结最近告警的处理优先级"
+];
+
+export function CopilotWorkspacePage({
+  sessions,
+  messages,
+  actions
+}: {
+  sessions: CopilotSessionSummary[];
+  messages: CopilotMessageSummary[];
+  actions: CopilotActionSummary[];
+}) {
+  const selectedSession = sessions[0] ?? null;
+  const evidenceRefs = messages.flatMap((message) => message.evidence_refs ?? []);
+
+  return (
+    <section className="space-y-5">
+      <header className="flex items-start justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-normal">Copilot 诊断工作区</h1>
+          <p className="mt-2 text-sm text-muted">跨 Run、Evaluation、Alert 和 Report 汇总上下文，查看证据引用和待确认动作。</p>
+        </div>
+        <div className="rounded-lg border border-line bg-white px-4 py-3 text-right shadow-soft">
+          <p className="text-xs text-muted">Phase 7 状态</p>
+          <p className="mt-1 text-sm font-semibold">可演示成品页</p>
+        </div>
+      </header>
+
+      <div className="grid grid-cols-[260px_minmax(0,1fr)_300px] gap-5">
+        <aside className="space-y-4">
+          <PanelTitle icon={<History className="h-4 w-4" />} title="会话" />
+          <div className="rounded-lg border border-line bg-white shadow-soft">
+            {sessions.length ? (
+              sessions.map((session) => (
+                <article key={session.id} className="border-b border-line p-3 last:border-b-0">
+                  <div className="flex items-start justify-between gap-2">
+                    <h2 className="min-w-0 truncate text-sm font-semibold" title={session.title}>
+                      {session.title}
+                    </h2>
+                    <Badge>{session.pending_action_count} action</Badge>
+                  </div>
+                  <p className="mt-2 line-clamp-2 text-xs text-muted">{session.last_message_preview ?? "暂无消息"}</p>
+                </article>
+              ))
+            ) : (
+              <p className="p-4 text-sm text-muted">暂无会话。可先在 Runs 页面诊断一条高风险 Run。</p>
+            )}
+          </div>
+
+          <PanelTitle icon={<Library className="h-4 w-4" />} title="Prompt Library" />
+          <div className="rounded-lg border border-line bg-white p-3 shadow-soft">
+            <div className="grid gap-2">
+              {prompts.map((prompt) => (
+                <button
+                  key={prompt}
+                  type="button"
+                  className="rounded border border-line bg-slate-50 px-3 py-2 text-left text-xs font-medium"
+                >
+                  {prompt}
+                </button>
+              ))}
+            </div>
+          </div>
+        </aside>
+
+        <main className="min-w-0 space-y-4">
+          <PanelTitle icon={<MessageSquareText className="h-4 w-4" />} title="对话区" />
+          <div className="rounded-lg border border-line bg-white p-4 shadow-soft">
+            {selectedSession ? (
+              <div>
+                <div className="flex items-start justify-between gap-3 border-b border-line pb-3">
+                  <div>
+                    <h2 className="text-sm font-semibold">{selectedSession.title}</h2>
+                    <p className="mt-1 text-xs text-muted">Scope: {scopeLabel(selectedSession.scope)}</p>
+                  </div>
+                  <Badge>{selectedSession.message_count} messages</Badge>
+                </div>
+                <div className="mt-4 space-y-3">
+                  {messages.map((message) => (
+                    <article key={message.id} className="rounded-lg border border-line bg-slate-50 p-3">
+                      <div className="flex items-center gap-2 text-xs text-muted">
+                        {message.role === "assistant" ? <Bot className="h-4 w-4" /> : <Sparkles className="h-4 w-4" />}
+                        <span>{message.role === "assistant" ? "Copilot" : "用户"}</span>
+                      </div>
+                      <p className="mt-2 whitespace-pre-wrap text-sm leading-6">{message.content}</p>
+                    </article>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <EmptyState />
+            )}
+          </div>
+        </main>
+
+        <aside className="space-y-4">
+          <PanelTitle icon={<ShieldAlert className="h-4 w-4" />} title="Evidence / Actions" />
+          <div className="rounded-lg border border-line bg-white p-4 shadow-soft">
+            <h2 className="text-sm font-semibold">证据引用</h2>
+            <div className="mt-3 space-y-2">
+              {evidenceRefs.length ? (
+                evidenceRefs.map((item, index) => <EvidenceItem key={index} item={item} />)
+              ) : (
+                <p className="text-xs text-muted">暂无证据引用。</p>
+              )}
+            </div>
+          </div>
+
+          <div className="rounded-lg border border-line bg-white p-4 shadow-soft">
+            <h2 className="text-sm font-semibold">待确认动作</h2>
+            <div className="mt-3 space-y-2">
+              {actions.length ? (
+                actions.map((action) => (
+                  <article key={action.id} className="rounded border border-line bg-slate-50 p-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-xs font-semibold">{action.summary}</p>
+                      <Badge>{action.status}</Badge>
+                    </div>
+                    <p className="mt-2 text-xs text-muted">{action.action_type}</p>
+                  </article>
+                ))
+              ) : (
+                <p className="text-xs text-muted">暂无待确认动作。</p>
+              )}
+            </div>
+          </div>
+
+          <div className="rounded-lg border border-line bg-white p-4 shadow-soft">
+            <div className="flex items-center gap-2 text-success">
+              <CheckCircle2 className="h-4 w-4" />
+              <h2 className="text-sm font-semibold">安全边界</h2>
+            </div>
+            <p className="mt-2 text-xs leading-5 text-muted">Copilot 只生成建议和待确认动作，不会静默修改 Agent 配置或关闭告警。</p>
+          </div>
+        </aside>
+      </div>
+    </section>
+  );
+}
+
+function PanelTitle({ title, icon }: { title: string; icon: ReactNode }) {
+  return (
+    <div className="flex items-center gap-2">
+      <span className="text-accent">{icon}</span>
+      <h2 className="text-sm font-semibold">{title}</h2>
+    </div>
+  );
+}
+
+function Badge({ children }: { children: ReactNode }) {
+  return <span className="shrink-0 rounded border border-line bg-slate-50 px-2 py-1 text-xs text-muted">{children}</span>;
+}
+
+function EvidenceItem({ item }: { item: unknown }) {
+  const evidence = item as { title?: string; summary?: string; evidence_type?: string };
+  return (
+    <article className="rounded border border-line bg-slate-50 p-3">
+      <div className="flex items-center gap-2 text-xs text-muted">
+        <FileText className="h-4 w-4" />
+        <span>{evidence.evidence_type ?? "evidence"}</span>
+      </div>
+      <p className="mt-2 text-xs font-semibold">{evidence.title ?? "证据"}</p>
+      <p className="mt-1 text-xs leading-5 text-muted">{evidence.summary ?? ""}</p>
+    </article>
+  );
+}
+
+function EmptyState() {
+  return (
+    <div className="py-12 text-center">
+      <MessageSquareText className="mx-auto h-8 w-8 text-muted" />
+      <p className="mt-3 text-sm font-semibold">暂无 Copilot 会话</p>
+      <p className="mt-2 text-xs text-muted">可以先从 Runs 页面选择高风险运行并发起诊断。</p>
+    </div>
+  );
+}
+
+function scopeLabel(scope: Record<string, unknown>) {
+  if (typeof scope.run_id === "string") {
+    return `Run ${scope.run_id}`;
+  }
+  if (typeof scope.page === "string") {
+    return scope.page;
+  }
+  return "全局诊断";
+}

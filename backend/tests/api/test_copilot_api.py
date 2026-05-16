@@ -69,6 +69,26 @@ def test_run_diagnosis_returns_evidence_grounded_static_diagnosis() -> None:
     assert messages_data["actions"][0]["status"] == "pending"
 
 
+def test_list_copilot_sessions_returns_recent_diagnosis_summary() -> None:
+    seed_demo_data(reset_demo=True)
+    client = TestClient(app)
+    diagnosis_response = client.post("/api/v1/copilot/run-diagnosis", json={"run_id": CORE_RAG_RUN_ID})
+    session_id = diagnosis_response.json()["session_id"]
+
+    response = client.get("/api/v1/copilot/sessions")
+
+    assert response.status_code == 200
+    data = response.json()
+    assert data["total"] >= 1
+    assert data["items"][0]["id"] == session_id
+    assert data["items"][0]["title"].startswith("Run 诊断：")
+    assert data["items"][0]["scope"]["run_id"] == CORE_RAG_RUN_ID
+    assert data["items"][0]["message_count"] == 2
+    assert data["items"][0]["pending_action_count"] == 1
+    assert data["items"][0]["last_message_role"] == "assistant"
+    assert "高风险" in data["items"][0]["last_message_preview"]
+
+
 def test_run_diagnosis_can_use_fake_model_diagnoser() -> None:
     seed_demo_data(reset_demo=True)
     client = TestClient(app)

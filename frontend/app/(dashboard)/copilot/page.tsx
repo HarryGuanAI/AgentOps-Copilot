@@ -1,6 +1,16 @@
-import { PagePlaceholder } from "@/components/layout/page-placeholder";
+import { CopilotWorkspacePage } from "@/features/copilot/copilot-workspace-page";
+import { getCopilotSessionMessages, getCopilotSessions } from "@/lib/api/copilot";
 
-export default function CopilotPage() {
-  return <PagePlaceholder title="Copilot" description="面向 Trace、Evaluation、Alert 和 Report 的诊断工作区。" />;
+export default async function CopilotPage() {
+  const sessionsResponse = await getCopilotSessions();
+  const selectedSession = sessionsResponse.items[0] ?? null;
+  const sessionMessages = selectedSession ? await getCopilotSessionMessages(selectedSession.id) : null;
+
+  return (
+    <CopilotWorkspacePage
+      sessions={sessionsResponse.items}
+      messages={sessionMessages?.messages ?? []}
+      actions={sessionMessages?.actions ?? []}
+    />
+  );
 }
-

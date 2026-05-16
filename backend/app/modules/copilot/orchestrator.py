@@ -16,7 +16,9 @@ from app.modules.copilot.schemas import (
     CopilotActionConfirmResponse,
     CopilotActionSummary,
     CopilotMessageSummary,
+    CopilotSessionListResponse,
     CopilotSessionMessagesResponse,
+    CopilotSessionSummary,
     DatasetCaseSummary,
     EvidenceRef,
     RunDiagnosisResponse,
@@ -70,6 +72,19 @@ def build_run_diagnosis(session: Session, run_id: str, diagnoser: str | None = N
                 description="将当前问题、错误回答、证据摘要和期望行为保存为回归测试样本，等待用户确认后执行。",
             )
         ],
+    )
+
+
+def list_sessions(session: Session, limit: int = 20) -> CopilotSessionListResponse:
+    session_records = list(
+        session.scalars(
+            select(CopilotSession).order_by(CopilotSession.updated_at.desc(), CopilotSession.created_at.desc()).limit(limit)
+        )
+    )
+
+    return CopilotSessionListResponse(
+        total=len(session_records),
+        items=[_session_summary(session, session_record) for session_record in session_records],
     )
 
 
@@ -213,6 +228,38 @@ def get_session_stream_payload(session: Session, session_id: str) -> dict | None
         "evidence_refs": assistant_message.evidence_refs,
         "actions": messages.actions,
     }
+
+
+def _session_summary(session: Session, session_record: CopilotSession) -> CopilotSessionSummary:
+    messages = list(
+        session.scalars(
+            select(CopilotMessage)
+            .where(CopilotMessage.session_id == session_record.id)
+            .order_by(CopilotMessage.created_at.asc())
+        )
+    )
+    pending_action_count = len(
+        list(
+            session.scalars(
+                select(CopilotAction).where(
+                    CopilotAction.session_id == session_record.id,
+                    CopilotAction.status == "pending",
+                )
+            )
+        )
+    )
+    last_message = messages[-1] if messages else None
+    return CopilotSessionSummary(
+        id=session_record.id,
+        title=session_record.title,
+        scope=session_record.scope,
+        message_count=len(messages),
+        pending_action_count=pending_action_count,
+        last_message_role=last_message.role if last_message else None,
+        last_message_preview=_preview(last_message.content) if last_message else None,
+        created_at=session_record.created_at.isoformat(),
+        updated_at=session_record.updated_at.isoformat(),
+    )
 
 
 def _persist_run_diagnosis(
@@ -359,6 +406,13 @@ def _diagnosis_message_content(
 
 def _new_id(kind: str) -> str:
     return f"demo_copilot_{kind}_{uuid4().hex[:24]}"
+
+
+def _preview(content: str, max_length: int = 120) -> str:
+    normalized = " ".join(content.split())
+    if len(normalized) <= max_length:
+        return normalized
+    return f"{normalized[: max_length - 3]}..."
 
 
 def _action_response(

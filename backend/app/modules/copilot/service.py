@@ -5,9 +5,11 @@ from app.modules.copilot.orchestrator import (
     confirm_add_to_regression_dataset as orchestrate_add_to_regression_dataset,
     get_session_messages as orchestrate_session_messages,
     get_session_stream_payload as orchestrate_session_stream_payload,
+    list_sessions as orchestrate_sessions,
 )
 from app.modules.copilot.schemas import (
     CopilotActionConfirmResponse,
+    CopilotSessionListResponse,
     CopilotSessionMessagesResponse,
     RunDiagnosisResponse,
 )
@@ -15,6 +17,10 @@ from app.modules.copilot.schemas import (
 
 def build_run_diagnosis(session: Session, run_id: str, diagnoser: str | None = None) -> RunDiagnosisResponse | None:
     return orchestrate_run_diagnosis(session, run_id, diagnoser)
+
+
+def list_sessions(session: Session, limit: int = 20) -> CopilotSessionListResponse:
+    return orchestrate_sessions(session, limit)
 
 
 def confirm_add_to_regression_dataset(

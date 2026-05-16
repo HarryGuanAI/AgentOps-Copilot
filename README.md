@@ -16,7 +16,7 @@ AgentOps Copilot 是一个面向企业 AI Agent 的可观测、自动评测与�
 
 ## 项目状态
 
-当前项目已完成 Phase 0 和 Phase 1 的基础能力，并完成 Phase 2 的 Runs / Trace 垂直切片主体能力；Phase 5 当前 Run Copilot 诊断闭环已形成第一条可演示闭环，Phase 3 Trace Ingestion 与 SDK 接入已完成第一版闭环，Phase 4 评测与 Worker MVP 已完成，Phase 6 Overview / Agents / Alerts / Reports 主页面也已完成 MVP。
+当前项目已完成第一版 MVP：Phase 0 至 Phase 7 均已落地，具备 Docker Compose 一键启动、Demo 数据、Runs / Trace、Trace Ingestion、Python SDK、评测 Worker、Copilot 诊断闭环、Overview / Agents / Evaluations / Alerts / Copilot 控制台页面，以及面向开源使用者的中文文档。
 
 已完成能力包括：
 
@@ -29,6 +29,7 @@ AgentOps Copilot 是一个面向企业 AI Agent 的可观测、自动评测与�
 - Python SDK 第一版接入能力，可用 `AgentOpsClient.from_env()`、`AgentOpsClient.trace()`、`trace.span()` 和 `AgentOpsLangGraphCallback` 采集 RAG / Workflow Agent 运行，并可配置常见敏感字段脱敏和超长字符串截断。
 - Phase 4 评测闭环，可在 Trace 上报后触发 `run_evaluation_pipeline`，并提供 Dataset、Evaluation Job、样本级结果 API 与前端 Evaluations 页面。
 - Phase 6 控制台闭环，提供 Dashboard、Agents、Alerts、Alert Rules 和 Reports API，并将 `/overview`、`/agents`、`/alerts` 和 Reports 区域升级为真实数据页面。
+- Phase 7 成品化收尾，提供 `/copilot` 全屏诊断工作区、部署指南、SDK 接入指南、Demo 演示脚本和页面级验证脚本。
 
 已完成的设计文档：
 
@@ -37,6 +38,9 @@ AgentOps Copilot 是一个面向企业 AI Agent 的可观测、自动评测与�
 - [技术架构](docs/architecture.md)
 - [数据模型](docs/data-model.md)
 - [开发里程碑](docs/roadmap.md)
+- [部署指南](docs/deployment-guide.md)
+- [SDK 接入指南](docs/sdk-integration-guide.md)
+- [Demo 演示脚本](docs/demo-script.md)
 
 已创建的工程骨架：
 
@@ -68,6 +72,7 @@ GET /api/v1/runs/{run_id}/evaluation
 
 ```text
 POST /api/v1/copilot/run-diagnosis
+GET  /api/v1/copilot/sessions
 GET  /api/v1/copilot/sessions/{session_id}/messages
 POST /api/v1/copilot/sessions/{session_id}/messages:stream
 POST /api/v1/copilot/actions/add-to-regression-dataset:confirm
@@ -130,6 +135,7 @@ POST  /api/v1/reports
 - 前端 `/agents` 页面：展示 Agent 健康矩阵、接入状态、当前版本、版本列表和健康摘要。
 - 前端 `/alerts` 页面：展示告警处理队列、规则阈值、处理摘要和关联报告。
 - 前端 Reports 区域：在 `/evaluations` 中展示评测、异常诊断和版本对比 Markdown 报告。
+- 前端 `/copilot` 页面：展示会话列表、Prompt Library、对话区、Evidence / Actions 面板和安全边界说明。
 
 当前验证状态：
 
@@ -138,7 +144,7 @@ POST  /api/v1/reports
 - `verify:runs` 可验证核心 RAG 幻觉风险演示链路：上海差旅问题、6 个 Span、Evidence 中的 650 元无证据结论、Evaluation 中的 62 / high / hallucination_risk 88、Copilot 会话消息、SSE 事件、pending/action executed 状态流转，以及“加入回归测试集”确认写入结果。
 - `verify:evaluations` 可验证 Evaluations 页面、Datasets API、Dataset Cases API、Evaluation Jobs API 和样本级结果 API。
 - `verify:alerts` 可验证 Alerts 页面、Alerts API、Alert Rules API、Reports API 和告警确认状态流转。
-- `verify:overview`、`verify:agents` 和 `verify:reports` 可验证 Overview、Agents 和 Reports 演示链路。
+- `verify:overview`、`verify:agents`、`verify:reports` 和 `verify:copilot` 可验证 Overview、Agents、Reports 和 Copilot 全屏页演示链路。
 - Copilot 后端已拆分 `context_builder`、`rule_diagnoser`、`model_diagnoser` 和 `orchestrator`，并支持在 `rule`、`model_fake` 与 `model_real` 三种诊断器之间切换；`model_fake` 已经过 prompt payload、fake client 和结构化结果校验链路，`model_real` 已接入 OpenAI-compatible Chat Completions 客户端、超时、错误分类和手动验证脚本。
 - SDK 第一版已支持手动埋点、LangGraph callback 第一段、环境变量初始化、Span 输入输出记录、可配置敏感字段脱敏、可配置超长字符串截断、异常状态标记和失败不影响业务主流程的同步上报。
 - Phase 4 已支持 Trace 上报后的 Run 级规则评测、Dataset 回归评测、样本级结果查询和 Evaluations 页面；模型评测器深度接入仍作为后续生产化增强。
@@ -176,6 +182,17 @@ npm run verify:runs
 ```bash
 cd frontend
 npm run verify:evaluations
+```
+
+验证 Overview / Agents / Alerts / Reports / Copilot 页面：
+
+```bash
+cd frontend
+npm run verify:overview
+npm run verify:agents
+npm run verify:alerts
+npm run verify:reports
+npm run verify:copilot
 ```
 
 验证 SDK 到 Ingestion API 的写入链路：

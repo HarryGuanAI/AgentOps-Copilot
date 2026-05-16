@@ -9,6 +9,7 @@ from app.db.session import get_db
 from app.modules.copilot.schemas import (
     ConfirmRegressionDatasetRequest,
     CopilotActionConfirmResponse,
+    CopilotSessionListResponse,
     CopilotSessionMessagesResponse,
     CopilotStreamRequest,
     RunDiagnosisRequest,
@@ -17,6 +18,7 @@ from app.modules.copilot.schemas import (
 from app.modules.copilot.service import (
     build_run_diagnosis,
     confirm_add_to_regression_dataset,
+    list_sessions,
     get_session_messages,
     get_session_stream_payload,
 )
@@ -24,6 +26,11 @@ from app.modules.copilot.model_diagnoser import ModelDiagnosisError
 from app.modules.runs import repository as runs_repository
 
 router = APIRouter(prefix="/copilot", tags=["copilot"])
+
+
+@router.get("/sessions", response_model=CopilotSessionListResponse)
+def list_copilot_sessions(db: Session = Depends(get_db)) -> CopilotSessionListResponse:
+    return list_sessions(db)
 
 
 @router.post("/run-diagnosis", response_model=RunDiagnosisResponse)

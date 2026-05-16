@@ -71,3 +71,20 @@ export type CopilotSessionMessages = {
   messages: CopilotMessageSummary[];
   actions: CopilotActionSummary[];
 };
+
+export type CopilotSessionSummary = {
+  id: string;
+  title: string;
+  scope: Record<string, unknown>;
+  message_count: number;
+  pending_action_count: number;
+  last_message_role?: string | null;
+  last_message_preview?: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export type CopilotSessionList = {
+  total: number;
+  items: CopilotSessionSummary[];
+};
