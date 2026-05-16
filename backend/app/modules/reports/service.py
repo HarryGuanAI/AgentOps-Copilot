@@ -1,12 +1,14 @@
 from __future__ import annotations
 
+from uuid import uuid4
+
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.modules.agents.models import Agent
 from app.modules.evaluations.models import EvaluationJob
 from app.modules.reports.models import Report
-from app.modules.reports.schemas import AgentSummary, EvaluationJobSummary, ReportResponse, RunSummary
+from app.modules.reports.schemas import AgentSummary, EvaluationJobSummary, ReportCreateRequest, ReportResponse, RunSummary
 from app.modules.runs.models import Run
 
 
@@ -30,6 +32,31 @@ def list_reports(
 
 def get_report(session: Session, report_id: str) -> Report | None:
     return session.get(Report, report_id)
+
+
+def create_report(session: Session, payload: ReportCreateRequest) -> Report | None:
+    if payload.agent_id is not None and session.get(Agent, payload.agent_id) is None:
+        return None
+    if payload.run_id is not None and session.get(Run, payload.run_id) is None:
+        return None
+    if payload.evaluation_job_id is not None and session.get(EvaluationJob, payload.evaluation_job_id) is None:
+        return None
+
+    report = Report(
+        id=f"report_{uuid4().hex[:24]}",
+        report_type=payload.report_type,
+        title=payload.title,
+        scope=payload.scope,
+        content_markdown=payload.content_markdown,
+        agent_id=payload.agent_id,
+        run_id=payload.run_id,
+        evaluation_job_id=payload.evaluation_job_id,
+        created_by=payload.created_by,
+    )
+    session.add(report)
+    session.commit()
+    session.refresh(report)
+    return report
 
 
 def report_response(session: Session, report: Report) -> ReportResponse:

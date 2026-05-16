@@ -3,6 +3,17 @@ from datetime import datetime
 from pydantic import BaseModel
 
 
+class ReportCreateRequest(BaseModel):
+    report_type: str
+    title: str
+    scope: dict
+    content_markdown: str
+    agent_id: str | None = None
+    run_id: str | None = None
+    evaluation_job_id: str | None = None
+    created_by: str = "api"
+
+
 class SummaryRef(BaseModel):
     id: str
     name: str | None = None

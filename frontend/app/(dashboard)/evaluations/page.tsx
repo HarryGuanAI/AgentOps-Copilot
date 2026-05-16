@@ -6,9 +6,10 @@ import {
   getEvaluationJobs
 } from "@/lib/api/evaluations";
 import { EvaluationsPage } from "@/features/evaluations/evaluations-page";
+import { getReports } from "@/lib/api/reports";
 
 export default async function Page() {
-  const [datasets, jobs] = await Promise.all([getDatasets(), getEvaluationJobs()]);
+  const [datasets, jobs, reports] = await Promise.all([getDatasets(), getEvaluationJobs(), getReports()]);
   const selectedDatasetId = datasets.items.find((item) => item.id === "demo_dataset_travel_reimbursement_rag")?.id ?? datasets.items[0]?.id;
   const selectedJobId = jobs.items.find((item) => item.id === "demo_job_rag_v1_travel")?.id ?? jobs.items[0]?.id;
 
@@ -25,6 +26,7 @@ export default async function Page() {
       jobs={jobs.items}
       selectedJob={selectedJob}
       caseResults={caseResults.items}
+      reports={reports.items}
     />
   );
 }

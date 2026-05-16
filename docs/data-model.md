@@ -591,7 +591,7 @@ Phase 3 已基于 `agents`、`agent_versions`、`runs` 和 `spans` 实现 Trace 
 
 Phase 4 评测与 Worker MVP 已开始写入真实派生数据。`extract_run_evidence` 使用稳定 `worker_evidence_*` ID 写入 Worker 派生 Evidence；重跑时只替换 Worker 派生证据，不删除 Demo 或人工证据。`evaluate_run` 使用稳定 `worker_eval_*` ID 写入规则版 Run Evaluation，并回写 `runs.overall_score` 和 `runs.risk_level`。`check_alert_rules` 使用稳定 `worker_alert_*` ID 写入告警，并回写 `runs.alert_count`，避免任务重试造成重复告警。`evaluate_dataset_job` 使用稳定 `worker_case_result_*` ID 写入样本级结果，并汇总 `evaluation_jobs.pass_rate`、`average_score`、`failed_case_count`、`risk_summary` 和 `summary`。
 
-Phase 6 第一段已基于既有 `alerts`、`alert_rules` 和 `reports` 表实现读取与处理 API。`alerts.status` 支持 `open`、`acknowledged`、`resolved`，并通过 `acknowledged_at`、`resolved_at` 记录处理时间；`alert_rules.thresholds`、`window_minutes`、`severity` 和 `enabled` 可通过 API 更新；`reports.content_markdown` 已可通过详情接口读取，报告生成和保存接口仍作为后续增强。
+Phase 6 已基于既有 `agents`、`agent_versions`、`runs`、`alerts`、`alert_rules` 和 `reports` 表实现控制台读取与处理 API。Dashboard API 聚合运行指标、风险趋势、Agent 风险排行和最近异常；Agents API 汇总 Agent 健康、当前版本和版本列表；`alerts.status` 支持 `open`、`acknowledged`、`resolved`，并通过 `acknowledged_at`、`resolved_at` 记录处理时间；`alert_rules.thresholds`、`window_minutes`、`severity` 和 `enabled` 可通过 API 更新；`reports.content_markdown` 可通过详情接口读取，也可通过保存接口写入新的 Markdown 报告。
 
 ## 关键查询支持
 

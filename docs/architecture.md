@@ -308,6 +308,8 @@ GET /api/v1/agents/{agent_id}/health
 
 `GET /api/v1/agents/{agent_id}/health` 返回当前时间范围内的成功率、平均评测分、高风险数、平均延迟、估算成本和最近异常摘要。
 
+当前实现已落地上述接口。Agent 列表和详情会返回当前活跃版本、接入方式、负责人、最近上报时间和健康摘要；版本接口返回版本配置、模型名、Prompt Hash、是否活跃和发布说明；健康接口返回运行数、成功率、平均分、高风险 Run、Open Alerts、平均延迟、Token、成本和最近运行。
+
 Agent 创建策略：
 
 - MVP 中 Agent 由 Trace 上报自动创建。
@@ -397,7 +399,7 @@ POST /api/v1/reports
 
 第一版不提供删除报告接口。
 
-当前实现已完成 `GET /api/v1/reports` 和 `GET /api/v1/reports/{report_id}`，返回报告 Markdown 内容以及关联 Agent、Run 和 Evaluation Job 摘要。`POST /api/v1/reports` 与报告生成任务仍作为后续切片。
+当前实现已完成 `GET /api/v1/reports`、`GET /api/v1/reports/{report_id}` 和 `POST /api/v1/reports`。列表和详情返回报告 Markdown 内容以及关联 Agent、Run 和 Evaluation Job 摘要；保存接口用于接收 Copilot 或 Worker 生成的 Markdown 报告并写入 `reports` 表。报告生成任务编排仍作为后续增强。
 
 ## Dashboard API
 
@@ -416,7 +418,7 @@ rankings       # Agent 风险排行
 recent_issues  # 最近异常与待处理事项
 ```
 
-该接口支持时间范围、Agent 类型和单个 Agent 筛选，并预留自定义 `start_time` 和 `end_time`。
+当前实现已落地总览接口，返回运行数、成功率、平均分、高风险 Run、Open Alerts、平均延迟、Token 和估算成本等核心指标，并返回风险分布、Agent 风险排行和最近异常。时间范围、Agent 类型和单个 Agent 筛选会在后续控制台筛选增强中补齐。
 
 ## 数据模型摘要
 

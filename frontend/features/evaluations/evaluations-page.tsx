@@ -7,6 +7,7 @@ import type {
   EvaluationCaseResultItem,
   EvaluationJobItem
 } from "@/lib/types/evaluations";
+import type { ReportItem } from "@/lib/types/reports";
 
 const riskTone: Record<string, string> = {
   high: "border-red-200 bg-red-50 text-danger",
@@ -27,13 +28,15 @@ export function EvaluationsPage({
   cases,
   jobs,
   selectedJob,
-  caseResults
+  caseResults,
+  reports
 }: {
   datasets: DatasetItem[];
   cases: DatasetCaseItem[];
   jobs: EvaluationJobItem[];
   selectedJob: EvaluationJobItem | null;
   caseResults: EvaluationCaseResultItem[];
+  reports: ReportItem[];
 }) {
   const totalCases = datasets.reduce((sum, dataset) => sum + dataset.case_count, 0);
   const completedJobs = jobs.filter((job) => job.status === "completed");
@@ -168,6 +171,24 @@ export function EvaluationsPage({
               ))}
               {caseResults.length === 0 ? <p className="text-sm text-muted">当前任务还没有样本级结果。</p> : null}
             </div>
+          </div>
+
+          <PanelTitle icon={<FileText className="h-4 w-4" />} title="Reports" />
+          <div className="rounded-lg border border-line bg-white shadow-soft">
+            {reports.slice(0, 4).map((report) => (
+              <article key={report.id} className="border-b border-line p-4 last:border-b-0">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <h2 className="text-sm font-semibold">{report.title}</h2>
+                    <p className="mt-1 text-xs text-muted">
+                      {report.report_type} / {report.agent?.name ?? "全局"} / {formatDate(report.created_at)}
+                    </p>
+                  </div>
+                  <Badge>{report.created_by}</Badge>
+                </div>
+                <p className="mt-3 line-clamp-2 text-xs leading-5 text-muted">{report.content_markdown.replace(/^#\s*/, "")}</p>
+              </article>
+            ))}
           </div>
         </section>
       </div>

@@ -98,6 +98,33 @@ def test_reports_api_lists_and_returns_markdown_detail() -> None:
     assert detail["scope"]["source"] == "demo"
 
 
+def test_reports_api_saves_markdown_report() -> None:
+    client = TestClient(app)
+
+    create_response = client.post(
+        "/api/v1/reports",
+        json={
+            "report_type": "diagnosis",
+            "title": "Phase 6 API 保存报告",
+            "scope": {"source": "test", "run_id": "demo_run_rag_shanghai_travel_hallucination"},
+            "content_markdown": "# Phase 6 API 保存报告\n\n该报告用于验证 Markdown 报告保存接口。",
+            "agent_id": "demo_agent_enterprise_rag",
+            "run_id": "demo_run_rag_shanghai_travel_hallucination",
+            "created_by": "api",
+        },
+    )
+    assert create_response.status_code == 201
+    report = create_response.json()
+    assert report["id"].startswith("report_")
+    assert report["title"] == "Phase 6 API 保存报告"
+    assert report["agent"]["id"] == "demo_agent_enterprise_rag"
+    assert report["run"]["id"] == "demo_run_rag_shanghai_travel_hallucination"
+
+    detail_response = client.get(f"/api/v1/reports/{report['id']}")
+    assert detail_response.status_code == 200
+    assert detail_response.json()["content_markdown"].startswith("# Phase 6 API 保存报告")
+
+
 def _reset_core_alert() -> None:
     with SessionLocal() as session:
         alert = session.get(Alert, CORE_ALERT_ID)

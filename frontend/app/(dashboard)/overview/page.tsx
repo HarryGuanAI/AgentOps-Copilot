@@ -1,6 +1,7 @@
-import { OverviewPlaceholder } from "@/features/overview/overview-placeholder";
+import { getDashboardOverview } from "@/lib/api/dashboard";
+import { OverviewPage } from "@/features/overview/overview-page";
 
-export default function OverviewPage() {
-  return <OverviewPlaceholder />;
+export default async function Page() {
+  const overview = await getDashboardOverview();
+  return <OverviewPage overview={overview} />;
 }
-

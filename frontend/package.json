@@ -10,7 +10,10 @@
     "typecheck": "tsc --noEmit",
     "verify:runs": "node scripts/verify-runs-demo.mjs",
     "verify:evaluations": "node scripts/verify-evaluations-demo.mjs",
-    "verify:alerts": "node scripts/verify-alerts-demo.mjs"
+    "verify:alerts": "node scripts/verify-alerts-demo.mjs",
+    "verify:overview": "node scripts/verify-overview-demo.mjs",
+    "verify:agents": "node scripts/verify-agents-demo.mjs",
+    "verify:reports": "node scripts/verify-reports-demo.mjs"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.51.1",
