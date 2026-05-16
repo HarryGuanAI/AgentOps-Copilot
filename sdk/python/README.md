@@ -11,6 +11,7 @@ Python SDK 用于把 RAG 助手和业务流程 Agent 的运行 Trace 上报到 A
 - 上报失败默认不影响业务主流程
 - `AgentOpsClient.from_env()` 可从标准环境变量初始化客户端
 - Span `input_payload` / `output_payload` 默认递归脱敏 `password`、`token`、`api_key`、`secret`、`authorization`
+- Span `input_payload` / `output_payload` 中超过 8192 字符的单个字符串会默认截断，并追加 `...[truncated]` 标记
 - 可配合仓库根目录的 `scripts/verify_sdk_ingest.py` 验证 SDK -> Ingestion -> Runs 查询链路
 
 ## 快速示例
@@ -70,14 +71,28 @@ with agentops.trace(user_input="调用内部接口") as trace:
 
 上报 payload 中对应字段会变为 `***`。
 
+默认载荷截断会递归处理字典和列表中的字符串，适合避免把超长检索片段、Prompt 或工具响应完整写入 Trace：
+
+```python
+with agentops.trace(user_input="总结长文档") as trace:
+    with trace.span(
+        span_type="retrieval",
+        name="vector_search",
+        output_payload={"content": "A" * 9000},
+    ):
+        pass
+```
+
+上报 payload 中 `content` 字段会被截断到 8192 字符，并以 `...[truncated]` 结尾。
+
 ## 当前边界
 
 - 当前 SDK 使用同步上报，适合开发、演示和轻量接入。
 - `raise_report_errors=False` 为默认值，上报失败会记录到 `client.last_error`，但不会打断业务流程。
-- 当前脱敏能力覆盖常见敏感字段名；自定义脱敏规则、批量缓冲和载荷截断会在后续阶段补齐。
+- 当前脱敏能力覆盖常见敏感字段名，字符串截断使用固定默认阈值；自定义脱敏规则、可配置截断阈值、整包大小限制和批量缓冲会在后续阶段补齐。
 - LangGraph callback 会在后续阶段补齐。
 
 后续阶段会继续实现：
 
 - LangGraph callback
-- 自定义脱敏与载荷截断
+- 自定义脱敏、可配置载荷截断与整包大小限制

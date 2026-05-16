@@ -16,7 +16,7 @@ AgentOps Copilot 是一个面向企业 AI Agent 的可观测、自动评测与�
 
 ## 项目状态
 
-当前项目已完成 Phase 0 和 Phase 1 的基础能力，并完成 Phase 2 的 Runs / Trace 垂直切片主体能力；Phase 5 当前 Run Copilot 诊断闭环已形成第一条可演示闭环，Phase 3 已完成 Trace Ingestion API、Python SDK 手动埋点、环境变量初始化、基础脱敏和 SDK 写入验证脚本的第一段。
+当前项目已完成 Phase 0 和 Phase 1 的基础能力，并完成 Phase 2 的 Runs / Trace 垂直切片主体能力；Phase 5 当前 Run Copilot 诊断闭环已形成第一条可演示闭环，Phase 3 已完成 Trace Ingestion API、Python SDK 手动埋点、环境变量初始化、基础脱敏、字符串截断和 SDK 写入验证脚本的第一段。
 
 已完成能力包括：
 
@@ -26,7 +26,7 @@ AgentOps Copilot 是一个面向企业 AI Agent 的可观测、自动评测与�
 - Runs / Trace 读取 API 与 Runs 页面，可查询运行列表、打开 Trace Detail、切换 Evidence / Evaluation / Raw JSON，并查看 Span 详情。
 - 当前 Run Copilot 诊断接口与 Runs 右侧 Copilot 面板，可基于 Run、Span、Evidence 和 Evaluation 返回中文结构化诊断，记录会话消息和建议动作，并确认写入回归测试样本。
 - Trace Ingestion 第一段接口，可通过固定 API Key 接收外部 Run + Spans，并自动创建或复用 Agent / Version。
-- Python SDK 第一段手动埋点能力，可用 `AgentOpsClient.from_env()`、`AgentOpsClient.trace()` 和 `trace.span()` 采集并上报一次运行，并默认脱敏常见敏感字段。
+- Python SDK 第一段手动埋点能力，可用 `AgentOpsClient.from_env()`、`AgentOpsClient.trace()` 和 `trace.span()` 采集并上报一次运行，并默认脱敏常见敏感字段、截断超长字符串。
 
 已完成的设计文档：
 
@@ -85,6 +85,7 @@ POST /api/v1/ingest/traces
 - `AgentOpsClient.trace()`：记录一次用户请求并在上下文退出时上报。
 - `trace.span()`：记录检索、生成、工具调用等步骤的输入、输出、耗时、状态和异常。
 - Span 输入输出默认递归脱敏 `password`、`token`、`api_key`、`secret`、`authorization`。
+- Span 输入输出中的单个字符串超过 8192 字符时默认截断，并追加 `...[truncated]` 标记。
 - `scripts/verify_sdk_ingest.py`：使用本仓库 SDK 发起测试 Trace，并通过 Runs API 查询确认写入结果。
 
 当前验证状态：
@@ -93,7 +94,7 @@ POST /api/v1/ingest/traces
 - 前端 `/runs` 页面本机构建通过，并已完成 Docker 镜像级验证。
 - `verify:runs` 可验证核心 RAG 幻觉风险演示链路：上海差旅问题、6 个 Span、Evidence 中的 650 元无证据结论、Evaluation 中的 62 / high / hallucination_risk 88、Copilot 会话消息、SSE 事件、pending/action executed 状态流转，以及“加入回归测试集”确认写入结果。
 - Copilot 后端已拆分 `context_builder`、`rule_diagnoser`、`model_diagnoser` 和 `orchestrator`，并支持在 `rule`、`model_fake` 与 `model_real` 三种诊断器之间切换；`model_fake` 已经过 prompt payload、fake client 和结构化结果校验链路，`model_real` 已接入 OpenAI-compatible Chat Completions 客户端、超时、错误分类和手动验证脚本。
-- SDK 第一段已支持手动埋点、环境变量初始化、Span 输入输出记录、默认敏感字段脱敏、异常状态标记和失败不影响业务主流程的同步上报。
+- SDK 第一段已支持手动埋点、环境变量初始化、Span 输入输出记录、默认敏感字段脱敏、超长字符串截断、异常状态标记和失败不影响业务主流程的同步上报。
 
 ## 本地启动
 
@@ -179,6 +180,6 @@ docker compose exec backend python scripts/seed_demo_data.py --reset-demo
 
 ## 已知限制
 
-- SDK LangGraph callback、批量缓冲、载荷截断、Worker 自动评测、真实模型 Copilot 的前端切换和生产化接入仍在后续阶段实现。
+- SDK LangGraph callback、批量缓冲、可配置载荷截断与整包大小限制、Worker 自动评测、真实模型 Copilot 的前端切换和生产化接入仍在后续阶段实现。
 - 当前 Copilot 默认诊断仍为规则版，不调用真实模型；`model_real` 已提供 API 开关和手动验证入口，但前端暂不暴露切换控件。诊断成功后会写入 `copilot_sessions`、`copilot_messages` 和 `copilot_actions`，并提供基于已生成诊断内容的 SSE 流式输出骨架。
 - Docker Compose 环境依赖 Docker Hub 镜像拉取，网络不稳定时可能需要重试前端镜像构建。

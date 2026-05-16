@@ -121,7 +121,7 @@ GET /api/v1/runs/{run_id}/evaluation
 
 目标：让外部项目可以上报 Trace。
 
-当前状态：已完成第一段 Trace Ingestion API、Python SDK 手动埋点能力、环境变量初始化、基础脱敏和 SDK 写入验证脚本。后端提供 `POST /api/v1/ingest/traces`，使用 `X-AgentOps-Api-Key` 固定 API Key 认证，可接收一个 Run 和多个 Spans；接口会自动创建或复用 Agent / Agent Version，并按 `trace_id` 幂等写入 Run、替换该 Run 下的 Spans。SDK 已提供 `AgentOpsClient.from_env()`、`AgentOpsClient.trace()` 和 `trace.span()`，可从环境变量读取接入配置，采集 Span 输入输出、耗时、异常状态，并在 Trace 结束时同步上报；Span 输入输出默认递归脱敏常见敏感字段，上报失败默认不影响业务主流程。`scripts/verify_sdk_ingest.py` 可用 SDK 发一条测试 Trace，并通过 Runs API 查询确认写入结果。LangGraph callback、批量缓冲、载荷截断和上报后异步评测仍在后续阶段实现。
+当前状态：已完成第一段 Trace Ingestion API、Python SDK 手动埋点能力、环境变量初始化、基础脱敏、超长字符串截断和 SDK 写入验证脚本。后端提供 `POST /api/v1/ingest/traces`，使用 `X-AgentOps-Api-Key` 固定 API Key 认证，可接收一个 Run 和多个 Spans；接口会自动创建或复用 Agent / Agent Version，并按 `trace_id` 幂等写入 Run、替换该 Run 下的 Spans。SDK 已提供 `AgentOpsClient.from_env()`、`AgentOpsClient.trace()` 和 `trace.span()`，可从环境变量读取接入配置，采集 Span 输入输出、耗时、异常状态，并在 Trace 结束时同步上报；Span 输入输出默认递归脱敏常见敏感字段，单个字符串超过 8192 字符时会截断并追加标记，上报失败默认不影响业务主流程。`scripts/verify_sdk_ingest.py` 可用 SDK 发一条测试 Trace，并通过 Runs API 查询确认写入结果。LangGraph callback、批量缓冲、可配置截断阈值、整包大小限制和上报后异步评测仍在后续阶段实现。
 
 交付物：
 
@@ -134,6 +134,7 @@ GET /api/v1/runs/{run_id}/evaluation
   - `trace()`
   - `span()`
 - 基础敏感字段脱敏。
+- 超长字符串默认截断。
 - LangGraph callback。
 - SDK 单元测试。
 - RAG 接入示例。
@@ -144,6 +145,7 @@ GET /api/v1/runs/{run_id}/evaluation
 - API 可以接收一个 Run 和多个 Spans，并在数据库中创建或更新 Agent、Version、Run 和 Spans。
 - SDK 可以上报一个 Run 和多个 Spans。
 - SDK 可以通过环境变量初始化客户端，并默认脱敏 Span 输入输出中的常见敏感字段。
+- SDK 可以默认截断 Span 输入输出中的超长字符串。
 - 上报失败不会影响业务主流程。
 - LangGraph callback 能生成 workflow_node 和 tool_call Span。
 - 上报后 Runs 页面能看到新数据。

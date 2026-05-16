@@ -194,3 +194,34 @@ def test_client_redacts_sensitive_span_input_and_output_by_default() -> None:
         "api_key": "***",
         "items": [{"secret": "***"}],
     }
+
+
+def test_client_truncates_long_span_strings_by_default() -> None:
+    recorded_request = {}
+
+    def fake_post(url: str, *, headers: dict, json: dict, timeout: float) -> dict:
+        recorded_request["json"] = json
+        return {"status_code": 202, "body": {}}
+
+    client = AgentOpsClient(
+        endpoint="https://agentops.example.com/api/v1/ingest/traces",
+        api_key="test-api-key",
+        agent_name="payload-agent",
+        agent_type="rag",
+        post=fake_post,
+    )
+    long_context = "A" * 9000
+
+    with client.trace(user_input="summarize long context") as trace:
+        with trace.span(
+            span_type="retrieval",
+            name="vector_search",
+            input_payload={"query": "policy"},
+            output_payload={"documents": [{"content": long_context}]},
+        ):
+            pass
+
+    content = recorded_request["json"]["spans"][0]["output_payload"]["documents"][0]["content"]
+    assert len(content) == 8192
+    assert content.endswith("...[truncated]")
+    assert content.startswith("A" * 32)
