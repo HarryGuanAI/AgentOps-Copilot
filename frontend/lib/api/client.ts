@@ -1,4 +1,7 @@
-const API_BASE = process.env.NEXT_PUBLIC_API_BASE ?? "/api";
+const API_BASE =
+  typeof window === "undefined"
+    ? (process.env.INTERNAL_API_BASE ?? "http://backend:8000/api")
+    : (process.env.NEXT_PUBLIC_API_BASE ?? "/api");
 
 export async function fetchJson<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(`${API_BASE}${path}`, {
@@ -15,4 +18,3 @@ export async function fetchJson<T>(path: string, init?: RequestInit): Promise<T>
 
   return response.json() as Promise<T>;
 }
-

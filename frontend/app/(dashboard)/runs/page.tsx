@@ -1,6 +1,7 @@
-import { PagePlaceholder } from "@/components/layout/page-placeholder";
+import { RunsPage as RunsScreen } from "@/features/runs/runs-page";
+
+export const dynamic = "force-dynamic";
 
 export default function RunsPage() {
-  return <PagePlaceholder title="运行记录" description="筛选高风险 Run，并打开 Trace Detail 还原证据链。" />;
+  return <RunsScreen />;
 }
-
