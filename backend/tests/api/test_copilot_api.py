@@ -99,6 +99,23 @@ def test_run_diagnosis_can_use_fake_model_diagnoser() -> None:
     assert messages_data["actions"][0]["status"] == "pending"
 
 
+def test_run_diagnosis_model_real_returns_503_when_model_is_not_configured() -> None:
+    seed_demo_data(reset_demo=True)
+    client = TestClient(app)
+
+    response = client.post(
+        "/api/v1/copilot/run-diagnosis",
+        json={"run_id": CORE_RAG_RUN_ID, "diagnoser": "model_real"},
+    )
+
+    assert response.status_code == 503
+    assert response.json()["detail"] == "Copilot 模型不可用：Copilot 模型未配置 MODEL_API_KEY。"
+
+    with SessionLocal() as session:
+        messages = list(session.scalars(select(CopilotMessage)))
+        assert not any("Copilot 模型未配置" in message.content for message in messages)
+
+
 def test_run_diagnosis_returns_404_for_missing_run() -> None:
     seed_demo_data(reset_demo=True)
     client = TestClient(app)

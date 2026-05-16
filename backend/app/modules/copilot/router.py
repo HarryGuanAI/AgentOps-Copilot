@@ -20,6 +20,7 @@ from app.modules.copilot.service import (
     get_session_messages,
     get_session_stream_payload,
 )
+from app.modules.copilot.model_diagnoser import ModelDiagnosisError
 from app.modules.runs import repository as runs_repository
 
 router = APIRouter(prefix="/copilot", tags=["copilot"])
@@ -30,7 +31,10 @@ def diagnose_run(payload: RunDiagnosisRequest, db: Session = Depends(get_db)) ->
     if runs_repository.get_run_detail(db, payload.run_id) is None:
         raise HTTPException(status_code=404, detail="Run 不存在")
 
-    diagnosis = build_run_diagnosis(db, payload.run_id, payload.diagnoser)
+    try:
+        diagnosis = build_run_diagnosis(db, payload.run_id, payload.diagnoser)
+    except ModelDiagnosisError as exc:
+        raise HTTPException(status_code=503, detail=f"Copilot 模型不可用：{exc}") from exc
     if diagnosis is None:
         raise HTTPException(status_code=404, detail="Evaluation 不存在")
     return diagnosis

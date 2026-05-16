@@ -3,6 +3,7 @@ from app.modules.copilot.context_builder import build_run_diagnosis_context
 from app.modules.copilot.model_diagnoser import (
     CopilotModelClient,
     ModelDiagnosisError,
+    OpenAICompatibleCopilotModelClient,
     build_model_diagnosis_prompt_payload,
     diagnose_run_with_fake_model,
     diagnose_run_with_model_client,
@@ -106,3 +107,106 @@ def test_model_diagnoser_rejects_invalid_model_result_without_forging_diagnosis(
         assert "模型诊断输出不符合结构要求" in str(exc)
     else:
         raise AssertionError("非法模型输出不应生成诊断草稿")
+
+
+def test_openai_compatible_client_posts_chat_completion_and_parses_json_result() -> None:
+    recorded_request = {}
+
+    def fake_post(url: str, *, headers: dict, json: dict, timeout: int):
+        recorded_request["url"] = url
+        recorded_request["headers"] = headers
+        recorded_request["json"] = json
+        recorded_request["timeout"] = timeout
+        return {
+            "status_code": 200,
+            "body": {
+                "choices": [
+                    {
+                        "message": {
+                            "content": (
+                                '{"diagnosis_conclusion":"模型诊断草稿：高风险，650 元缺少证据。",'
+                                '"evidence_refs":[{"evidence_type":"unsupported_claim","title":"无证据金额结论",'
+                                '"summary":"上海住宿费每天最高可报销 650 元没有检索证据支持。",'
+                                '"source_id":"demo_evidence_core_unsupported_650"}],'
+                                '"business_risks":["报销金额可能被错误放大。"],'
+                                '"optimization_suggestions":["金额类结论必须有明确证据引用。"]}'
+                            )
+                        }
+                    }
+                ]
+            },
+        }
+
+    client = OpenAICompatibleCopilotModelClient(
+        api_base="https://api.example.com/",
+        api_key="test-key",
+        model="test-copilot-model",
+        timeout_seconds=15,
+        max_retries=0,
+        post=fake_post,
+    )
+
+    result = client.create_run_diagnosis({"task": "run_diagnosis", "run": {"run_id": CORE_RAG_RUN_ID}})
+
+    assert result["diagnosis_conclusion"].startswith("模型诊断草稿")
+    assert recorded_request["url"] == "https://api.example.com/v1/chat/completions"
+    assert recorded_request["headers"]["Authorization"] == "Bearer test-key"
+    assert recorded_request["json"]["model"] == "test-copilot-model"
+    assert recorded_request["json"]["response_format"] == {"type": "json_object"}
+    assert recorded_request["json"]["messages"][0]["role"] == "system"
+    assert recorded_request["json"]["messages"][1]["role"] == "user"
+    assert recorded_request["timeout"] == 15
+
+
+def test_openai_compatible_client_classifies_configuration_provider_and_json_errors() -> None:
+    missing_key_client = OpenAICompatibleCopilotModelClient(
+        api_base="https://api.example.com",
+        api_key="",
+        model="test-copilot-model",
+        timeout_seconds=15,
+        max_retries=0,
+        post=lambda *_args, **_kwargs: {},
+    )
+
+    try:
+        missing_key_client.create_run_diagnosis({"task": "run_diagnosis"})
+    except ModelDiagnosisError as exc:
+        assert "Copilot 模型未配置 MODEL_API_KEY" in str(exc)
+    else:
+        raise AssertionError("缺少 MODEL_API_KEY 时不应发起模型诊断")
+
+    def auth_error_post(*_args, **_kwargs):
+        return {"status_code": 401, "body": {"error": {"message": "bad key"}}}
+
+    auth_client = OpenAICompatibleCopilotModelClient(
+        api_base="https://api.example.com",
+        api_key="bad-key",
+        model="test-copilot-model",
+        timeout_seconds=15,
+        max_retries=0,
+        post=auth_error_post,
+    )
+    try:
+        auth_client.create_run_diagnosis({"task": "run_diagnosis"})
+    except ModelDiagnosisError as exc:
+        assert "auth_error" in str(exc)
+    else:
+        raise AssertionError("认证失败不应生成诊断草稿")
+
+    def invalid_json_post(*_args, **_kwargs):
+        return {"status_code": 200, "body": {"choices": [{"message": {"content": "not-json"}}]}}
+
+    invalid_json_client = OpenAICompatibleCopilotModelClient(
+        api_base="https://api.example.com",
+        api_key="test-key",
+        model="test-copilot-model",
+        timeout_seconds=15,
+        max_retries=0,
+        post=invalid_json_post,
+    )
+    try:
+        invalid_json_client.create_run_diagnosis({"task": "run_diagnosis"})
+    except ModelDiagnosisError as exc:
+        assert "invalid_response" in str(exc)
+    else:
+        raise AssertionError("非 JSON 模型输出不应生成诊断草稿")

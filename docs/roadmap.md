@@ -180,9 +180,9 @@ GET /api/v1/runs/{run_id}/evaluation
 
 目标：让 Copilot 能基于证据诊断，并执行确认后的动作。
 
-当前状态：已完成当前 Run 静态诊断、会话消息记录、规则版 SSE 输出骨架、fake model diagnoser 插槽与首个确认动作闭环。后端提供 `POST /api/v1/copilot/run-diagnosis`，输入 `run_id` 后读取 Run、Evidence 和 Evaluation，返回中文结构化诊断，并写入 `copilot_sessions`、`copilot_messages` 和 pending `copilot_actions`；该接口可选 `diagnoser=rule|model_fake`，默认保持规则版输出，`model_fake` 已经过模型提示词载荷、fake client 和结构化输出解析链路，用于真实模型接入前验证模型诊断器编排路径；`POST /api/v1/copilot/sessions/{session_id}/messages:stream` 可基于已生成的诊断消息输出 SSE 事件；`POST /api/v1/copilot/actions/add-to-regression-dataset:confirm` 可在用户确认后幂等写入 Dataset Case，并将 action 更新为 executed。前端 Runs 右侧 Copilot 面板已接入当前选中 Run，并展示快捷问题、证据引用、业务风险、优化建议、流式诊断文本、会话标识和“加入回归测试集”确认按钮。
+当前状态：已完成当前 Run 静态诊断、会话消息记录、规则版 SSE 输出骨架、fake/real model diagnoser 插槽与首个确认动作闭环。后端提供 `POST /api/v1/copilot/run-diagnosis`，输入 `run_id` 后读取 Run、Evidence 和 Evaluation，返回中文结构化诊断，并写入 `copilot_sessions`、`copilot_messages` 和 pending `copilot_actions`；该接口可选 `diagnoser=rule|model_fake|model_real`，默认保持规则版输出，`model_fake` 已经过模型提示词载荷、fake client 和结构化输出解析链路，`model_real` 已接入 OpenAI-compatible Chat Completions 客户端、超时和错误分类；`POST /api/v1/copilot/sessions/{session_id}/messages:stream` 可基于已生成的诊断消息输出 SSE 事件；`POST /api/v1/copilot/actions/add-to-regression-dataset:confirm` 可在用户确认后幂等写入 Dataset Case，并将 action 更新为 executed。前端 Runs 右侧 Copilot 面板已接入当前选中 Run，并展示快捷问题、证据引用、业务风险、优化建议、流式诊断文本、会话标识和“加入回归测试集”确认按钮。
 
-当前后端实现已拆分为 `context_builder`、`rule_diagnoser`、`model_diagnoser` 和 `orchestrator`：上下文构造、规则诊断、模型诊断器接口、prompt payload、结构化输出校验和会话/action/SSE 编排相互隔离，为后续接入真实模型诊断器保留替换点。
+当前后端实现已拆分为 `context_builder`、`rule_diagnoser`、`model_diagnoser` 和 `orchestrator`：上下文构造、规则诊断、模型诊断器接口、prompt payload、结构化输出校验、模型错误分类和会话/action/SSE 编排相互隔离。
 
 交付物：
 

@@ -5,7 +5,11 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.modules.copilot.context_builder import build_run_diagnosis_context
-from app.modules.copilot.model_diagnoser import RunDiagnoser, diagnose_run_with_fake_model
+from app.modules.copilot.model_diagnoser import (
+    RunDiagnoser,
+    diagnose_run_with_fake_model,
+    diagnose_run_with_real_model,
+)
 from app.modules.copilot.models import CopilotAction, CopilotMessage, CopilotSession
 from app.modules.copilot.rule_diagnoser import diagnose_run_with_rules, evidence_ref
 from app.modules.copilot.schemas import (
@@ -28,6 +32,7 @@ REGRESSION_ACTION_TYPE = "add_to_regression_dataset"
 RUN_DIAGNOSERS: dict[str, RunDiagnoser] = {
     "rule": diagnose_run_with_rules,
     "model_fake": diagnose_run_with_fake_model,
+    "model_real": diagnose_run_with_real_model,
 }
 
 

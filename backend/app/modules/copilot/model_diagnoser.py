@@ -1,6 +1,10 @@
 from dataclasses import dataclass
+import json
 from typing import Protocol
 
+import httpx
+
+from app.core.config import settings
 from app.modules.copilot.context_builder import RunDiagnosisContext
 from app.modules.copilot.rule_diagnoser import RuleDiagnosisDraft
 from app.modules.copilot.schemas import EvidenceRef
@@ -24,6 +28,94 @@ class ModelDiagnosisResult:
 
 class ModelDiagnosisError(ValueError):
     pass
+
+
+class OpenAICompatibleCopilotModelClient:
+    def __init__(
+        self,
+        api_base: str,
+        api_key: str,
+        model: str,
+        timeout_seconds: int,
+        max_retries: int,
+        post=None,
+    ) -> None:
+        self.api_base = api_base.rstrip("/")
+        self.api_key = api_key
+        self.model = model
+        self.timeout_seconds = timeout_seconds
+        self.max_retries = max_retries
+        self._post = post or self._httpx_post
+
+    def create_run_diagnosis(self, prompt_payload: dict) -> dict:
+        if not self.api_key:
+            raise ModelDiagnosisError("Copilot 模型未配置 MODEL_API_KEY。")
+
+        request_payload = {
+            "model": self.model,
+            "messages": [
+                {
+                    "role": "system",
+                    "content": (
+                        "你是 AgentOps Copilot 的诊断模型。请只基于用户提供的 JSON 上下文输出 JSON 对象，"
+                        "不要输出 Markdown，不要编造证据。"
+                    ),
+                },
+                {
+                    "role": "user",
+                    "content": json.dumps(prompt_payload, ensure_ascii=False),
+                },
+            ],
+            "temperature": 0.1,
+            "response_format": {"type": "json_object"},
+        }
+
+        response_body = self._post_with_retries(
+            f"{self.api_base}/v1/chat/completions",
+            headers={"Authorization": f"Bearer {self.api_key}", "Content-Type": "application/json"},
+            json=request_payload,
+            timeout=self.timeout_seconds,
+        )
+        return self._extract_json_object(response_body)
+
+    def _post_with_retries(self, url: str, *, headers: dict, json: dict, timeout: int) -> dict:
+        last_error: ModelDiagnosisError | None = None
+        for attempt in range(self.max_retries + 1):
+            try:
+                response = self._post(url, headers=headers, json=json, timeout=timeout)
+                status_code = response["status_code"] if isinstance(response, dict) else response.status_code
+                body = response["body"] if isinstance(response, dict) else response.json()
+                if status_code >= 400:
+                    raise ModelDiagnosisError(f"{_provider_error_type(status_code)}：模型服务返回 HTTP {status_code}。")
+                return body
+            except (httpx.TimeoutException, TimeoutError) as exc:
+                last_error = ModelDiagnosisError("timeout：Copilot 模型调用超时。")
+                if attempt >= self.max_retries:
+                    raise last_error from exc
+            except httpx.HTTPError as exc:
+                last_error = ModelDiagnosisError(f"provider_error：Copilot 模型调用失败：{exc.__class__.__name__}。")
+                if attempt >= self.max_retries:
+                    raise last_error from exc
+        raise last_error or ModelDiagnosisError("provider_error：Copilot 模型调用失败。")
+
+    def _extract_json_object(self, response_body: dict) -> dict:
+        try:
+            content = response_body["choices"][0]["message"]["content"]
+        except (KeyError, IndexError, TypeError) as exc:
+            raise ModelDiagnosisError("invalid_response：模型响应缺少 choices[0].message.content。") from exc
+        if not isinstance(content, str):
+            raise ModelDiagnosisError("invalid_response：模型响应 content 不是字符串。")
+        try:
+            parsed = json.loads(content)
+        except json.JSONDecodeError as exc:
+            raise ModelDiagnosisError("invalid_response：模型输出不是合法 JSON。") from exc
+        if not isinstance(parsed, dict):
+            raise ModelDiagnosisError("invalid_response：模型输出必须是 JSON 对象。")
+        return parsed
+
+    @staticmethod
+    def _httpx_post(url: str, *, headers: dict, json: dict, timeout: int) -> httpx.Response:
+        return httpx.post(url, headers=headers, json=json, timeout=timeout)
 
 
 class FakeCopilotModelClient:
@@ -75,6 +167,17 @@ class FakeCopilotModelClient:
 
 def diagnose_run_with_fake_model(context: RunDiagnosisContext) -> RuleDiagnosisDraft:
     return diagnose_run_with_model_client(context, FakeCopilotModelClient())
+
+
+def diagnose_run_with_real_model(context: RunDiagnosisContext) -> RuleDiagnosisDraft:
+    client = OpenAICompatibleCopilotModelClient(
+        api_base=settings.MODEL_API_BASE,
+        api_key=settings.MODEL_API_KEY,
+        model=settings.COPILOT_MODEL,
+        timeout_seconds=settings.MODEL_TIMEOUT_SECONDS,
+        max_retries=settings.MODEL_MAX_RETRIES,
+    )
+    return diagnose_run_with_model_client(context, client)
 
 
 def diagnose_run_with_model_client(context: RunDiagnosisContext, client: CopilotModelClient) -> RuleDiagnosisDraft:
@@ -196,3 +299,13 @@ def _model_evidence_ref(item: dict) -> dict:
 
 def _is_string_list(value) -> bool:
     return isinstance(value, list) and bool(value) and all(isinstance(item, str) and item.strip() for item in value)
+
+
+def _provider_error_type(status_code: int) -> str:
+    if status_code in {401, 403}:
+        return "auth_error"
+    if status_code == 429:
+        return "rate_limit"
+    if 400 <= status_code < 500:
+        return "invalid_request"
+    return "provider_error"

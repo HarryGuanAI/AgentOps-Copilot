@@ -6,7 +6,7 @@ from pydantic import BaseModel
 class RunDiagnosisRequest(BaseModel):
     run_id: str
     question: str | None = None
-    diagnoser: Literal["rule", "model_fake"] | None = None
+    diagnoser: Literal["rule", "model_fake", "model_real"] | None = None
 
 
 class EvidenceRef(BaseModel):

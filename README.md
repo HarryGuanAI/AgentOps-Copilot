@@ -74,7 +74,7 @@ POST /api/v1/copilot/actions/add-to-regression-dataset:confirm
 - 后端健康检查、Demo seed 集成测试、Runs API 测试和 Copilot Run 诊断 / 确认动作 API 测试通过。
 - 前端 `/runs` 页面本机构建通过，并已完成 Docker 镜像级验证。
 - `verify:runs` 可验证核心 RAG 幻觉风险演示链路：上海差旅问题、6 个 Span、Evidence 中的 650 元无证据结论、Evaluation 中的 62 / high / hallucination_risk 88、Copilot 会话消息、SSE 事件、pending/action executed 状态流转，以及“加入回归测试集”确认写入结果。
-- Copilot 后端已拆分 `context_builder`、`rule_diagnoser`、`model_diagnoser` 和 `orchestrator`，并支持在 `rule` 与 `model_fake` 两种诊断器之间切换；`model_fake` 已经过 prompt payload、fake client 和结构化结果校验链路，用于真实模型接入前的接口契约和流程验证。
+- Copilot 后端已拆分 `context_builder`、`rule_diagnoser`、`model_diagnoser` 和 `orchestrator`，并支持在 `rule`、`model_fake` 与 `model_real` 三种诊断器之间切换；`model_fake` 已经过 prompt payload、fake client 和结构化结果校验链路，`model_real` 已接入 OpenAI-compatible Chat Completions 客户端、超时和错误分类。
 
 ## 本地启动
 
@@ -123,5 +123,5 @@ docker compose exec backend python scripts/seed_demo_data.py --reset-demo
 ## 已知限制
 
 - Trace Ingestion、SDK 上报、Worker 自动评测和真实模型 Copilot 仍在后续阶段实现。
-- 当前 Copilot 默认诊断仍为规则版，不调用真实模型；后端已提供 `model_fake` 诊断器插槽，用于验证模型提示词载荷、fake client、结构化输出解析、会话落库和 action 编排路径，真实 DeepSeek / OpenAI-compatible 模型接入仍在后续阶段。诊断会写入 `copilot_sessions`、`copilot_messages` 和 `copilot_actions`，并提供基于已生成诊断内容的 SSE 流式输出骨架。
+- 当前 Copilot 默认诊断仍为规则版，不调用真实模型；`model_real` 需要配置 `MODEL_API_KEY` 后才会调用 OpenAI-compatible Chat Completions，缺少密钥、认证失败、限流、超时或非法 JSON 输出都会返回明确错误，不会伪造诊断。诊断成功后会写入 `copilot_sessions`、`copilot_messages` 和 `copilot_actions`，并提供基于已生成诊断内容的 SSE 流式输出骨架。
 - Docker Compose 环境依赖 Docker Hub 镜像拉取，网络不稳定时可能需要重试前端镜像构建。
