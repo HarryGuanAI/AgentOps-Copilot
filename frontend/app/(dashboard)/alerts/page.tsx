@@ -1,6 +1,8 @@
-import { PagePlaceholder } from "@/components/layout/page-placeholder";
+import { AlertsPage } from "@/features/alerts/alerts-page";
+import { getAlertRules, getAlerts, getReports } from "@/lib/api/alerts";
 
-export default function AlertsPage() {
-  return <PagePlaceholder title="告警" description="查看风险事件、处理状态和内置规则阈值。" />;
+export default async function Page() {
+  const [alerts, rules, reports] = await Promise.all([getAlerts(), getAlertRules(), getReports()]);
+
+  return <AlertsPage alerts={alerts.items} rules={rules.items} reports={reports.items} />;
 }
-

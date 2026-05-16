@@ -1,0 +1,256 @@
+import {
+  AlertTriangle,
+  BellRing,
+  CheckCircle2,
+  Clock3,
+  FileText,
+  Gauge,
+  ShieldCheck,
+  SlidersHorizontal
+} from "lucide-react";
+import type { ReactNode } from "react";
+
+import type { AlertItem, AlertRuleItem, ReportItem } from "@/lib/types/alerts";
+
+const severityTone: Record<string, string> = {
+  critical: "border-red-200 bg-red-50 text-danger",
+  warning: "border-amber-200 bg-amber-50 text-warning",
+  info: "border-blue-200 bg-blue-50 text-blue-700"
+};
+
+const statusTone: Record<string, string> = {
+  open: "border-red-200 bg-red-50 text-danger",
+  acknowledged: "border-blue-200 bg-blue-50 text-blue-700",
+  resolved: "border-emerald-200 bg-emerald-50 text-success"
+};
+
+export function AlertsPage({
+  alerts,
+  rules,
+  reports
+}: {
+  alerts: AlertItem[];
+  rules: AlertRuleItem[];
+  reports: ReportItem[];
+}) {
+  const openAlerts = alerts.filter((alert) => alert.status === "open");
+  const criticalAlerts = alerts.filter((alert) => alert.severity === "critical");
+  const enabledRules = rules.filter((rule) => rule.enabled);
+  const selectedAlert =
+    alerts.find((alert) => alert.id === "demo_alert_rag_amount_missing_citation") ?? alerts[0] ?? null;
+  const selectedReport =
+    reports.find((report) => report.id === "demo_report_shanghai_diagnosis") ?? reports[0] ?? null;
+
+  return (
+    <section className="space-y-5">
+      <header className="flex items-start justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-normal">Alerts</h1>
+          <p className="mt-2 text-sm text-muted">跟踪高风险事件、规则阈值和报告化处理线索。</p>
+        </div>
+        <div className="rounded-lg border border-line bg-white px-4 py-3 text-right shadow-soft">
+          <p className="text-xs text-muted">Phase 6 状态</p>
+          <p className="mt-1 text-sm font-semibold">告警处理闭环</p>
+        </div>
+      </header>
+
+      <div className="grid grid-cols-4 gap-3">
+        <Metric label="Open Alerts" value={String(openAlerts.length)} icon={<BellRing className="h-4 w-4" />} />
+        <Metric label="Critical" value={String(criticalAlerts.length)} icon={<AlertTriangle className="h-4 w-4" />} />
+        <Metric label="启用规则" value={String(enabledRules.length)} icon={<SlidersHorizontal className="h-4 w-4" />} />
+        <Metric label="Reports" value={String(reports.length)} icon={<FileText className="h-4 w-4" />} />
+      </div>
+
+      <div className="grid grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] gap-5">
+        <section className="space-y-4">
+          <PanelTitle icon={<BellRing className="h-4 w-4" />} title="告警处理队列" />
+          <div className="rounded-lg border border-line bg-white shadow-soft">
+            {alerts.map((alert) => (
+              <article key={alert.id} className="border-b border-line p-4 last:border-b-0">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <h2 className="text-sm font-semibold">{alert.title}</h2>
+                    <p className="mt-1 line-clamp-2 text-xs text-muted">{alert.description}</p>
+                  </div>
+                  <div className="flex shrink-0 gap-2">
+                    <Badge tone={severityTone[alert.severity]}>{severityText(alert.severity)}</Badge>
+                    <Badge tone={statusTone[alert.status]}>{statusText(alert.status)}</Badge>
+                  </div>
+                </div>
+                <div className="mt-4 grid grid-cols-3 gap-2 text-xs">
+                  <MiniStat label="Agent" value={alert.agent?.name ?? alert.agent_id ?? "-"} />
+                  <MiniStat label="规则" value={alert.rule?.name ?? alert.alert_type} />
+                  <MiniStat label="触发时间" value={formatDate(alert.created_at)} />
+                </div>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {alert.suggested_actions.slice(0, 3).map((action) => (
+                    <span key={action} className="rounded border border-line bg-slate-50 px-2 py-1 text-xs text-muted">
+                      {action}
+                    </span>
+                  ))}
+                </div>
+              </article>
+            ))}
+          </div>
+
+          <PanelTitle icon={<SlidersHorizontal className="h-4 w-4" />} title="规则阈值" />
+          <div className="grid gap-3">
+            {rules.map((rule) => (
+              <article key={rule.id} className="rounded-lg border border-line bg-white p-4 shadow-soft">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <h2 className="text-sm font-semibold">{rule.name}</h2>
+                    <p className="mt-1 text-xs text-muted">
+                      {rule.rule_type} / {rule.window_minutes} 分钟窗口
+                    </p>
+                  </div>
+                  <Badge tone={rule.enabled ? "border-emerald-200 bg-emerald-50 text-success" : undefined}>
+                    {rule.enabled ? "enabled" : "disabled"}
+                  </Badge>
+                </div>
+                <div className="mt-4 grid grid-cols-3 gap-2 text-xs">
+                  <MiniStat label="严重级别" value={severityText(rule.severity)} />
+                  <MiniStat label="阈值" value={formatThresholds(rule.thresholds)} />
+                  <MiniStat label="范围" value={rule.agent?.name ?? "全部 Agent"} />
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        <section className="space-y-4">
+          <PanelTitle icon={<ShieldCheck className="h-4 w-4" />} title="处理摘要" />
+          <div className="rounded-lg border border-line bg-white p-4 shadow-soft">
+            {selectedAlert ? (
+              <div>
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <h2 className="text-sm font-semibold">{selectedAlert.title}</h2>
+                    <p className="mt-1 text-xs text-muted">{selectedAlert.run?.user_input ?? "未关联 Run"}</p>
+                  </div>
+                  <Badge tone={statusTone[selectedAlert.status]}>{statusText(selectedAlert.status)}</Badge>
+                </div>
+                <div className="mt-4 grid grid-cols-2 gap-2 text-xs">
+                  <MiniStat label="Trace" value={selectedAlert.run?.trace_id ?? "-"} />
+                  <MiniStat label="Score" value={String(selectedAlert.run?.overall_score ?? "-")} />
+                  <MiniStat label="Risk" value={selectedAlert.run?.risk_level ?? "-"} />
+                  <MiniStat label="Evidence" value={String(selectedAlert.evidence.source ?? "-")} />
+                </div>
+                <div className="mt-4 grid grid-cols-2 gap-2">
+                  <ActionButton icon={<CheckCircle2 className="h-4 w-4" />} label="确认处理" />
+                  <ActionButton icon={<Clock3 className="h-4 w-4" />} label="标记解决" />
+                </div>
+              </div>
+            ) : (
+              <p className="text-sm text-muted">当前没有告警。</p>
+            )}
+          </div>
+
+          <PanelTitle icon={<FileText className="h-4 w-4" />} title="关联报告" />
+          <div className="rounded-lg border border-line bg-white p-4 shadow-soft">
+            {selectedReport ? (
+              <article>
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <h2 className="text-sm font-semibold">{selectedReport.title}</h2>
+                    <p className="mt-1 text-xs text-muted">
+                      {selectedReport.report_type} / {selectedReport.created_by} / {formatDate(selectedReport.created_at)}
+                    </p>
+                  </div>
+                  <Gauge className="h-4 w-4 text-accent" />
+                </div>
+                <p className="mt-4 line-clamp-5 whitespace-pre-line text-sm leading-6 text-muted">
+                  {selectedReport.content_markdown.replace(/^#\s*/, "")}
+                </p>
+                <div className="mt-4 grid grid-cols-2 gap-2 text-xs">
+                  <MiniStat label="Agent" value={selectedReport.agent?.name ?? "-"} />
+                  <MiniStat label="Run" value={selectedReport.run?.id ?? selectedReport.evaluation_job?.id ?? "-"} />
+                </div>
+              </article>
+            ) : (
+              <p className="text-sm text-muted">当前没有报告。</p>
+            )}
+          </div>
+        </section>
+      </div>
+    </section>
+  );
+}
+
+function Metric({ label, value, icon }: { label: string; value: string; icon: ReactNode }) {
+  return (
+    <div className="rounded-lg border border-line bg-white p-4 shadow-soft">
+      <div className="flex items-center gap-2 text-muted">
+        {icon}
+        <span className="text-xs">{label}</span>
+      </div>
+      <p className="mt-2 text-2xl font-semibold">{value}</p>
+    </div>
+  );
+}
+
+function PanelTitle({ title, icon }: { title: string; icon: ReactNode }) {
+  return (
+    <div className="flex items-center gap-2">
+      <span className="text-accent">{icon}</span>
+      <h2 className="text-sm font-semibold">{title}</h2>
+    </div>
+  );
+}
+
+function MiniStat({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="min-w-0 rounded border border-line bg-slate-50 px-3 py-2">
+      <p className="text-muted">{label}</p>
+      <p className="mt-1 truncate font-semibold" title={value}>
+        {value}
+      </p>
+    </div>
+  );
+}
+
+function Badge({ children, tone }: { children: ReactNode; tone?: string }) {
+  return <span className={`rounded border px-2 py-1 text-xs ${tone ?? "border-line bg-slate-50 text-muted"}`}>{children}</span>;
+}
+
+function ActionButton({ icon, label }: { icon: ReactNode; label: string }) {
+  return (
+    <button className="flex h-9 items-center justify-center gap-2 rounded-md border border-line bg-slate-50 px-3 text-xs font-medium text-ink transition hover:bg-slate-100">
+      {icon}
+      {label}
+    </button>
+  );
+}
+
+function severityText(value: string) {
+  const labels: Record<string, string> = {
+    critical: "critical",
+    warning: "warning",
+    info: "info"
+  };
+  return labels[value] ?? value;
+}
+
+function statusText(value: string) {
+  const labels: Record<string, string> = {
+    open: "open",
+    acknowledged: "acknowledged",
+    resolved: "resolved"
+  };
+  return labels[value] ?? value;
+}
+
+function formatThresholds(thresholds: Record<string, number | string>) {
+  return Object.entries(thresholds)
+    .map(([key, value]) => `${key}: ${value}`)
+    .join(", ");
+}
+
+function formatDate(value: string) {
+  return new Intl.DateTimeFormat("zh-CN", {
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit"
+  }).format(new Date(value));
+}

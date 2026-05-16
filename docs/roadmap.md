@@ -238,15 +238,17 @@ GET /api/v1/runs/{run_id}/evaluation
 
 目标：补齐主页面，形成完整产品体验。
 
+当前状态：进行中。第一段已完成 Alerts / Alert Rules / Reports 的最小 API：告警支持列表、详情、确认和标记解决，规则支持列表与阈值、时间窗口、严重级别和启用状态更新，Reports 支持列表和 Markdown 详情读取。前端 `/alerts` 页面已从占位页升级为真实页面，展示告警处理队列、规则阈值、处理摘要和关联报告，并新增 `verify:alerts` 演示链路验证脚本。报告保存、Overview 和 Agents 页面仍在后续切片中完成。
+
 交付物：
 
 - Dashboard API。
 - Overview 页面。
 - Agents API 和页面。
 - Agent 详情页。
-- Alerts API 和页面。
-- Rules Tab。
-- Reports API。
+- Alerts API 和页面。（第一段已完成）
+- Rules Tab。（第一段已用规则阈值区承载）
+- Reports API。（第一段已完成列表和详情）
 - Reports Tab。
 - Markdown 报告保存和查看。
 

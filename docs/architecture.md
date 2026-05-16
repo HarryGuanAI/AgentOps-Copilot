@@ -332,6 +332,8 @@ PATCH /api/v1/alert-rules/{rule_id}
 
 `PATCH /api/v1/alert-rules/{rule_id}` 用于启用/禁用规则、调整阈值、调整时间窗口和设置默认严重级别。
 
+当前实现已落地上述接口。告警列表和详情会返回关联 Agent、Run 与规则摘要；告警状态支持 `open`、`acknowledged` 和 `resolved`，确认时写入 `acknowledged_at`，解决时写入 `resolved_at`。规则更新支持 `enabled`、`thresholds`、`window_minutes` 和 `severity`。
+
 ## Copilot API
 
 第一版 Copilot API 覆盖会话、消息、SSE 流式回复和动作确认：
@@ -381,7 +383,7 @@ Copilot 回答需要基于 `scope` 查询数据，并在回答中说明当前分
 
 ## Reports API
 
-第一版 Reports API 覆盖报告列表、详情和保存：
+第一版 Reports API 设计覆盖报告列表、详情和保存：
 
 ```text
 GET  /api/v1/reports
@@ -394,6 +396,8 @@ POST /api/v1/reports
 `POST /api/v1/reports` 用于保存 Copilot 或 Worker 生成的 Markdown 报告。
 
 第一版不提供删除报告接口。
+
+当前实现已完成 `GET /api/v1/reports` 和 `GET /api/v1/reports/{report_id}`，返回报告 Markdown 内容以及关联 Agent、Run 和 Evaluation Job 摘要。`POST /api/v1/reports` 与报告生成任务仍作为后续切片。
 
 ## Dashboard API
 

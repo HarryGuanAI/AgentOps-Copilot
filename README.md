@@ -16,7 +16,7 @@ AgentOps Copilot 是一个面向企业 AI Agent 的可观测、自动评测与�
 
 ## 项目状态
 
-当前项目已完成 Phase 0 和 Phase 1 的基础能力，并完成 Phase 2 的 Runs / Trace 垂直切片主体能力；Phase 5 当前 Run Copilot 诊断闭环已形成第一条可演示闭环，Phase 3 Trace Ingestion 与 SDK 接入已完成第一版闭环，Phase 4 评测与 Worker MVP 已完成。
+当前项目已完成 Phase 0 和 Phase 1 的基础能力，并完成 Phase 2 的 Runs / Trace 垂直切片主体能力；Phase 5 当前 Run Copilot 诊断闭环已形成第一条可演示闭环，Phase 3 Trace Ingestion 与 SDK 接入已完成第一版闭环，Phase 4 评测与 Worker MVP 已完成，Phase 6 已开始落地 Alerts / Reports / Alerts 页面第一段。
 
 已完成能力包括：
 
@@ -28,6 +28,7 @@ AgentOps Copilot 是一个面向企业 AI Agent 的可观测、自动评测与�
 - Trace Ingestion 第一段接口，可通过固定 API Key 接收外部 Run + Spans，并自动创建或复用 Agent / Version。
 - Python SDK 第一版接入能力，可用 `AgentOpsClient.from_env()`、`AgentOpsClient.trace()`、`trace.span()` 和 `AgentOpsLangGraphCallback` 采集 RAG / Workflow Agent 运行，并可配置常见敏感字段脱敏和超长字符串截断。
 - Phase 4 评测闭环，可在 Trace 上报后触发 `run_evaluation_pipeline`，并提供 Dataset、Evaluation Job、样本级结果 API 与前端 Evaluations 页面。
+- Phase 6 第一段告警闭环，提供 Alerts / Alert Rules / Reports 读取与处理 API，并将前端 `/alerts` 页面升级为真实告警队列、规则阈值和关联报告摘要页面。
 
 已完成的设计文档：
 
@@ -102,12 +103,30 @@ POST /api/v1/ingest/traces
 - `evaluate_dataset_job(job_id)`：执行规则版 Dataset 回归评测，写入 `evaluation_case_results`，并汇总 `pass_rate`、`average_score`、`failed_case_count` 和风险分布。
 - 前端 `/evaluations` 页面：展示 Datasets、Dataset Cases、Evaluation Jobs 和样本级结果。
 
+已实现的 Phase 6 第一段告警与报告能力：
+
+```text
+GET   /api/v1/alerts
+GET   /api/v1/alerts/{alert_id}
+PATCH /api/v1/alerts/{alert_id}
+GET   /api/v1/alert-rules
+PATCH /api/v1/alert-rules/{rule_id}
+GET   /api/v1/reports
+GET   /api/v1/reports/{report_id}
+```
+
+- Alerts API：支持按状态和严重级别查询，返回关联 Agent、Run 和规则摘要。
+- Alert Rules API：支持查看规则，并调整启用状态、阈值、时间窗口和默认严重级别。
+- Reports API：支持报告列表和 Markdown 报告详情读取；报告保存仍作为后续增强。
+- 前端 `/alerts` 页面：展示告警处理队列、规则阈值、处理摘要和关联报告。
+
 当前验证状态：
 
 - 后端健康检查、Demo seed 集成测试、Runs API、Trace Ingestion API、SDK 验证脚本和 Copilot Run 诊断 / 确认动作 API 测试通过。
 - 前端 `/runs` 页面本机构建通过，并已完成 Docker 镜像级验证。
 - `verify:runs` 可验证核心 RAG 幻觉风险演示链路：上海差旅问题、6 个 Span、Evidence 中的 650 元无证据结论、Evaluation 中的 62 / high / hallucination_risk 88、Copilot 会话消息、SSE 事件、pending/action executed 状态流转，以及“加入回归测试集”确认写入结果。
 - `verify:evaluations` 可验证 Evaluations 页面、Datasets API、Dataset Cases API、Evaluation Jobs API 和样本级结果 API。
+- `verify:alerts` 可验证 Alerts 页面、Alerts API、Alert Rules API、Reports API 和告警确认状态流转。
 - Copilot 后端已拆分 `context_builder`、`rule_diagnoser`、`model_diagnoser` 和 `orchestrator`，并支持在 `rule`、`model_fake` 与 `model_real` 三种诊断器之间切换；`model_fake` 已经过 prompt payload、fake client 和结构化结果校验链路，`model_real` 已接入 OpenAI-compatible Chat Completions 客户端、超时、错误分类和手动验证脚本。
 - SDK 第一版已支持手动埋点、LangGraph callback 第一段、环境变量初始化、Span 输入输出记录、可配置敏感字段脱敏、可配置超长字符串截断、异常状态标记和失败不影响业务主流程的同步上报。
 - Phase 4 已支持 Trace 上报后的 Run 级规则评测、Dataset 回归评测、样本级结果查询和 Evaluations 页面；模型评测器深度接入仍作为后续生产化增强。
