@@ -68,6 +68,37 @@ def test_run_diagnosis_returns_evidence_grounded_static_diagnosis() -> None:
     assert messages_data["actions"][0]["status"] == "pending"
 
 
+def test_run_diagnosis_can_use_fake_model_diagnoser() -> None:
+    seed_demo_data(reset_demo=True)
+    client = TestClient(app)
+
+    response = client.post(
+        "/api/v1/copilot/run-diagnosis",
+        json={"run_id": CORE_RAG_RUN_ID, "diagnoser": "model_fake"},
+    )
+
+    assert response.status_code == 200
+    data = response.json()
+    assert data["run_id"] == CORE_RAG_RUN_ID
+    assert data["session_id"].startswith("demo_copilot_session_")
+    assert data["assistant_message_id"].startswith("demo_copilot_message_")
+    assert "模型诊断草稿" in data["diagnosis_conclusion"]
+    assert "高风险" in data["diagnosis_conclusion"]
+    assert "650 元" in data["diagnosis_conclusion"]
+    assert any(ref["evidence_type"] == "unsupported_claim" and "650 元" in ref["summary"] for ref in data["evidence_refs"])
+    assert any(ref["evidence_type"] == "evaluation_metric" and "hallucination_risk=88" in ref["summary"] for ref in data["evidence_refs"])
+    assert any(action["action_type"] == "add_to_regression_dataset" for action in data["suggested_actions"])
+
+    messages_response = client.get(f"/api/v1/copilot/sessions/{data['session_id']}/messages")
+
+    assert messages_response.status_code == 200
+    messages_data = messages_response.json()
+    assert [message["role"] for message in messages_data["messages"]] == ["user", "assistant"]
+    assert "模型诊断草稿" in messages_data["messages"][1]["content"]
+    assert messages_data["actions"][0]["id"] == data["suggested_actions"][0]["action_id"]
+    assert messages_data["actions"][0]["status"] == "pending"
+
+
 def test_run_diagnosis_returns_404_for_missing_run() -> None:
     seed_demo_data(reset_demo=True)
     client = TestClient(app)

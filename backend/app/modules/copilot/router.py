@@ -30,7 +30,7 @@ def diagnose_run(payload: RunDiagnosisRequest, db: Session = Depends(get_db)) ->
     if runs_repository.get_run_detail(db, payload.run_id) is None:
         raise HTTPException(status_code=404, detail="Run 不存在")
 
-    diagnosis = build_run_diagnosis(db, payload.run_id)
+    diagnosis = build_run_diagnosis(db, payload.run_id, payload.diagnoser)
     if diagnosis is None:
         raise HTTPException(status_code=404, detail="Evaluation 不存在")
     return diagnosis

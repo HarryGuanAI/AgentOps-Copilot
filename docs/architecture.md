@@ -82,11 +82,12 @@ repository.py  # 数据访问，复杂查询集中在这里
 ```text
 context_builder.py  # 从 Run、Span、Evidence 和 Evaluation 组装诊断上下文
 rule_diagnoser.py   # 规则版诊断器，生成诊断结论、证据引用、风险和建议
+model_diagnoser.py  # 模型诊断器接口和 fake 实现，用于验证模型版编排路径
 orchestrator.py     # 编排 session、message、action、SSE 和确认动作
 service.py          # 兼容入口，供 router 调用
 ```
 
-该拆分用于隔离真实模型接入前的上下文构造、诊断生成和流程编排，后续可以在不改 API 的前提下增加模型版 diagnoser。
+该拆分用于隔离真实模型接入前的上下文构造、诊断生成和流程编排。当前 `run-diagnosis` 请求可选择 `rule` 或 `model_fake` 诊断器，默认仍为 `rule`；`model_fake` 不调用外部模型，只用于稳定 API 契约、会话落库、证据引用和 action 编排路径，后续可替换为真实模型版 diagnoser。
 
 ## 前端目录结构
 
@@ -343,7 +344,7 @@ POST /api/v1/copilot/sessions/{session_id}/messages:stream
 POST /api/v1/copilot/actions/add-to-regression-dataset:confirm
 ```
 
-诊断接口输入 `run_id`，由 `context_builder` 读取当前 Run、Span、Evidence 和 Evaluation，再由 `rule_diagnoser` 生成诊断结论、证据引用、业务风险、优化建议和 pending 建议动作，最后由 `orchestrator` 写入 `copilot_sessions`、`copilot_messages` 和 `copilot_actions`。SSE 接口读取已生成的 assistant message、evidence refs 和 action，输出 `message_delta`、`evidence_refs`、`action_created` 和 `done` 事件。确认接口在用户确认后将当前 Run 写入回归测试 Dataset Case，以 `source_run_id` 做幂等复用，并把 action 更新为 executed。当前实现不调用真实模型，适合作为第一条 Demo 闭环的稳定规则版能力。
+诊断接口输入 `run_id`，并可选传入 `diagnoser`：`rule` 或 `model_fake`。接口由 `context_builder` 读取当前 Run、Span、Evidence 和 Evaluation，再由所选 diagnoser 生成诊断结论、证据引用、业务风险、优化建议和 pending 建议动作，最后由 `orchestrator` 写入 `copilot_sessions`、`copilot_messages` 和 `copilot_actions`。SSE 接口读取已生成的 assistant message、evidence refs 和 action，输出 `message_delta`、`evidence_refs`、`action_created` 和 `done` 事件。确认接口在用户确认后将当前 Run 写入回归测试 Dataset Case，以 `source_run_id` 做幂等复用，并把 action 更新为 executed。当前实现默认不调用真实模型，`model_fake` 仅作为真实模型接入前的可替换插槽。
 
 `messages:stream` 使用 Server-Sent Events 返回分段内容、证据引用和待确认动作。
 

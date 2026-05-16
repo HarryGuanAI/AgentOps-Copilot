@@ -13,8 +13,8 @@ from app.modules.copilot.schemas import (
 )
 
 
-def build_run_diagnosis(session: Session, run_id: str) -> RunDiagnosisResponse | None:
-    return orchestrate_run_diagnosis(session, run_id)
+def build_run_diagnosis(session: Session, run_id: str, diagnoser: str | None = None) -> RunDiagnosisResponse | None:
+    return orchestrate_run_diagnosis(session, run_id, diagnoser)
 
 
 def confirm_add_to_regression_dataset(

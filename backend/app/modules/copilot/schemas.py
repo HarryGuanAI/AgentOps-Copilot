@@ -1,9 +1,12 @@
+from typing import Literal
+
 from pydantic import BaseModel
 
 
 class RunDiagnosisRequest(BaseModel):
     run_id: str
     question: str | None = None
+    diagnoser: Literal["rule", "model_fake"] | None = None
 
 
 class EvidenceRef(BaseModel):
