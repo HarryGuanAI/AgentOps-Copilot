@@ -74,6 +74,7 @@ POST /api/v1/copilot/actions/add-to-regression-dataset:confirm
 - 后端健康检查、Demo seed 集成测试、Runs API 测试和 Copilot Run 诊断 / 确认动作 API 测试通过。
 - 前端 `/runs` 页面本机构建通过，并已完成 Docker 镜像级验证。
 - `verify:runs` 可验证核心 RAG 幻觉风险演示链路：上海差旅问题、6 个 Span、Evidence 中的 650 元无证据结论、Evaluation 中的 62 / high / hallucination_risk 88、Copilot 会话消息、SSE 事件、pending/action executed 状态流转，以及“加入回归测试集”确认写入结果。
+- Copilot 后端已拆分 `context_builder`、`rule_diagnoser` 和 `orchestrator`，为后续接入真实模型诊断器预留清晰边界。
 
 ## 本地启动
 

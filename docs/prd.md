@@ -880,7 +880,7 @@ Copilot 支持：
 
 第一条垂直切片使用“差旅 / 报销制度”的 RAG 幻觉风险案例。
 
-当前实现备注：Demo seed 已包含该核心案例；后端读取接口已支持查询 Run、Trace Spans、Evidence 和 Evaluation；前端 Runs 页面已能呈现并切换 Trace Detail、Span 详情、Evidence、Evaluation 和 Raw JSON，并提供 `verify:runs` 自动化验证脚本。当前已新增规则版 Copilot Run 诊断接口和 Runs 右侧 Copilot 面板，可返回诊断结论、证据引用、业务风险、优化建议和 pending 的“加入回归测试集”建议动作，并写入 Copilot 会话、消息与 action 记录；SSE 接口可基于已生成诊断输出 `message_delta`、`evidence_refs`、`action_created` 和 `done` 事件；用户确认后可幂等写入 Dataset Case，并将 action 更新为 executed。真实模型接入属于后续闭环阶段。
+当前实现备注：Demo seed 已包含该核心案例；后端读取接口已支持查询 Run、Trace Spans、Evidence 和 Evaluation；前端 Runs 页面已能呈现并切换 Trace Detail、Span 详情、Evidence、Evaluation 和 Raw JSON，并提供 `verify:runs` 自动化验证脚本。当前已新增规则版 Copilot Run 诊断接口和 Runs 右侧 Copilot 面板，可返回诊断结论、证据引用、业务风险、优化建议和 pending 的“加入回归测试集”建议动作，并写入 Copilot 会话、消息与 action 记录；SSE 接口可基于已生成诊断输出 `message_delta`、`evidence_refs`、`action_created` 和 `done` 事件；用户确认后可幂等写入 Dataset Case，并将 action 更新为 executed。后端已拆分上下文构造、规则诊断和流程编排，真实模型接入属于后续闭环阶段。
 
 场景：
 

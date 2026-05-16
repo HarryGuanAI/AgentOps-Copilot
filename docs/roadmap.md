@@ -182,6 +182,8 @@ GET /api/v1/runs/{run_id}/evaluation
 
 当前状态：已完成当前 Run 静态诊断、会话消息记录、规则版 SSE 输出骨架与首个确认动作闭环。后端提供 `POST /api/v1/copilot/run-diagnosis`，输入 `run_id` 后读取 Run、Evidence 和 Evaluation，返回中文结构化诊断，并写入 `copilot_sessions`、`copilot_messages` 和 pending `copilot_actions`；`POST /api/v1/copilot/sessions/{session_id}/messages:stream` 可基于已生成的诊断消息输出 SSE 事件；`POST /api/v1/copilot/actions/add-to-regression-dataset:confirm` 可在用户确认后幂等写入 Dataset Case，并将 action 更新为 executed。前端 Runs 右侧 Copilot 面板已接入当前选中 Run，并展示快捷问题、证据引用、业务风险、优化建议、流式诊断文本、会话标识和“加入回归测试集”确认按钮。
 
+当前后端实现已拆分为 `context_builder`、`rule_diagnoser` 和 `orchestrator` 三层：上下文构造、规则诊断和会话/action/SSE 编排相互隔离，为后续接入真实模型诊断器保留替换点。
+
 交付物：
 
 - Copilot API：
