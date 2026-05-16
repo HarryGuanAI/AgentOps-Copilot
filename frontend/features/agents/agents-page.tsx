@@ -2,6 +2,7 @@ import { Activity, AlertTriangle, Bot, CheckCircle2, GitBranch, RadioTower, Shie
 import type { ReactNode } from "react";
 
 import type { AgentItem, AgentVersionItem } from "@/lib/types/agents";
+import { agentTypeLabel, statusLabel } from "@/lib/ui-labels";
 
 export function AgentsPage({
   agents,
@@ -30,26 +31,26 @@ export function AgentsPage({
       </header>
 
       <div className="grid grid-cols-4 gap-3">
-        <Metric label="Agents" value={String(agents.length)} icon={<Bot className="h-4 w-4" />} />
-        <Metric label="Runs" value={String(totalRuns)} icon={<Activity className="h-4 w-4" />} />
-        <Metric label="高风险 Run" value={String(highRiskRuns)} icon={<AlertTriangle className="h-4 w-4" />} />
-        <Metric label="Open Alerts" value={String(openAlerts)} icon={<RadioTower className="h-4 w-4" />} />
+        <Metric label="Agent 数量" value={String(agents.length)} icon={<Bot className="h-4 w-4" />} />
+        <Metric label="运行次数" value={String(totalRuns)} icon={<Activity className="h-4 w-4" />} />
+        <Metric label="高风险运行" value={String(highRiskRuns)} icon={<AlertTriangle className="h-4 w-4" />} />
+        <Metric label="待处理告警" value={String(openAlerts)} icon={<RadioTower className="h-4 w-4" />} />
       </div>
 
       <div className="grid grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] gap-5">
         <section className="space-y-4">
           <PanelTitle icon={<Bot className="h-4 w-4" />} title="Agent 列表" />
-          <div className="grid gap-3">
+          <div className="max-h-[720px] space-y-3 overflow-y-auto pr-1">
             {agents.map((agent) => (
               <article key={agent.id} className="rounded-lg border border-line bg-white p-4 shadow-soft">
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <h2 className="text-sm font-semibold">{agent.name}</h2>
                     <p className="mt-1 text-xs text-muted">
-                      {agent.agent_type} / {agent.environment} / {agent.integration_type}
+                      {agentTypeLabel(agent.agent_type)} / {agent.environment} / {agent.integration_type}
                     </p>
                   </div>
-                  <Badge>{agent.status}</Badge>
+                  <Badge>{statusLabel(agent.status)}</Badge>
                 </div>
                 <div className="mt-4 grid grid-cols-4 gap-2 text-xs">
                   <MiniStat label="当前版本" value={agent.current_version?.version ?? "-"} />
@@ -77,8 +78,8 @@ export function AgentsPage({
                   <CheckCircle2 className="h-4 w-4 text-success" />
                 </div>
                 <div className="mt-4 grid grid-cols-2 gap-2 text-xs">
-                  <MiniStat label="Runs" value={String(selectedAgent.health.total_runs)} />
-                  <MiniStat label="Open Alerts" value={String(selectedAgent.health.open_alerts)} />
+                  <MiniStat label="运行次数" value={String(selectedAgent.health.total_runs)} />
+                  <MiniStat label="待处理告警" value={String(selectedAgent.health.open_alerts)} />
                   <MiniStat label="平均延迟" value={`${selectedAgent.health.average_latency_ms}ms`} />
                   <MiniStat label="成本" value={`$${selectedAgent.health.estimated_cost}`} />
                 </div>
@@ -99,11 +100,11 @@ export function AgentsPage({
                     </h2>
                     <p className="mt-1 text-xs text-muted">{version.release_notes ?? "暂无版本说明"}</p>
                   </div>
-                  <Badge>{version.is_active ? "active" : "inactive"}</Badge>
+                  <Badge>{version.is_active ? statusLabel("active") : statusLabel("inactive")}</Badge>
                 </div>
                 <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
                   <MiniStat label="模型" value={version.model_name ?? "-"} />
-                  <MiniStat label="Prompt Hash" value={version.prompt_hash ?? "-"} />
+                  <MiniStat label="Prompt 指纹" value={version.prompt_hash ?? "-"} />
                 </div>
               </article>
             ))}

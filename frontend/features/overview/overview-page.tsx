@@ -2,6 +2,7 @@ import { Activity, AlertTriangle, BarChart3, Bot, Clock3, Gauge, WalletCards, Za
 import type { ReactNode } from "react";
 
 import type { DashboardOverview } from "@/lib/types/dashboard";
+import { agentTypeLabel, objectTypeLabel, riskLabel, statusLabel } from "@/lib/ui-labels";
 
 const riskTone: Record<string, string> = {
   high: "border-red-200 bg-red-50 text-danger",
@@ -31,8 +32,8 @@ export function OverviewPage({ overview }: { overview: DashboardOverview }) {
         <Metric label="总运行数" value={String(metrics.total_runs)} icon={<Activity className="h-4 w-4" />} />
         <Metric label="成功率" value={`${metrics.success_rate}%`} icon={<Gauge className="h-4 w-4" />} />
         <Metric label="平均分" value={String(metrics.average_score)} icon={<BarChart3 className="h-4 w-4" />} />
-        <Metric label="高风险 Run" value={String(metrics.high_risk_runs)} icon={<AlertTriangle className="h-4 w-4" />} />
-        <Metric label="Open Alerts" value={String(metrics.open_alerts)} icon={<Zap className="h-4 w-4" />} />
+        <Metric label="高风险运行" value={String(metrics.high_risk_runs)} icon={<AlertTriangle className="h-4 w-4" />} />
+        <Metric label="待处理告警" value={String(metrics.open_alerts)} icon={<Zap className="h-4 w-4" />} />
         <Metric label="平均延迟" value={`${metrics.average_latency_ms}ms`} icon={<Clock3 className="h-4 w-4" />} />
         <Metric label="Token" value={String(metrics.total_tokens)} icon={<Bot className="h-4 w-4" />} />
         <Metric label="估算成本" value={`$${metrics.estimated_cost}`} icon={<WalletCards className="h-4 w-4" />} />
@@ -46,9 +47,9 @@ export function OverviewPage({ overview }: { overview: DashboardOverview }) {
               {overview.risk_trends.map((item) => (
                 <div key={item.risk_level}>
                   <div className="mb-2 flex items-center justify-between text-xs">
-                    <span className="font-medium">{item.risk_level}</span>
+                    <span className="font-medium">{riskLabel(item.risk_level)}</span>
                     <span className="text-muted">
-                      {item.run_count} runs / 平均分 {item.average_score}
+                      {item.run_count} 次运行 / 平均分 {item.average_score}
                     </span>
                   </div>
                   <div className="h-2 rounded-full bg-slate-100">
@@ -70,16 +71,16 @@ export function OverviewPage({ overview }: { overview: DashboardOverview }) {
                   <div>
                     <h2 className="text-sm font-semibold">{item.agent.name}</h2>
                     <p className="mt-1 text-xs text-muted">
-                      {item.agent.agent_type} / {item.agent.environment}
+                      {agentTypeLabel(item.agent.agent_type)} / {item.agent.environment}
                     </p>
                   </div>
                   <Badge tone={item.high_risk_runs > 0 ? riskTone.high : riskTone.low}>
-                    high {item.high_risk_runs}
+                    高风险 {item.high_risk_runs}
                   </Badge>
                 </div>
                 <div className="mt-4 grid grid-cols-3 gap-2 text-xs">
-                  <MiniStat label="Runs" value={String(item.total_runs)} />
-                  <MiniStat label="Open Alerts" value={String(item.open_alerts)} />
+                  <MiniStat label="运行次数" value={String(item.total_runs)} />
+                  <MiniStat label="待处理告警" value={String(item.open_alerts)} />
                   <MiniStat label="平均分" value={String(item.average_score)} />
                 </div>
               </article>
@@ -96,10 +97,10 @@ export function OverviewPage({ overview }: { overview: DashboardOverview }) {
                   <div>
                     <h2 className="text-sm font-semibold">{issue.title}</h2>
                     <p className="mt-1 text-xs text-muted">
-                      {issue.agent?.name ?? "未关联 Agent"} / {issue.object_type} / {formatDate(issue.created_at)}
+                      {issue.agent?.name ?? "未关联 Agent"} / {objectTypeLabel(issue.object_type)} / {formatDate(issue.created_at)}
                     </p>
                   </div>
-                  <Badge tone={riskTone[issue.severity] ?? riskTone.medium}>{issue.status}</Badge>
+                  <Badge tone={riskTone[issue.severity] ?? riskTone.medium}>{statusLabel(issue.status)}</Badge>
                 </div>
               </article>
             ))}

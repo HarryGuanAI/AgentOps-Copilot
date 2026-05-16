@@ -20,8 +20,10 @@ async function fetchText(url) {
 }
 
 const pageHtml = (await fetchText(`${baseUrl}/evaluations`)).replace(/<!--.*?-->/g, "").replace(/\s+/g, " ");
-assert(pageHtml.includes("Datasets"), "Evaluations 页面缺少 Datasets 区域");
-assert(pageHtml.includes("Evaluation Jobs"), "Evaluations 页面缺少 Evaluation Jobs 区域");
+assert(pageHtml.includes("评测中心"), "Evaluations 页面缺少中文页面标题");
+assert(pageHtml.includes("数据集"), "Evaluations 页面缺少数据集区域");
+assert(pageHtml.includes("评测任务"), "Evaluations 页面缺少评测任务区域");
+assert(pageHtml.includes("样本库"), "Evaluations 页面缺少样本库区域");
 assert(pageHtml.includes("差旅报销高风险问答集"), "Evaluations 页面缺少核心 Dataset");
 assert(pageHtml.includes("RAG v1 差旅报销回归评测"), "Evaluations 页面缺少核心 Evaluation Job");
 assert(pageHtml.includes("样本级结果"), "Evaluations 页面缺少样本级结果区域");

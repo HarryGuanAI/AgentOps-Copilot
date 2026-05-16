@@ -20,9 +20,9 @@ async function fetchText(url) {
 }
 
 const pageHtml = (await fetchText(`${baseUrl}/evaluations`)).replace(/<!--.*?-->/g, "").replace(/\s+/g, " ");
-assert(pageHtml.includes("Reports"), "Evaluations 页面缺少 Reports 区域");
-assert(pageHtml.includes("上海差旅住宿报销异常诊断报告"), "Reports 区域缺少核心诊断报告");
-assert(pageHtml.includes("RAG v1 vs v2 版本对比报告"), "Reports 区域缺少版本对比报告");
+assert(pageHtml.includes("报告"), "Evaluations 页面缺少报告区域");
+assert(pageHtml.includes("上海差旅住宿报销异常诊断报告"), "报告区域缺少核心诊断报告");
+assert(pageHtml.includes("RAG v1 vs v2 版本对比报告"), "报告区域缺少版本对比报告");
 
 const reports = await fetchJson(`${apiBaseUrl}/reports?page_size=20`);
 assert(reports.items?.some((item) => item.id === "demo_report_shanghai_diagnosis"), "Reports API 缺少核心诊断报告");

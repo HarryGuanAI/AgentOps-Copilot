@@ -13,7 +13,7 @@ export function OverviewPlaceholder() {
   return (
     <section>
       <div className="mb-6">
-        <h1 className="text-2xl font-semibold tracking-normal">Overview</h1>
+        <h1 className="text-2xl font-semibold tracking-normal">总览</h1>
         <p className="mt-2 text-sm text-muted">Agent 质量、风险、延迟和成本的工作台总览。</p>
       </div>
 
@@ -43,4 +43,3 @@ export function OverviewPlaceholder() {
     </section>
   );
 }
-

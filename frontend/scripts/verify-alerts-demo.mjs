@@ -20,6 +20,10 @@ async function fetchText(url) {
 }
 
 const pageHtml = (await fetchText(`${baseUrl}/alerts`)).replace(/<!--.*?-->/g, "").replace(/\s+/g, " ");
+assert(pageHtml.includes("告警中心"), "Alerts 页面缺少中文页面标题");
+assert(pageHtml.includes("待处理告警"), "Alerts 页面缺少中文待处理指标");
+assert(pageHtml.includes("紧急告警"), "Alerts 页面缺少中文紧急指标");
+assert(pageHtml.includes("报告数量"), "Alerts 页面缺少中文报告指标");
 assert(pageHtml.includes("告警处理队列"), "Alerts 页面缺少告警处理队列");
 assert(pageHtml.includes("规则阈值"), "Alerts 页面缺少规则阈值区域");
 assert(pageHtml.includes("RAG 高幻觉风险比例升高"), "Alerts 页面缺少核心告警");

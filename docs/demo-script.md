@@ -34,7 +34,7 @@ http://localhost
 
 ## 演示流程
 
-### 1. Overview
+### 1. 总览
 
 打开 `/overview`。
 
@@ -44,36 +44,36 @@ http://localhost
 - 风险趋势和 Agent 风险排行。
 - 最近异常中可以看到 RAG 高幻觉风险和金额类回答缺少引用。
 
-### 2. Runs 与 Trace Detail
+### 2. 运行追踪与运行详情
 
-打开 `/runs`，定位高风险 RAG Run。
+打开 `/runs`，定位高风险 RAG 运行。
 
 讲解要点：
 
-- Run 列表可按 Agent 类型、风险等级和关键词筛选。
-- 核心 Run 的 overall score 为 62，risk level 为 high。
-- Trace Detail 包含 6 个 Span：请求、意图识别、检索、生成、引用校验和自动评测。
+- 运行列表可按 Agent 类型、风险等级和关键词筛选。
+- 核心运行的总分为 62，风险等级为高风险。
+- 运行详情包含 6 个步骤：请求、意图识别、检索、生成、引用校验和自动评测。
 
-切到 Evidence：
+切到“证据与引用”：
 
-- 展示 retrieved docs。
-- 展示 citation mapping。
-- 高亮 unsupported claim：`650 元/天`。
+- 展示检索证据。
+- 展示引用映射。
+- 高亮无证据结论：`650 元/天`。
 
-切到 Evaluation：
+切到“评测结果”：
 
 - `groundedness=45`。
 - `citation_coverage=50`。
 - `hallucination_risk=88`。
 - `overall_score=62`。
 
-### 3. Runs 右侧 Copilot
+### 3. 运行追踪右侧诊断助手
 
-在 Runs 页面右侧点击“这次运行为什么高风险？”。
+在运行追踪页面右侧点击“这次运行为什么高风险？”。
 
 讲解要点：
 
-- Copilot 基于当前 Run、Evidence 和 Evaluation 输出诊断。
+- 诊断助手基于当前运行、证据引用和评测结果输出诊断。
 - 结论指出 `650 元` 缺少证据支持。
 - 业务风险说明错误金额可能影响费用审核。
 - 优化建议覆盖检索、Prompt、引用校验和回归测试。
@@ -83,21 +83,21 @@ http://localhost
 讲解要点：
 
 - 写操作需要用户确认。
-- 确认后 action 状态变为 executed。
+- 确认后动作状态变为已执行。
 - Dataset Case 以 `source_run_id` 幂等写入。
 
-### 4. Evaluations 与 Reports
+### 4. 评测中心与报告
 
 打开 `/evaluations`。
 
 讲解要点：
 
-- Datasets 展示差旅报销高风险问答集。
-- Evaluation Jobs 展示 RAG v1 / v2 回归评测结果。
+- 数据集展示差旅报销高风险问答集。
+- 评测任务展示 RAG v1 / v2 回归评测结果。
 - 样本级结果说明失败样本、分数和风险等级。
-- Reports 区域展示 Markdown 报告，包括评测报告、异常诊断报告和版本对比报告。
+- 报告区域展示 Markdown 报告，包括评测报告、异常诊断报告和版本对比报告。
 
-### 5. Alerts
+### 5. 告警中心
 
 打开 `/alerts`。
 
@@ -105,28 +105,28 @@ http://localhost
 
 - 告警队列展示高幻觉风险、金额类回答缺少引用等事件。
 - 告警可确认和标记解决。
-- Alert Rules 可以调整阈值、时间窗口和默认严重级别。
+- 告警规则可以调整阈值、时间窗口和默认严重级别。
 
-### 6. Agents
+### 6. Agent 管理
 
 打开 `/agents`。
 
 讲解要点：
 
-- 展示 RAG 与 Workflow 两类 Agent。
+- 展示 RAG 与业务流程两类 Agent。
 - 展示当前版本、接入方式、健康摘要和版本列表。
 - 可以看到 RAG v2 相比 v1 质量更稳定。
 
-### 7. Copilot 全屏页
+### 7. 诊断助手全屏页
 
 打开 `/copilot`。
 
 讲解要点：
 
-- 左侧是历史诊断会话和 Prompt Library。
-- 中间是 Copilot 对话区。
-- 右侧 Evidence / Actions 展示证据引用和待确认动作。
-- 安全边界：Copilot 不会静默修改 Agent 配置或关闭告警。
+- 左侧是历史诊断会话和提示词库。
+- 中间是诊断助手对话区。
+- 右侧“证据与动作”展示证据引用和待确认动作。
+- 安全边界：诊断助手不会静默修改 Agent 配置或关闭告警。
 
 ## 自动化验证
 

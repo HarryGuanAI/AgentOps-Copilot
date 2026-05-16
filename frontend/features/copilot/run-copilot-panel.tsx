@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 
 import { confirmAddToRegressionDataset, diagnoseRun, streamCopilotSessionMessages } from "@/lib/api/copilot";
 import type { CopilotActionConfirmResult, RunDiagnosis } from "@/lib/types/copilot";
+import { evidenceTypeLabel, statusLabel } from "@/lib/ui-labels";
 
 const coreRunId = "demo_run_rag_shanghai_travel_hallucination";
 
@@ -114,16 +115,16 @@ export function RunCopilotPanel() {
   }
 
   return (
-    <div>
-      <div className="mb-4 flex items-center justify-between">
+    <div className="flex h-full min-h-0 flex-col">
+      <div className="mb-4 flex shrink-0 items-center justify-between">
         <div>
-          <p className="text-sm font-semibold">Copilot</p>
-          <p className="text-xs text-muted">当前范围：选中 Run</p>
+          <p className="text-sm font-semibold">诊断助手</p>
+          <p className="text-xs text-muted">当前范围：选中的运行</p>
         </div>
         {isLoading || isStreaming ? <Loader2 className="h-5 w-5 animate-spin text-accent" /> : <MessageSquareText className="h-5 w-5 text-accent" />}
       </div>
 
-      <section className="space-y-2">
+      <section className="shrink-0 space-y-2">
         {quickQuestions.map((question) => (
           <button
             key={question}
@@ -143,26 +144,28 @@ export function RunCopilotPanel() {
       {error ? <div className="mt-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-danger">{error}</div> : null}
 
       {diagnosis ? (
-        <div className="mt-4 space-y-4">
+        <div className="mt-4 min-h-0 flex-1 space-y-4 overflow-y-auto pr-1">
           <section className="rounded-lg border border-line bg-slate-50 p-4">
             <div className="mb-2 flex items-center gap-2">
               <AlertTriangle className="h-4 w-4 text-warning" />
               <p className="text-sm font-semibold">诊断结论</p>
             </div>
-            <p className="text-sm leading-6 text-muted">{streamedConclusion || diagnosis.diagnosis_conclusion}</p>
+            <p className="max-h-64 overflow-y-auto whitespace-pre-wrap text-sm leading-6 text-muted">
+              {streamedConclusion || diagnosis.diagnosis_conclusion}
+            </p>
             {isStreaming ? <p className="mt-2 text-xs font-medium text-accent">流式输出中</p> : null}
             <div className="mt-3 grid gap-2 text-xs text-muted">
-              <p>Session：{diagnosis.session_id}</p>
-              <p>Message：{diagnosis.assistant_message_id}</p>
+              <p className="break-all">会话编号：{diagnosis.session_id}</p>
+              <p className="break-all">消息编号：{diagnosis.assistant_message_id}</p>
             </div>
           </section>
 
           <section className="rounded-lg border border-line bg-white p-4">
             <p className="text-sm font-semibold">证据引用</p>
-            <div className="mt-3 space-y-3">
+            <div className="mt-3 max-h-72 space-y-3 overflow-y-auto pr-1">
               {diagnosis.evidence_refs.map((ref) => (
                 <div key={`${ref.evidence_type}-${ref.source_id ?? ref.title}`} className="rounded-md border border-line bg-slate-50 p-3">
-                  <p className="text-xs font-medium text-muted">{ref.evidence_type}</p>
+                  <p className="text-xs font-medium text-muted">{evidenceTypeLabel(ref.evidence_type)}</p>
                   <p className="mt-1 text-sm font-semibold">{ref.title}</p>
                   <p className="mt-1 text-sm leading-6 text-muted">{ref.summary}</p>
                 </div>
@@ -183,7 +186,7 @@ export function RunCopilotPanel() {
                 <div className="flex items-center justify-between gap-2">
                   <p className="text-sm font-semibold">{action.title}</p>
                   <span className="rounded-md border border-amber-200 px-2 py-1 text-xs font-semibold text-warning">
-                    {actionResult?.action_type === action.action_type ? actionResult.status : action.status}
+                    {statusLabel(actionResult?.action_type === action.action_type ? actionResult.status : action.status)}
                   </span>
                 </div>
                 <p className="mt-2 text-sm leading-6 text-muted">{action.description}</p>
@@ -210,10 +213,10 @@ export function RunCopilotPanel() {
                         <p className="mt-2 text-sm leading-6 text-emerald-900">
                           {actionResult.dataset_case.dataset_name} / {actionResult.dataset_case.id}
                         </p>
-                        <p className="mt-1 text-xs text-emerald-800">Action：{actionResult.action_id}</p>
+                        <p className="mt-1 break-all text-xs text-emerald-800">动作编号：{actionResult.action_id}</p>
                       </div>
                     ) : null}
-                    {!actionResult && action.action_id ? <p className="text-xs text-muted">Action：{action.action_id}</p> : null}
+                    {!actionResult && action.action_id ? <p className="break-all text-xs text-muted">动作编号：{action.action_id}</p> : null}
                   </div>
                 ) : null}
               </div>
@@ -222,7 +225,7 @@ export function RunCopilotPanel() {
         </div>
       ) : (
         <div className="mt-4 rounded-lg border border-line bg-slate-50 p-4 text-sm leading-6 text-muted">
-          选择一条高风险 Run 后，Copilot 会基于 Trace、Evidence 和 Evaluation 生成诊断。
+          选择一条高风险运行后，诊断助手会基于运行轨迹、证据引用和评测结果生成诊断。
         </div>
       )}
     </div>
@@ -249,10 +252,10 @@ function PanelList({ title, items, icon }: { title: string; items: string[]; ico
 
 function DefaultCopilotPanel() {
   return (
-    <div>
+    <div className="flex h-full min-h-0 flex-col">
       <div className="mb-4 flex items-center justify-between">
         <div>
-          <p className="text-sm font-semibold">Copilot</p>
+          <p className="text-sm font-semibold">诊断助手</p>
           <p className="text-xs text-muted">当前范围：Demo 全量</p>
         </div>
         <MessageSquareText className="h-5 w-5 text-accent" />
@@ -260,7 +263,7 @@ function DefaultCopilotPanel() {
       <div className="rounded-lg border border-line bg-slate-50 p-4">
         <p className="text-sm font-medium">建议从这里开始</p>
         <p className="mt-2 text-sm leading-6 text-muted">
-          选择一条高风险 Run 后，我会基于 Trace、Evidence 和 Evaluation 给出诊断结论。
+          选择一条高风险运行后，我会基于运行轨迹、证据引用和评测结果给出诊断结论。
         </p>
       </div>
     </div>

@@ -16,20 +16,20 @@ AgentOps Copilot 是一个面向企业 AI Agent 的可观测、自动评测与�
 
 ## 项目状态
 
-当前项目已完成第一版 MVP：Phase 0 至 Phase 7 均已落地，具备 Docker Compose 一键启动、Demo 数据、Runs / Trace、Trace Ingestion、Python SDK、评测 Worker、Copilot 诊断闭环、Overview / Agents / Evaluations / Alerts / Copilot 控制台页面，以及面向开源使用者的中文文档。
+当前项目已完成第一版 MVP：Phase 0 至 Phase 7 均已落地，具备 Docker Compose 一键启动、Demo 数据、运行轨迹、Trace Ingestion、Python SDK、评测 Worker、Copilot 诊断闭环、总览 / Agent 管理 / 运行追踪 / 评测中心 / 告警中心 / 诊断助手控制台页面，以及面向开源使用者的中文文档。
 
 已完成能力包括：
 
 - 工程骨架、Docker Compose 基础设施、后端健康检查和 Nginx 统一入口。
 - 核心数据模型、Alembic 初始迁移和幂等 Demo seed 脚本。
 - 第一条 RAG 幻觉风险核心案例，以及支撑 Overview、Runs、Evaluations、Alerts、Reports 的 Demo 数据。
-- Runs / Trace 读取 API 与 Runs 页面，可查询运行列表、打开 Trace Detail、切换 Evidence / Evaluation / Raw JSON，并查看 Span 详情。
-- 当前 Run Copilot 诊断接口与 Runs 右侧 Copilot 面板，可基于 Run、Span、Evidence 和 Evaluation 返回中文结构化诊断，记录会话消息和建议动作，并确认写入回归测试样本。
+- Runs / Trace 读取 API 与运行追踪页面，可查询运行列表、打开运行详情、切换运行轨迹 / 证据与引用 / 评测结果 / 原始数据，并查看步骤详情。
+- 当前运行 Copilot 诊断接口与运行追踪右侧诊断助手面板，可基于运行、Span、证据引用和评测结果返回中文结构化诊断，记录会话消息和建议动作，并确认写入回归测试样本。
 - Trace Ingestion 第一段接口，可通过固定 API Key 接收外部 Run + Spans，并自动创建或复用 Agent / Version。
 - Python SDK 第一版接入能力，可用 `AgentOpsClient.from_env()`、`AgentOpsClient.trace()`、`trace.span()` 和 `AgentOpsLangGraphCallback` 采集 RAG / Workflow Agent 运行，并可配置常见敏感字段脱敏和超长字符串截断。
-- Phase 4 评测闭环，可在 Trace 上报后触发 `run_evaluation_pipeline`，默认使用规则评测，也可通过 `EVALUATOR_MODE=model_real` 接入真实 DeepSeek 评测模型，并提供 Dataset、Evaluation Job、样本级结果 API 与前端 Evaluations 页面。
-- Phase 6 控制台闭环，提供 Dashboard、Agents、Alerts、Alert Rules 和 Reports API，并将 `/overview`、`/agents`、`/alerts` 和 Reports 区域升级为真实数据页面。
-- Phase 7 成品化收尾，提供 `/copilot` 全屏诊断工作区、部署指南、SDK 接入指南、Demo 演示脚本和页面级验证脚本。
+- Phase 4 评测闭环，可在 Trace 上报后触发 `run_evaluation_pipeline`，默认使用规则评测，也可通过 `EVALUATOR_MODE=model_real` 接入真实 DeepSeek 评测模型，并提供 Dataset、Evaluation Job、样本级结果 API 与前端评测中心页面。
+- Phase 6 控制台闭环，提供 Dashboard、Agents、Alerts、Alert Rules 和 Reports API，并将 `/overview`、`/agents`、`/alerts` 和报告区域升级为真实数据页面。
+- Phase 7 成品化收尾，提供 `/copilot` 全屏诊断工作区、中文化工作台导航、局部滚动浏览体验、部署指南、SDK 接入指南、Demo 演示脚本和页面级验证脚本。
 
 已完成的设计文档：
 
@@ -106,7 +106,7 @@ POST /api/v1/ingest/traces
 - Dataset API：支持创建、列表、详情、样本列表、手动添加样本，以及从 Run 生成 Dataset Case。
 - Evaluation Job API：支持创建任务、列表、详情和样本级结果分页查询。
 - `evaluate_dataset_job(job_id)`：执行规则版 Dataset 回归评测，写入 `evaluation_case_results`，并汇总 `pass_rate`、`average_score`、`failed_case_count` 和风险分布。
-- 前端 `/evaluations` 页面：展示 Datasets、Dataset Cases、Evaluation Jobs 和样本级结果。
+- 前端 `/evaluations` 页面：展示数据集、样本库、评测任务和样本级结果。
 
 已实现的 Phase 6 控制台能力：
 
@@ -135,16 +135,16 @@ POST  /api/v1/reports
 - 前端 `/agents` 页面：展示 Agent 健康矩阵、接入状态、当前版本、版本列表和健康摘要。
 - 前端 `/alerts` 页面：展示告警处理队列、规则阈值、处理摘要和关联报告。
 - 前端 Reports 区域：在 `/evaluations` 中展示评测、异常诊断和版本对比 Markdown 报告。
-- 前端 `/copilot` 页面：展示会话列表、Prompt Library、对话区、Evidence / Actions 面板和安全边界说明。
+- 前端 `/copilot` 页面：展示会话列表、提示词库、对话区、证据与动作面板和安全边界说明。
 
 当前验证状态：
 
 - 后端健康检查、Demo seed 集成测试、Runs API、Trace Ingestion API、SDK 验证脚本和 Copilot Run 诊断 / 确认动作 API 测试通过。
-- 前端 `/runs` 页面本机构建通过，并已完成 Docker 镜像级验证。
-- `verify:runs` 可验证核心 RAG 幻觉风险演示链路：上海差旅问题、6 个 Span、Evidence 中的 650 元无证据结论、Evaluation 中的 62 / high / hallucination_risk 88、Copilot 会话消息、SSE 事件、pending/action executed 状态流转，以及“加入回归测试集”确认写入结果。
-- `verify:evaluations` 可验证 Evaluations 页面、Datasets API、Dataset Cases API、Evaluation Jobs API 和样本级结果 API。
-- `verify:alerts` 可验证 Alerts 页面、Alerts API、Alert Rules API、Reports API 和告警确认状态流转。
-- `verify:overview`、`verify:agents`、`verify:reports` 和 `verify:copilot` 可验证 Overview、Agents、Reports 和 Copilot 全屏页演示链路。
+- 前端 `/runs` 页面本机构建通过，并已完成 Docker 镜像级验证和浏览器截图检查。
+- `verify:runs` 可验证核心 RAG 幻觉风险演示链路：上海差旅问题、6 个 Span、证据中的 650 元无证据结论、评测中的 62 / high / hallucination_risk 88、Copilot 会话消息、SSE 事件、pending/action executed 状态流转，以及“加入回归测试集”确认写入结果。
+- `verify:evaluations` 可验证评测中心页面、Datasets API、Dataset Cases API、Evaluation Jobs API 和样本级结果 API。
+- `verify:alerts` 可验证告警中心页面、Alerts API、Alert Rules API、Reports API 和告警确认状态流转。
+- `verify:overview`、`verify:agents`、`verify:reports` 和 `verify:copilot` 可验证总览、Agent 管理、报告和诊断助手全屏页演示链路。
 - Copilot 后端已拆分 `context_builder`、`rule_diagnoser`、`model_diagnoser` 和 `orchestrator`，并支持在 `rule`、`model_fake` 与 `model_real` 三种诊断器之间切换；`model_fake` 已经过 prompt payload、fake client 和结构化结果校验链路，`model_real` 已接入 DeepSeek/OpenAI-compatible Chat Completions 客户端、超时、错误分类和手动验证脚本。
 - SDK 第一版已支持手动埋点、LangGraph callback 第一段、环境变量初始化、Span 输入输出记录、可配置敏感字段脱敏、可配置超长字符串截断、异常状态标记和失败不影响业务主流程的同步上报。
 - Phase 4 已支持 Trace 上报后的 Run 级规则评测、可选真实 DeepSeek Run 级模型评测、Dataset 回归评测、样本级结果查询和 Evaluations 页面；默认演示链路仍保持规则评测以避免外部模型依赖。

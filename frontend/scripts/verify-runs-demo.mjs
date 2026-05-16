@@ -45,11 +45,16 @@ assert(
   runsPageHtml.includes("员工去上海出差，住宿费每天最多能报销多少钱？需要哪些凭证？"),
   "Runs 页面缺少上海差旅住宿报销核心问题"
 );
-assert(runsPageHtml.includes("Trace 时间线"), "Runs 页面缺少 Trace 时间线");
-assert(runsPageHtml.includes("6 个步骤"), "Runs 页面缺少 6 个 Trace 步骤提示");
-assert(runsPageHtml.includes("Span 详情"), "Runs 页面缺少 Span 详情面板");
+assert(runsPageHtml.includes("运行追踪"), "Runs 页面缺少中文页面标题");
+assert(runsPageHtml.includes("运行轨迹"), "Runs 页面缺少中文 Trace 标签");
+assert(runsPageHtml.includes("证据与引用"), "Runs 页面缺少中文 Evidence 标签");
+assert(runsPageHtml.includes("评测结果"), "Runs 页面缺少中文 Evaluation 标签");
+assert(runsPageHtml.includes("原始数据"), "Runs 页面缺少中文 Raw JSON 标签");
+assert(runsPageHtml.includes("轨迹时间线"), "Runs 页面缺少轨迹时间线");
+assert(runsPageHtml.includes("6 个步骤"), "Runs 页面缺少 6 个轨迹步骤提示");
+assert(runsPageHtml.includes("步骤详情"), "Runs 页面缺少步骤详情面板");
 assert(runsPageHtml.includes("总分") && runsPageHtml.includes("62"), "Runs 页面缺少总分 62");
-assert(runsPageHtml.includes("high"), "Runs 页面缺少 high 风险等级");
+assert(runsPageHtml.includes("高风险"), "Runs 页面缺少中文风险等级");
 assert(runsPageHtml.includes("这次运行为什么高风险？"), "Runs 页面 Copilot 面板缺少高风险快捷问题");
 assert(runsPageHtml.includes("哪些结论没有证据支持？"), "Runs 页面 Copilot 面板缺少证据快捷问题");
 assert(runsPageHtml.includes("如何修复这个问题？"), "Runs 页面 Copilot 面板缺少修复快捷问题");

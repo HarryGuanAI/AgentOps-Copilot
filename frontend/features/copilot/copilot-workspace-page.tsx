@@ -2,6 +2,7 @@ import { Bot, CheckCircle2, FileText, History, Library, MessageSquareText, Shiel
 import type { ReactNode } from "react";
 
 import type { CopilotActionSummary, CopilotMessageSummary, CopilotSessionSummary } from "@/lib/types/copilot";
+import { actionTypeLabel, evidenceTypeLabel, statusLabel } from "@/lib/ui-labels";
 
 const prompts = [
   "解释这次运行为什么高风险",
@@ -26,8 +27,8 @@ export function CopilotWorkspacePage({
     <section className="space-y-5">
       <header className="flex items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-normal">Copilot 诊断工作区</h1>
-          <p className="mt-2 text-sm text-muted">跨 Run、Evaluation、Alert 和 Report 汇总上下文，查看证据引用和待确认动作。</p>
+          <h1 className="text-2xl font-semibold tracking-normal">诊断助手工作区</h1>
+          <p className="mt-2 text-sm text-muted">跨运行、评测、告警和报告汇总上下文，查看证据引用和待确认动作。</p>
         </div>
         <div className="rounded-lg border border-line bg-white px-4 py-3 text-right shadow-soft">
           <p className="text-xs text-muted">Phase 7 状态</p>
@@ -46,17 +47,17 @@ export function CopilotWorkspacePage({
                     <h2 className="min-w-0 truncate text-sm font-semibold" title={session.title}>
                       {session.title}
                     </h2>
-                    <Badge>{session.pending_action_count} action</Badge>
+                    <Badge>{session.pending_action_count} 个动作</Badge>
                   </div>
                   <p className="mt-2 line-clamp-2 text-xs text-muted">{session.last_message_preview ?? "暂无消息"}</p>
                 </article>
               ))
             ) : (
-              <p className="p-4 text-sm text-muted">暂无会话。可先在 Runs 页面诊断一条高风险 Run。</p>
+              <p className="p-4 text-sm text-muted">暂无会话。可先在运行追踪页面诊断一条高风险运行。</p>
             )}
           </div>
 
-          <PanelTitle icon={<Library className="h-4 w-4" />} title="Prompt Library" />
+          <PanelTitle icon={<Library className="h-4 w-4" />} title="提示词库" />
           <div className="rounded-lg border border-line bg-white p-3 shadow-soft">
             <div className="grid gap-2">
               {prompts.map((prompt) => (
@@ -80,16 +81,16 @@ export function CopilotWorkspacePage({
                 <div className="flex items-start justify-between gap-3 border-b border-line pb-3">
                   <div>
                     <h2 className="text-sm font-semibold">{selectedSession.title}</h2>
-                    <p className="mt-1 text-xs text-muted">Scope: {scopeLabel(selectedSession.scope)}</p>
+                    <p className="mt-1 text-xs text-muted">当前范围：{scopeLabel(selectedSession.scope)}</p>
                   </div>
-                  <Badge>{selectedSession.message_count} messages</Badge>
+                  <Badge>{selectedSession.message_count} 条消息</Badge>
                 </div>
                 <div className="mt-4 space-y-3">
                   {messages.map((message) => (
                     <article key={message.id} className="rounded-lg border border-line bg-slate-50 p-3">
                       <div className="flex items-center gap-2 text-xs text-muted">
                         {message.role === "assistant" ? <Bot className="h-4 w-4" /> : <Sparkles className="h-4 w-4" />}
-                        <span>{message.role === "assistant" ? "Copilot" : "用户"}</span>
+                        <span>{message.role === "assistant" ? "诊断助手" : "用户"}</span>
                       </div>
                       <p className="mt-2 whitespace-pre-wrap text-sm leading-6">{message.content}</p>
                     </article>
@@ -103,7 +104,7 @@ export function CopilotWorkspacePage({
         </main>
 
         <aside className="space-y-4">
-          <PanelTitle icon={<ShieldAlert className="h-4 w-4" />} title="Evidence / Actions" />
+          <PanelTitle icon={<ShieldAlert className="h-4 w-4" />} title="证据与动作" />
           <div className="rounded-lg border border-line bg-white p-4 shadow-soft">
             <h2 className="text-sm font-semibold">证据引用</h2>
             <div className="mt-3 space-y-2">
@@ -123,9 +124,9 @@ export function CopilotWorkspacePage({
                   <article key={action.id} className="rounded border border-line bg-slate-50 p-3">
                     <div className="flex items-center justify-between gap-2">
                       <p className="text-xs font-semibold">{action.summary}</p>
-                      <Badge>{action.status}</Badge>
+                      <Badge>{statusLabel(action.status)}</Badge>
                     </div>
-                    <p className="mt-2 text-xs text-muted">{action.action_type}</p>
+                    <p className="mt-2 text-xs text-muted">{actionTypeLabel(action.action_type)}</p>
                   </article>
                 ))
               ) : (
@@ -139,7 +140,7 @@ export function CopilotWorkspacePage({
               <CheckCircle2 className="h-4 w-4" />
               <h2 className="text-sm font-semibold">安全边界</h2>
             </div>
-            <p className="mt-2 text-xs leading-5 text-muted">Copilot 只生成建议和待确认动作，不会静默修改 Agent 配置或关闭告警。</p>
+            <p className="mt-2 text-xs leading-5 text-muted">诊断助手只生成建议和待确认动作，不会静默修改 Agent 配置或关闭告警。</p>
           </div>
         </aside>
       </div>
@@ -166,7 +167,7 @@ function EvidenceItem({ item }: { item: unknown }) {
     <article className="rounded border border-line bg-slate-50 p-3">
       <div className="flex items-center gap-2 text-xs text-muted">
         <FileText className="h-4 w-4" />
-        <span>{evidence.evidence_type ?? "evidence"}</span>
+        <span>{evidenceTypeLabel(evidence.evidence_type ?? "evidence")}</span>
       </div>
       <p className="mt-2 text-xs font-semibold">{evidence.title ?? "证据"}</p>
       <p className="mt-1 text-xs leading-5 text-muted">{evidence.summary ?? ""}</p>
@@ -178,15 +179,15 @@ function EmptyState() {
   return (
     <div className="py-12 text-center">
       <MessageSquareText className="mx-auto h-8 w-8 text-muted" />
-      <p className="mt-3 text-sm font-semibold">暂无 Copilot 会话</p>
-      <p className="mt-2 text-xs text-muted">可以先从 Runs 页面选择高风险运行并发起诊断。</p>
+      <p className="mt-3 text-sm font-semibold">暂无诊断会话</p>
+      <p className="mt-2 text-xs text-muted">可以先从运行追踪页面选择高风险运行并发起诊断。</p>
     </div>
   );
 }
 
 function scopeLabel(scope: Record<string, unknown>) {
   if (typeof scope.run_id === "string") {
-    return `Run ${scope.run_id}`;
+    return `运行 ${scope.run_id}`;
   }
   if (typeof scope.page === "string") {
     return scope.page;

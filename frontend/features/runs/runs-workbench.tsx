@@ -17,6 +17,7 @@ import { useEffect, useMemo, useState, useTransition } from "react";
 
 import { getRunDetail, getRunEvaluation, getRunEvidence, getRunSpans } from "@/lib/api/runs";
 import type { EvaluationItem, EvidenceItem, RunDetail, RunListItem, SpanItem } from "@/lib/types/runs";
+import { agentTypeLabel, evidenceTypeLabel, metricLabel, riskLabel, spanTypeLabel, statusLabel } from "@/lib/ui-labels";
 
 type RunBundle = {
   detail: RunDetail;
@@ -53,10 +54,10 @@ const statusTone: Record<string, string> = {
 };
 
 const tabs = [
-  { id: "trace", label: "Trace" },
-  { id: "evidence", label: "Evidence" },
-  { id: "evaluation", label: "Evaluation" },
-  { id: "raw", label: "Raw JSON" }
+  { id: "trace", label: "运行轨迹" },
+  { id: "evidence", label: "证据与引用" },
+  { id: "evaluation", label: "评测结果" },
+  { id: "raw", label: "原始数据" }
 ] as const;
 
 type TabId = (typeof tabs)[number]["id"];
@@ -161,8 +162,8 @@ export function RunsWorkbench({
     <section className="space-y-5">
       <header className="flex items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-normal">Runs</h1>
-          <p className="mt-2 text-sm text-muted">默认聚焦 RAG 高风险运行，可筛选、搜索并打开 Trace Detail。</p>
+          <h1 className="text-2xl font-semibold tracking-normal">运行追踪</h1>
+          <p className="mt-2 text-sm text-muted">默认聚焦知识库问答的高风险运行，可筛选、搜索并打开运行详情。</p>
         </div>
         <div className="rounded-lg border border-line bg-white px-4 py-3 text-right shadow-soft">
           <p className="text-xs text-muted">当前筛选结果</p>
@@ -224,7 +225,7 @@ function FilterPanel({
         <input
           value={filters.query}
           onChange={(event) => onFilterChange("query", event.target.value)}
-          placeholder="搜索用户输入、Trace ID、失败原因"
+          placeholder="搜索用户输入、追踪编号、失败原因"
           className="h-10 w-full rounded-md border border-line bg-white pl-9 pr-3 text-sm outline-none transition focus:border-accent"
         />
       </label>
@@ -236,8 +237,8 @@ function FilterPanel({
           onChange={(value) => onFilterChange("agentType", value as FilterState["agentType"])}
           options={[
             ["all", "全部"],
-            ["rag", "RAG"],
-            ["workflow", "Workflow"]
+            ["rag", agentTypeLabel("rag")],
+            ["workflow", agentTypeLabel("workflow")]
           ]}
         />
         <Select
@@ -246,9 +247,9 @@ function FilterPanel({
           onChange={(value) => onFilterChange("riskLevel", value as FilterState["riskLevel"])}
           options={[
             ["all", "全部"],
-            ["high", "high"],
-            ["medium", "medium"],
-            ["low", "low"]
+            ["high", riskLabel("high")],
+            ["medium", riskLabel("medium")],
+            ["low", riskLabel("low")]
           ]}
         />
         <Select
@@ -257,10 +258,10 @@ function FilterPanel({
           onChange={(value) => onFilterChange("status", value as FilterState["status"])}
           options={[
             ["all", "全部"],
-            ["success", "success"],
-            ["warning", "warning"],
-            ["failed", "failed"],
-            ["pending", "pending"]
+            ["success", statusLabel("success")],
+            ["warning", statusLabel("warning")],
+            ["failed", statusLabel("failed")],
+            ["pending", statusLabel("pending")]
           ]}
         />
       </div>
@@ -313,7 +314,7 @@ function RunList({
       <div className="flex items-center justify-between border-b border-line px-4 py-3">
         <div>
           <p className="text-sm font-semibold">运行列表</p>
-          <p className="mt-1 text-xs text-muted">点击 Run 可切换 Trace Detail</p>
+          <p className="mt-1 text-xs text-muted">点击运行可切换右侧详情</p>
         </div>
         {isPending ? <Loader2 className="h-4 w-4 animate-spin text-accent" /> : null}
       </div>
@@ -396,7 +397,7 @@ function TraceDetail({
         </button>
         <div className="flex items-start justify-between gap-4">
           <div>
-            <p className="text-xs font-medium uppercase text-muted">Trace Detail</p>
+            <p className="text-xs font-medium text-muted">运行详情</p>
             <h2 className="mt-2 text-xl font-semibold leading-8">{run.user_input}</h2>
           </div>
           <div className="flex items-center gap-2">
@@ -406,9 +407,9 @@ function TraceDetail({
         </div>
 
         <div className="mt-5 grid grid-cols-2 gap-3 text-sm xl:grid-cols-4">
-          <Info label="Agent" value={run.agent.name} />
+          <Info label="Agent 名称" value={run.agent.name} />
           <Info label="版本" value={run.agent_version?.version ?? "-"} />
-          <Info label="Trace ID" value={run.trace_id} />
+          <Info label="追踪编号" value={run.trace_id} />
           <Info label="告警" value={`${run.alert_count} 条`} />
         </div>
       </section>
@@ -474,39 +475,45 @@ function TraceTab({ spans }: { spans: SpanItem[] }) {
   const selectedSpan = spans.find((span) => span.id === selectedSpanId) ?? spans[0];
 
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)_300px] gap-5 p-5">
-      <div>
+    <div className="grid grid-cols-[minmax(0,1fr)_320px] gap-5 p-5">
+      <div className="min-w-0">
         <div className="mb-4 flex items-center gap-2">
           <Clock className="h-4 w-4 text-accent" />
-          <h3 className="text-base font-semibold">Trace 时间线</h3>
+          <h3 className="text-base font-semibold">轨迹时间线</h3>
           <span className="rounded-md border border-line px-2 py-1 text-xs text-muted">{spans.length} 个步骤</span>
         </div>
-        <div className="space-y-3">
-          {spans.map((span) => (
-            <button
-              key={span.id}
-              type="button"
-              onClick={() => setSelectedSpanId(span.id)}
-              className={
-                span.id === selectedSpan?.id
-                  ? "block w-full rounded-md border border-accent bg-blue-50 px-3 py-3 text-left"
-                  : "block w-full rounded-md border border-line bg-slate-50 px-3 py-3 text-left transition hover:border-accent/60 hover:bg-blue-50/50"
-              }
-            >
-              <div className="grid grid-cols-[18px_120px_minmax(0,1fr)_72px] items-center gap-3">
-                <span className={`h-3 w-3 rounded-full border ${statusTone[span.status] ?? "border-line bg-white"}`} />
-                <span className="text-xs font-medium text-muted">{span.span_type}</span>
-                <span className="text-sm font-semibold">{span.name}</span>
-                <span className="text-right text-xs text-muted">{span.latency_ms ?? 0} ms</span>
-              </div>
-              <div className="mt-3 h-1.5 rounded-full bg-white">
-                <div
-                  className="h-1.5 rounded-full bg-accent"
-                  style={{ width: `${Math.max(((span.latency_ms ?? 0) / maxLatency) * 100, 8)}%` }}
-                />
-              </div>
-            </button>
-          ))}
+        <div className="overflow-x-auto pb-2">
+          <div className="flex min-w-max gap-3">
+            {spans.map((span, index) => (
+              <button
+                key={span.id}
+                type="button"
+                onClick={() => setSelectedSpanId(span.id)}
+                className={
+                  span.id === selectedSpan?.id
+                    ? "w-56 shrink-0 rounded-md border border-accent bg-blue-50 px-3 py-3 text-left"
+                    : "w-56 shrink-0 rounded-md border border-line bg-slate-50 px-3 py-3 text-left transition hover:border-accent/60 hover:bg-blue-50/50"
+                }
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="rounded border border-line bg-white px-2 py-0.5 text-xs text-muted">步骤 {index + 1}</span>
+                  <span className={`h-2.5 w-2.5 rounded-full border ${statusTone[span.status] ?? "border-line bg-white"}`} />
+                </div>
+                <p className="mt-3 text-sm font-semibold">{spanTypeLabel(span.span_type)}</p>
+                <p className="mt-1 line-clamp-2 min-h-10 text-xs leading-5 text-muted">{span.name}</p>
+                <div className="mt-3 flex items-center justify-between text-xs text-muted">
+                  <span>{statusLabel(span.status)}</span>
+                  <span>{span.latency_ms ?? 0} ms</span>
+                </div>
+                <div className="mt-3 h-1.5 rounded-full bg-white">
+                  <div
+                    className="h-1.5 rounded-full bg-accent"
+                    style={{ width: `${Math.max(((span.latency_ms ?? 0) / maxLatency) * 100, 8)}%` }}
+                  />
+                </div>
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
@@ -519,14 +526,14 @@ function SpanDetail({ span }: { span: SpanItem }) {
   const hasError = Boolean(span.error_payload && Object.keys(span.error_payload).length > 0);
 
   return (
-    <aside className="rounded-md border border-line bg-slate-50 p-4">
-      <p className="text-xs font-medium uppercase text-muted">Span 详情</p>
+    <aside className="max-h-[560px] overflow-y-auto rounded-md border border-line bg-slate-50 p-4">
+      <p className="text-xs font-medium text-muted">步骤详情</p>
       <h3 className="mt-2 text-base font-semibold leading-6">{span.name}</h3>
       <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
-        <Info label="类型" value={span.span_type} />
-        <Info label="状态" value={span.status} />
+        <Info label="类型" value={spanTypeLabel(span.span_type)} />
+        <Info label="状态" value={statusLabel(span.status)} />
         <Info label="耗时" value={`${span.latency_ms ?? 0} ms`} />
-        <Info label="Span ID" value={span.span_id} />
+        <Info label="步骤编号" value={span.span_id} />
       </div>
 
       {hasError ? (
@@ -630,9 +637,9 @@ function EvidenceTab({ evidence }: { evidence: EvidenceItem[] }) {
       <section>
         <div className="mb-4 flex items-center gap-2">
           <AlertTriangle className="h-4 w-4 text-warning" />
-          <h3 className="text-base font-semibold">Evidence</h3>
+          <h3 className="text-base font-semibold">证据与引用</h3>
         </div>
-        <div className="space-y-3">
+        <div className="max-h-[560px] space-y-3 overflow-y-auto pr-1">
           {retrievedDocs.map((item) => (
             <EvidenceCard key={item.id} item={item} />
           ))}
@@ -642,7 +649,7 @@ function EvidenceTab({ evidence }: { evidence: EvidenceItem[] }) {
         </div>
       </section>
 
-      <section className="rounded-md border border-red-200 bg-red-50 p-4">
+      <section className="max-h-[560px] overflow-y-auto rounded-md border border-red-200 bg-red-50 p-4">
         <p className="text-sm font-semibold text-danger">无证据结论</p>
         <div className="mt-3 space-y-3">
           {unsupportedClaims.map((item) => (
@@ -660,7 +667,7 @@ function EvidenceTab({ evidence }: { evidence: EvidenceItem[] }) {
 function EvidenceCard({ item }: { item: EvidenceItem }) {
   return (
     <div className="rounded-md border border-line bg-slate-50 p-3">
-      <p className="text-xs font-medium text-muted">{item.evidence_type}</p>
+      <p className="text-xs font-medium text-muted">{evidenceTypeLabel(item.evidence_type)}</p>
       <p className="mt-1 text-sm font-semibold">{item.title}</p>
       <p className="mt-1 text-sm leading-6 text-muted">{item.summary}</p>
     </div>
@@ -673,13 +680,13 @@ function EvaluationTab({ evaluation }: { evaluation: EvaluationItem }) {
       <section>
         <div className="mb-4 flex items-center gap-2">
           <ShieldAlert className="h-4 w-4 text-danger" />
-          <h3 className="text-base font-semibold">Evaluation</h3>
+          <h3 className="text-base font-semibold">评测结果</h3>
         </div>
         <div className="grid grid-cols-2 gap-4">
           {Object.entries(evaluation.metrics).map(([key, value]) => (
             <div key={key} className="rounded-md border border-line bg-slate-50 p-4">
               <div className="mb-2 flex items-center justify-between text-xs">
-                <span className="text-muted">{key}</span>
+                <span className="text-muted">{metricLabel(key)}</span>
                 <span className="font-semibold">{value}</span>
               </div>
               <div className="h-2 rounded-full bg-white">
@@ -712,7 +719,7 @@ function RawJsonTab({ bundle }: { bundle: RunBundle }) {
     <div className="p-5">
       <div className="mb-4 flex items-center gap-2">
         <FileJson className="h-4 w-4 text-accent" />
-        <h3 className="text-base font-semibold">Raw JSON</h3>
+        <h3 className="text-base font-semibold">原始数据</h3>
       </div>
       <pre className="max-h-[620px] overflow-auto rounded-md bg-slate-950 p-4 text-xs leading-5 text-slate-100">
         {JSON.stringify(
@@ -742,7 +749,7 @@ function Metric({ label, value }: { label: string; value: string }) {
 function RiskBadge({ value }: { value: string }) {
   return (
     <span className={`rounded-md border px-2 py-1 text-xs font-semibold ${riskTone[value] ?? "border-line bg-slate-50 text-muted"}`}>
-      {value}
+      {riskLabel(value)}
     </span>
   );
 }

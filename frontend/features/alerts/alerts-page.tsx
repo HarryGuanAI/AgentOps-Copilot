@@ -11,6 +11,7 @@ import {
 import type { ReactNode } from "react";
 
 import type { AlertItem, AlertRuleItem, ReportItem } from "@/lib/types/alerts";
+import { metricLabel, readableText, reportTypeLabel, riskLabel, statusLabel } from "@/lib/ui-labels";
 
 const severityTone: Record<string, string> = {
   critical: "border-red-200 bg-red-50 text-danger",
@@ -45,7 +46,7 @@ export function AlertsPage({
     <section className="space-y-5">
       <header className="flex items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-normal">Alerts</h1>
+          <h1 className="text-2xl font-semibold tracking-normal">告警中心</h1>
           <p className="mt-2 text-sm text-muted">跟踪高风险事件、规则阈值和报告化处理线索。</p>
         </div>
         <div className="rounded-lg border border-line bg-white px-4 py-3 text-right shadow-soft">
@@ -55,22 +56,22 @@ export function AlertsPage({
       </header>
 
       <div className="grid grid-cols-4 gap-3">
-        <Metric label="Open Alerts" value={String(openAlerts.length)} icon={<BellRing className="h-4 w-4" />} />
-        <Metric label="Critical" value={String(criticalAlerts.length)} icon={<AlertTriangle className="h-4 w-4" />} />
+        <Metric label="待处理告警" value={String(openAlerts.length)} icon={<BellRing className="h-4 w-4" />} />
+        <Metric label="紧急告警" value={String(criticalAlerts.length)} icon={<AlertTriangle className="h-4 w-4" />} />
         <Metric label="启用规则" value={String(enabledRules.length)} icon={<SlidersHorizontal className="h-4 w-4" />} />
-        <Metric label="Reports" value={String(reports.length)} icon={<FileText className="h-4 w-4" />} />
+        <Metric label="报告数量" value={String(reports.length)} icon={<FileText className="h-4 w-4" />} />
       </div>
 
       <div className="grid grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] gap-5">
         <section className="space-y-4">
           <PanelTitle icon={<BellRing className="h-4 w-4" />} title="告警处理队列" />
-          <div className="rounded-lg border border-line bg-white shadow-soft">
+          <div className="max-h-[560px] overflow-y-auto rounded-lg border border-line bg-white shadow-soft">
             {alerts.map((alert) => (
               <article key={alert.id} className="border-b border-line p-4 last:border-b-0">
                 <div className="flex items-start justify-between gap-3">
                   <div>
-                    <h2 className="text-sm font-semibold">{alert.title}</h2>
-                    <p className="mt-1 line-clamp-2 text-xs text-muted">{alert.description}</p>
+                    <h2 className="text-sm font-semibold">{readableText(alert.title)}</h2>
+                    <p className="mt-1 line-clamp-2 text-xs text-muted">{readableText(alert.description)}</p>
                   </div>
                   <div className="flex shrink-0 gap-2">
                     <Badge tone={severityTone[alert.severity]}>{severityText(alert.severity)}</Badge>
@@ -78,14 +79,14 @@ export function AlertsPage({
                   </div>
                 </div>
                 <div className="mt-4 grid grid-cols-3 gap-2 text-xs">
-                  <MiniStat label="Agent" value={alert.agent?.name ?? alert.agent_id ?? "-"} />
+                  <MiniStat label="Agent 名称" value={alert.agent?.name ?? alert.agent_id ?? "-"} />
                   <MiniStat label="规则" value={alert.rule?.name ?? alert.alert_type} />
                   <MiniStat label="触发时间" value={formatDate(alert.created_at)} />
                 </div>
                 <div className="mt-3 flex flex-wrap gap-2">
                   {alert.suggested_actions.slice(0, 3).map((action) => (
                     <span key={action} className="rounded border border-line bg-slate-50 px-2 py-1 text-xs text-muted">
-                      {action}
+                      {readableText(action)}
                     </span>
                   ))}
                 </div>
@@ -101,11 +102,11 @@ export function AlertsPage({
                   <div>
                     <h2 className="text-sm font-semibold">{rule.name}</h2>
                     <p className="mt-1 text-xs text-muted">
-                      {rule.rule_type} / {rule.window_minutes} 分钟窗口
+                      {metricLabel(rule.rule_type)} / {rule.window_minutes} 分钟窗口
                     </p>
                   </div>
                   <Badge tone={rule.enabled ? "border-emerald-200 bg-emerald-50 text-success" : undefined}>
-                    {rule.enabled ? "enabled" : "disabled"}
+                    {rule.enabled ? statusLabel("enabled") : statusLabel("disabled")}
                   </Badge>
                 </div>
                 <div className="mt-4 grid grid-cols-3 gap-2 text-xs">
@@ -125,16 +126,16 @@ export function AlertsPage({
               <div>
                 <div className="flex items-start justify-between gap-3">
                   <div>
-                    <h2 className="text-sm font-semibold">{selectedAlert.title}</h2>
-                    <p className="mt-1 text-xs text-muted">{selectedAlert.run?.user_input ?? "未关联 Run"}</p>
+                    <h2 className="text-sm font-semibold">{readableText(selectedAlert.title)}</h2>
+                    <p className="mt-1 text-xs text-muted">{selectedAlert.run?.user_input ?? "未关联运行"}</p>
                   </div>
                   <Badge tone={statusTone[selectedAlert.status]}>{statusText(selectedAlert.status)}</Badge>
                 </div>
                 <div className="mt-4 grid grid-cols-2 gap-2 text-xs">
-                  <MiniStat label="Trace" value={selectedAlert.run?.trace_id ?? "-"} />
-                  <MiniStat label="Score" value={String(selectedAlert.run?.overall_score ?? "-")} />
-                  <MiniStat label="Risk" value={selectedAlert.run?.risk_level ?? "-"} />
-                  <MiniStat label="Evidence" value={String(selectedAlert.evidence.source ?? "-")} />
+                  <MiniStat label="追踪编号" value={selectedAlert.run?.trace_id ?? "-"} />
+                  <MiniStat label="总分" value={String(selectedAlert.run?.overall_score ?? "-")} />
+                  <MiniStat label="风险等级" value={riskLabel(selectedAlert.run?.risk_level)} />
+                  <MiniStat label="证据来源" value={String(selectedAlert.evidence.source ?? "-")} />
                 </div>
                 <div className="mt-4 grid grid-cols-2 gap-2">
                   <ActionButton icon={<CheckCircle2 className="h-4 w-4" />} label="确认处理" />
@@ -152,19 +153,19 @@ export function AlertsPage({
               <article>
                 <div className="flex items-start justify-between gap-3">
                   <div>
-                    <h2 className="text-sm font-semibold">{selectedReport.title}</h2>
+                    <h2 className="text-sm font-semibold">{readableText(selectedReport.title)}</h2>
                     <p className="mt-1 text-xs text-muted">
-                      {selectedReport.report_type} / {selectedReport.created_by} / {formatDate(selectedReport.created_at)}
+                      {reportTypeLabel(selectedReport.report_type)} / {selectedReport.created_by} / {formatDate(selectedReport.created_at)}
                     </p>
                   </div>
                   <Gauge className="h-4 w-4 text-accent" />
                 </div>
                 <p className="mt-4 line-clamp-5 whitespace-pre-line text-sm leading-6 text-muted">
-                  {selectedReport.content_markdown.replace(/^#\s*/, "")}
+                  {readableText(selectedReport.content_markdown.replace(/^#\s*/, ""))}
                 </p>
                 <div className="mt-4 grid grid-cols-2 gap-2 text-xs">
-                  <MiniStat label="Agent" value={selectedReport.agent?.name ?? "-"} />
-                  <MiniStat label="Run" value={selectedReport.run?.id ?? selectedReport.evaluation_job?.id ?? "-"} />
+                  <MiniStat label="Agent 名称" value={selectedReport.agent?.name ?? "-"} />
+                  <MiniStat label="关联对象" value={selectedReport.run?.id ?? selectedReport.evaluation_job?.id ?? "-"} />
                 </div>
               </article>
             ) : (
@@ -228,16 +229,11 @@ function severityText(value: string) {
     warning: "warning",
     info: "info"
   };
-  return labels[value] ?? value;
+  return riskLabel(labels[value] ?? value);
 }
 
 function statusText(value: string) {
-  const labels: Record<string, string> = {
-    open: "open",
-    acknowledged: "acknowledged",
-    resolved: "resolved"
-  };
-  return labels[value] ?? value;
+  return statusLabel(value);
 }
 
 function formatThresholds(thresholds: Record<string, number | string>) {

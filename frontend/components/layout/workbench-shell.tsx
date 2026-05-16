@@ -13,25 +13,25 @@ import { Suspense } from "react";
 import { RunCopilotPanel } from "@/features/copilot/run-copilot-panel";
 
 const navigation = [
-  { label: "Overview", href: "/overview", icon: BarChart3 },
-  { label: "Agents", href: "/agents", icon: Bot },
-  { label: "Runs", href: "/runs", icon: Activity },
-  { label: "Evaluations", href: "/evaluations", icon: ClipboardCheck },
-  { label: "Alerts", href: "/alerts", icon: AlertTriangle },
-  { label: "Copilot", href: "/copilot", icon: MessageSquareText }
+  { label: "总览", href: "/overview", icon: BarChart3 },
+  { label: "Agent 管理", href: "/agents", icon: Bot },
+  { label: "运行追踪", href: "/runs", icon: Activity },
+  { label: "评测中心", href: "/evaluations", icon: ClipboardCheck },
+  { label: "告警中心", href: "/alerts", icon: AlertTriangle },
+  { label: "诊断助手", href: "/copilot", icon: MessageSquareText }
 ];
 
 export function WorkbenchShell({ children }: { children: React.ReactNode }) {
   return (
-    <main className="grid min-h-screen grid-cols-[220px_minmax(0,1fr)_300px] bg-canvas text-ink 2xl:grid-cols-[260px_minmax(0,1fr)_360px]">
-      <aside className="border-r border-line bg-white px-4 py-6">
+    <main className="grid h-screen grid-cols-[220px_minmax(0,1fr)_300px] overflow-hidden bg-canvas text-ink 2xl:grid-cols-[260px_minmax(0,1fr)_360px]">
+      <aside className="h-screen overflow-y-auto border-r border-line bg-white px-4 py-6">
         <div className="mb-8 flex items-center gap-3">
           <div className="grid h-10 w-10 place-items-center rounded-lg bg-ink text-white">
             <GitBranch className="h-5 w-5" />
           </div>
           <div>
             <p className="text-sm font-semibold">AgentOps Copilot</p>
-            <p className="text-xs text-muted">Demo Workspace</p>
+            <p className="text-xs text-muted">演示工作区</p>
           </div>
         </div>
 
@@ -60,9 +60,9 @@ export function WorkbenchShell({ children }: { children: React.ReactNode }) {
         </section>
       </aside>
 
-      <section className="min-w-0 px-5 py-7">{children}</section>
+      <section className="min-h-0 min-w-0 overflow-y-auto px-5 py-7">{children}</section>
 
-      <aside className="max-h-screen overflow-auto border-l border-line bg-white px-4 py-6">
+      <aside className="h-screen min-h-0 overflow-hidden border-l border-line bg-white px-4 py-6">
         <Suspense fallback={<CopilotFallback />}>
           <RunCopilotPanel />
         </Suspense>
@@ -74,7 +74,7 @@ export function WorkbenchShell({ children }: { children: React.ReactNode }) {
 function CopilotFallback() {
   return (
     <div className="rounded-lg border border-line bg-slate-50 p-4">
-      <p className="text-sm font-medium">Copilot</p>
+      <p className="text-sm font-medium">诊断助手</p>
       <p className="mt-2 text-sm leading-6 text-muted">正在准备当前范围的诊断上下文。</p>
     </div>
   );

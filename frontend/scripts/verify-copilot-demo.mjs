@@ -27,9 +27,10 @@ await fetchJson(`${apiBaseUrl}/copilot/run-diagnosis`, {
 });
 
 const pageHtml = (await fetchText(`${baseUrl}/copilot`)).replace(/<!--.*?-->/g, "").replace(/\s+/g, " ");
-assert(pageHtml.includes("Copilot 诊断工作区"), "Copilot 页面缺少诊断工作区标题");
-assert(pageHtml.includes("Prompt Library"), "Copilot 页面缺少 Prompt Library");
-assert(pageHtml.includes("Evidence / Actions"), "Copilot 页面缺少 Evidence / Actions 面板");
+assert(pageHtml.includes("诊断助手工作区"), "Copilot 页面缺少诊断工作区标题");
+assert(pageHtml.includes("提示词库"), "Copilot 页面缺少提示词库");
+assert(pageHtml.includes("证据与动作"), "Copilot 页面缺少证据与动作面板");
+assert(pageHtml.includes("当前范围"), "Copilot 页面缺少中文范围说明");
 assert(pageHtml.includes("加入回归测试集"), "Copilot 页面缺少建议动作");
 assert(pageHtml.includes("650 元"), "Copilot 页面缺少核心无证据金额结论");
 
