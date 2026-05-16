@@ -4,7 +4,7 @@ import { AlertTriangle, CheckCircle2, ClipboardPlus, Loader2, MessageSquareText,
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 
-import { confirmAddToRegressionDataset, diagnoseRun } from "@/lib/api/copilot";
+import { confirmAddToRegressionDataset, diagnoseRun, streamCopilotSessionMessages } from "@/lib/api/copilot";
 import type { CopilotActionConfirmResult, RunDiagnosis } from "@/lib/types/copilot";
 
 const coreRunId = "demo_run_rag_shanghai_travel_hallucination";
@@ -22,7 +22,9 @@ export function RunCopilotPanel() {
   const [diagnosis, setDiagnosis] = useState<RunDiagnosis | null>(null);
   const [activeQuestion, setActiveQuestion] = useState(quickQuestions[0]);
   const [isLoading, setIsLoading] = useState(false);
+  const [isStreaming, setIsStreaming] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [streamedConclusion, setStreamedConclusion] = useState("");
   const [actionResult, setActionResult] = useState<CopilotActionConfirmResult | null>(null);
   const [isConfirmingAction, setIsConfirmingAction] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -34,20 +36,48 @@ export function RunCopilotPanel() {
     }
 
     let cancelled = false;
+    let hasLoadedDiagnosis = false;
+    const abortController = new AbortController();
     setIsLoading(true);
+    setIsStreaming(false);
     setError(null);
+    setStreamedConclusion("");
     setActionResult(null);
     setActionError(null);
     diagnoseRun(runId, activeQuestion)
-      .then((result) => {
-        if (!cancelled) {
-          setDiagnosis(result);
+      .then(async (result) => {
+        if (cancelled) {
+          return;
         }
+        hasLoadedDiagnosis = true;
+        setDiagnosis(result);
+        setIsLoading(false);
+        setIsStreaming(true);
+        await streamCopilotSessionMessages(
+          result.session_id,
+          activeQuestion,
+          {
+            onMessageDelta: (delta) => {
+              if (!cancelled) {
+                setStreamedConclusion((current) => (current ? `${current}\n\n${delta}` : delta));
+              }
+            },
+            onDone: () => {
+              if (!cancelled) {
+                setIsStreaming(false);
+              }
+            }
+          },
+          abortController.signal
+        );
       })
       .catch(() => {
         if (!cancelled) {
-          setError("Copilot 诊断加载失败，请稍后重试。");
-          setDiagnosis(null);
+          if (!hasLoadedDiagnosis) {
+            setError("Copilot 诊断加载失败，请稍后重试。");
+            setDiagnosis(null);
+          }
+          setIsStreaming(false);
         }
       })
       .finally(() => {
@@ -58,6 +88,7 @@ export function RunCopilotPanel() {
 
     return () => {
       cancelled = true;
+      abortController.abort();
     };
   }, [activeQuestion, runId]);
 
@@ -89,7 +120,7 @@ export function RunCopilotPanel() {
           <p className="text-sm font-semibold">Copilot</p>
           <p className="text-xs text-muted">当前范围：选中 Run</p>
         </div>
-        {isLoading ? <Loader2 className="h-5 w-5 animate-spin text-accent" /> : <MessageSquareText className="h-5 w-5 text-accent" />}
+        {isLoading || isStreaming ? <Loader2 className="h-5 w-5 animate-spin text-accent" /> : <MessageSquareText className="h-5 w-5 text-accent" />}
       </div>
 
       <section className="space-y-2">
@@ -118,7 +149,8 @@ export function RunCopilotPanel() {
               <AlertTriangle className="h-4 w-4 text-warning" />
               <p className="text-sm font-semibold">诊断结论</p>
             </div>
-            <p className="text-sm leading-6 text-muted">{diagnosis.diagnosis_conclusion}</p>
+            <p className="text-sm leading-6 text-muted">{streamedConclusion || diagnosis.diagnosis_conclusion}</p>
+            {isStreaming ? <p className="mt-2 text-xs font-medium text-accent">流式输出中</p> : null}
             <div className="mt-3 grid gap-2 text-xs text-muted">
               <p>Session：{diagnosis.session_id}</p>
               <p>Message：{diagnosis.assistant_message_id}</p>

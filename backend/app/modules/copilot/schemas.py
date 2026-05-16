@@ -39,6 +39,10 @@ class ConfirmRegressionDatasetRequest(BaseModel):
     action_id: str | None = None
 
 
+class CopilotStreamRequest(BaseModel):
+    question: str | None = None
+
+
 class DatasetCaseSummary(BaseModel):
     id: str
     dataset_id: str

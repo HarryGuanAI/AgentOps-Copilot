@@ -78,6 +78,44 @@ def test_run_diagnosis_returns_404_for_missing_run() -> None:
     assert response.json()["detail"] == "Run 不存在"
 
 
+def test_stream_session_messages_returns_rule_based_sse_events() -> None:
+    seed_demo_data(reset_demo=True)
+    client = TestClient(app)
+    diagnosis_response = client.post("/api/v1/copilot/run-diagnosis", json={"run_id": CORE_RAG_RUN_ID})
+    session_id = diagnosis_response.json()["session_id"]
+    action_id = diagnosis_response.json()["suggested_actions"][0]["action_id"]
+
+    with client.stream(
+        "POST",
+        f"/api/v1/copilot/sessions/{session_id}/messages:stream",
+        json={"question": "这次运行为什么高风险？"},
+    ) as response:
+        body = response.read().decode("utf-8")
+
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("text/event-stream")
+    assert "event: message_delta" in body
+    assert "高风险" in body
+    assert "event: evidence_refs" in body
+    assert "unsupported_claim" in body
+    assert "event: action_created" in body
+    assert action_id in body
+    assert "event: done" in body
+
+
+def test_stream_session_messages_returns_404_for_missing_session() -> None:
+    seed_demo_data(reset_demo=True)
+    client = TestClient(app)
+
+    response = client.post(
+        "/api/v1/copilot/sessions/missing_session/messages:stream",
+        json={"question": "这次运行为什么高风险？"},
+    )
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Copilot 会话不存在"
+
+
 def test_confirm_add_to_regression_dataset_creates_case_and_is_idempotent() -> None:
     seed_demo_data(reset_demo=True)
     client = TestClient(app)

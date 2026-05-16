@@ -221,6 +221,30 @@ def get_session_messages(session: Session, session_id: str) -> CopilotSessionMes
     )
 
 
+def get_session_stream_payload(session: Session, session_id: str) -> dict | None:
+    messages = get_session_messages(session, session_id)
+    if messages is None:
+        return None
+
+    assistant_message = next((message for message in reversed(messages.messages) if message.role == "assistant"), None)
+    if assistant_message is None:
+        return {
+            "session_id": session_id,
+            "message_id": None,
+            "content": "",
+            "evidence_refs": [],
+            "actions": messages.actions,
+        }
+
+    return {
+        "session_id": session_id,
+        "message_id": assistant_message.id,
+        "content": assistant_message.content,
+        "evidence_refs": assistant_message.evidence_refs,
+        "actions": messages.actions,
+    }
+
+
 def _evidence_ref(item: RunEvidence) -> EvidenceRef:
     return EvidenceRef(
         evidence_type=item.evidence_type,

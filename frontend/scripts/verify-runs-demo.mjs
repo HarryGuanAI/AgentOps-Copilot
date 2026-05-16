@@ -26,6 +26,20 @@ async function fetchText(url) {
   return response.text();
 }
 
+async function fetchSseText(url, init) {
+  const response = await fetch(url, {
+    ...init,
+    headers: {
+      "Content-Type": "application/json",
+      ...init?.headers
+    }
+  });
+  assert(response.ok, `SSE 请求失败：${url} -> ${response.status}`);
+  const contentType = response.headers.get("content-type") ?? "";
+  assert(contentType.includes("text/event-stream"), `SSE content-type 不正确：${contentType}`);
+  return response.text();
+}
+
 const runsPageHtml = (await fetchText(`${baseUrl}/runs`)).replace(/<!--.*?-->/g, "").replace(/\s+/g, " ");
 assert(
   runsPageHtml.includes("员工去上海出差，住宿费每天最多能报销多少钱？需要哪些凭证？"),
@@ -103,6 +117,18 @@ assert(
   sessionMessages.actions?.some((action) => action.id === regressionAction.action_id && action.status === "pending"),
   "Copilot 会话缺少 pending action 记录"
 );
+
+const streamText = await fetchSseText(`${apiBaseUrl}/copilot/sessions/${diagnosis.session_id}/messages:stream`, {
+  method: "POST",
+  body: JSON.stringify({ question: "这次运行为什么高风险？" })
+});
+assert(streamText.includes("event: message_delta"), "Copilot SSE 缺少 message_delta 事件");
+assert(streamText.includes("高风险"), "Copilot SSE 缺少高风险诊断内容");
+assert(streamText.includes("event: evidence_refs"), "Copilot SSE 缺少 evidence_refs 事件");
+assert(streamText.includes("unsupported_claim"), "Copilot SSE 缺少 unsupported_claim 证据");
+assert(streamText.includes("event: action_created"), "Copilot SSE 缺少 action_created 事件");
+assert(streamText.includes(regressionAction.action_id), "Copilot SSE 缺少 pending action_id");
+assert(streamText.includes("event: done"), "Copilot SSE 缺少 done 事件");
 
 const actionResult = await fetchJson(`${apiBaseUrl}/copilot/actions/add-to-regression-dataset:confirm`, {
   method: "POST",

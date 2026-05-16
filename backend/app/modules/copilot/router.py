@@ -1,4 +1,8 @@
+import json
+from collections.abc import Iterator
+
 from fastapi import APIRouter, Depends, HTTPException
+from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 
 from app.db.session import get_db
@@ -6,10 +10,16 @@ from app.modules.copilot.schemas import (
     ConfirmRegressionDatasetRequest,
     CopilotActionConfirmResponse,
     CopilotSessionMessagesResponse,
+    CopilotStreamRequest,
     RunDiagnosisRequest,
     RunDiagnosisResponse,
 )
-from app.modules.copilot.service import build_run_diagnosis, confirm_add_to_regression_dataset, get_session_messages
+from app.modules.copilot.service import (
+    build_run_diagnosis,
+    confirm_add_to_regression_dataset,
+    get_session_messages,
+    get_session_stream_payload,
+)
 from app.modules.runs import repository as runs_repository
 
 router = APIRouter(prefix="/copilot", tags=["copilot"])
@@ -49,3 +59,35 @@ def list_session_messages(session_id: str, db: Session = Depends(get_db)) -> Cop
     if messages is None:
         raise HTTPException(status_code=404, detail="Copilot 会话不存在")
     return messages
+
+
+@router.post("/sessions/{session_id}/messages:stream")
+def stream_session_messages(
+    session_id: str,
+    _payload: CopilotStreamRequest,
+    db: Session = Depends(get_db),
+) -> StreamingResponse:
+    stream_payload = get_session_stream_payload(db, session_id)
+    if stream_payload is None:
+        raise HTTPException(status_code=404, detail="Copilot 会话不存在")
+
+    return StreamingResponse(_sse_events(stream_payload), media_type="text/event-stream")
+
+
+def _sse_events(payload: dict) -> Iterator[str]:
+    content = payload.get("content") or ""
+    for chunk in _message_chunks(content):
+        yield _sse_event("message_delta", {"delta": chunk, "message_id": payload.get("message_id")})
+    yield _sse_event("evidence_refs", {"items": payload.get("evidence_refs", [])})
+    for action in payload.get("actions", []):
+        yield _sse_event("action_created", action.model_dump() if hasattr(action, "model_dump") else action)
+    yield _sse_event("done", {"session_id": payload.get("session_id"), "message_id": payload.get("message_id")})
+
+
+def _message_chunks(content: str) -> list[str]:
+    chunks = [part.strip() for part in content.split("\n\n") if part.strip()]
+    return chunks or [""]
+
+
+def _sse_event(event: str, data: dict) -> str:
+    return f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
