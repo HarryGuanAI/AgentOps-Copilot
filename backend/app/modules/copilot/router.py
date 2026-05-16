@@ -5,10 +5,11 @@ from app.db.session import get_db
 from app.modules.copilot.schemas import (
     ConfirmRegressionDatasetRequest,
     CopilotActionConfirmResponse,
+    CopilotSessionMessagesResponse,
     RunDiagnosisRequest,
     RunDiagnosisResponse,
 )
-from app.modules.copilot.service import build_run_diagnosis, confirm_add_to_regression_dataset
+from app.modules.copilot.service import build_run_diagnosis, confirm_add_to_regression_dataset, get_session_messages
 from app.modules.runs import repository as runs_repository
 
 router = APIRouter(prefix="/copilot", tags=["copilot"])
@@ -36,7 +37,15 @@ def confirm_add_to_regression_dataset_action(
     if runs_repository.get_run_detail(db, payload.run_id) is None:
         raise HTTPException(status_code=404, detail="Run 不存在")
 
-    action_result = confirm_add_to_regression_dataset(db, payload.run_id, payload.dataset_id)
+    action_result = confirm_add_to_regression_dataset(db, payload.run_id, payload.dataset_id, payload.action_id)
     if action_result is None:
         raise HTTPException(status_code=404, detail="Dataset 或 Evaluation 不存在")
     return action_result
+
+
+@router.get("/sessions/{session_id}/messages", response_model=CopilotSessionMessagesResponse)
+def list_session_messages(session_id: str, db: Session = Depends(get_db)) -> CopilotSessionMessagesResponse:
+    messages = get_session_messages(db, session_id)
+    if messages is None:
+        raise HTTPException(status_code=404, detail="Copilot 会话不存在")
+    return messages

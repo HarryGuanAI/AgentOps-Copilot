@@ -73,6 +73,8 @@ const diagnosis = await fetchJson(`${apiBaseUrl}/copilot/run-diagnosis`, {
   method: "POST",
   body: JSON.stringify({ run_id: coreRunId })
 });
+assert(diagnosis.session_id?.startsWith("demo_copilot_session_"), "Copilot 诊断缺少 session_id");
+assert(diagnosis.assistant_message_id?.startsWith("demo_copilot_message_"), "Copilot 诊断缺少 assistant_message_id");
 assert(diagnosis.diagnosis_conclusion.includes("高风险"), "Copilot 诊断缺少高风险结论");
 assert(diagnosis.diagnosis_conclusion.includes("650 元"), "Copilot 诊断缺少 650 元无证据结论");
 assert(
@@ -87,12 +89,28 @@ assert(
   diagnosis.suggested_actions.some((action) => action.action_type === "add_to_regression_dataset" && action.status === "pending"),
   "Copilot 诊断缺少 pending 的加入回归测试集建议动作"
 );
+const regressionAction = diagnosis.suggested_actions.find((action) => action.action_type === "add_to_regression_dataset");
+assert(regressionAction?.action_id?.startsWith("demo_copilot_action_"), "Copilot 诊断缺少 pending action_id");
+
+const sessionMessages = await fetchJson(`${apiBaseUrl}/copilot/sessions/${diagnosis.session_id}/messages`);
+assert(sessionMessages.session_id === diagnosis.session_id, "Copilot 会话消息返回的 session_id 不正确");
+assert(sessionMessages.messages?.some((message) => message.role === "user"), "Copilot 会话缺少 user message");
+assert(
+  sessionMessages.messages?.some((message) => message.id === diagnosis.assistant_message_id && message.role === "assistant"),
+  "Copilot 会话缺少 assistant message"
+);
+assert(
+  sessionMessages.actions?.some((action) => action.id === regressionAction.action_id && action.status === "pending"),
+  "Copilot 会话缺少 pending action 记录"
+);
 
 const actionResult = await fetchJson(`${apiBaseUrl}/copilot/actions/add-to-regression-dataset:confirm`, {
   method: "POST",
-  body: JSON.stringify({ run_id: coreRunId })
+  body: JSON.stringify({ run_id: coreRunId, action_id: regressionAction.action_id })
 });
 assert(actionResult.action_type === "add_to_regression_dataset", "Copilot 确认动作类型不正确");
+assert(actionResult.action_id === regressionAction.action_id, "Copilot 确认动作返回的 action_id 不正确");
+assert(actionResult.session_id === diagnosis.session_id, "Copilot 确认动作返回的 session_id 不正确");
 assert(actionResult.status === "executed", "Copilot 确认动作未执行成功");
 assert(actionResult.dataset_id === "demo_dataset_travel_reimbursement_rag", "Copilot 确认动作写入的数据集不正确");
 assert(actionResult.dataset_case?.source_run_id === coreRunId, "Copilot 确认动作缺少 source_run_id");
@@ -111,6 +129,12 @@ assert(
 assert(
   actionResult.dataset_case?.metadata?.bad_answer?.includes("650 元"),
   "Copilot 确认动作缺少错误回答元数据"
+);
+
+const executedSessionMessages = await fetchJson(`${apiBaseUrl}/copilot/sessions/${diagnosis.session_id}/messages`);
+assert(
+  executedSessionMessages.actions?.some((action) => action.id === regressionAction.action_id && action.status === "executed"),
+  "Copilot 会话 action 未更新为 executed"
 );
 
 console.log("Runs demo verification passed.");

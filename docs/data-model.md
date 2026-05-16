@@ -676,8 +676,8 @@ Phase 2 已基于 `runs`、`spans`、`run_evidence` 和 `evaluations` 实现读�
 - Copilot 不直接依赖向量库。
 - 第一版通过结构化查询和 JSONB 证据引用生成上下文。
 - Evidence 面板使用 `evidence_refs` 定位对象。
-- 当前规则版 Run 诊断直接读取 `runs`、`run_evidence` 和 `evaluations`，返回临时诊断结果和 pending 建议动作，不写入 `copilot_sessions`、`copilot_messages` 或 `copilot_actions`。
-- 当前“加入回归测试集”确认动作直接写入 `dataset_cases`，使用 `source_run_id` 与目标 `dataset_id` 做幂等判断；重复确认会复用既有样本，不会重复增加 `case_count`。
+- 当前规则版 Run 诊断直接读取 `runs`、`run_evidence` 和 `evaluations`，返回诊断结果和 pending 建议动作，并写入 `copilot_sessions`、`copilot_messages` 与 `copilot_actions`，便于后续审计和会话回放。
+- 当前“加入回归测试集”确认动作直接写入 `dataset_cases`，使用 `source_run_id` 与目标 `dataset_id` 做幂等判断；重复确认会复用既有样本，不会重复增加 `case_count`，并会将对应 `copilot_actions.status` 更新为 `executed`。
 
 ## 第一版暂不做
 

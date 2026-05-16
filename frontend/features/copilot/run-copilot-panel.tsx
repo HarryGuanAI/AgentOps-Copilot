@@ -61,7 +61,7 @@ export function RunCopilotPanel() {
     };
   }, [activeQuestion, runId]);
 
-  const handleConfirmAction = async () => {
+  const handleConfirmAction = async (actionId?: string | null) => {
     if (!runId) {
       return;
     }
@@ -69,7 +69,7 @@ export function RunCopilotPanel() {
     setIsConfirmingAction(true);
     setActionError(null);
     try {
-      const result = await confirmAddToRegressionDataset(runId);
+      const result = await confirmAddToRegressionDataset(runId, actionId);
       setActionResult(result);
     } catch {
       setActionError("确认动作执行失败，请稍后重试。");
@@ -119,6 +119,10 @@ export function RunCopilotPanel() {
               <p className="text-sm font-semibold">诊断结论</p>
             </div>
             <p className="text-sm leading-6 text-muted">{diagnosis.diagnosis_conclusion}</p>
+            <div className="mt-3 grid gap-2 text-xs text-muted">
+              <p>Session：{diagnosis.session_id}</p>
+              <p>Message：{diagnosis.assistant_message_id}</p>
+            </div>
           </section>
 
           <section className="rounded-lg border border-line bg-white p-4">
@@ -155,7 +159,7 @@ export function RunCopilotPanel() {
                   <div className="mt-3 space-y-3">
                     <button
                       type="button"
-                      onClick={handleConfirmAction}
+                      onClick={() => handleConfirmAction(action.action_id)}
                       disabled={isConfirmingAction || actionResult?.action_type === action.action_type}
                       className="inline-flex h-9 items-center gap-2 rounded-md bg-ink px-3 text-sm font-semibold text-white transition hover:bg-ink/90 disabled:cursor-not-allowed disabled:bg-slate-300"
                     >
@@ -174,8 +178,10 @@ export function RunCopilotPanel() {
                         <p className="mt-2 text-sm leading-6 text-emerald-900">
                           {actionResult.dataset_case.dataset_name} / {actionResult.dataset_case.id}
                         </p>
+                        <p className="mt-1 text-xs text-emerald-800">Action：{actionResult.action_id}</p>
                       </div>
                     ) : null}
+                    {!actionResult && action.action_id ? <p className="text-xs text-muted">Action：{action.action_id}</p> : null}
                   </div>
                 ) : null}
               </div>

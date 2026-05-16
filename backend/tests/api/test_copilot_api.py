@@ -3,6 +3,7 @@ from sqlalchemy import func, select
 
 from app.db.session import SessionLocal
 from app.main import app
+from app.modules.copilot.models import CopilotAction, CopilotMessage, CopilotSession
 from app.modules.evaluations.models import Dataset, DatasetCase
 from scripts.seed_demo_data import CORE_RAG_RUN_ID, seed_demo_data
 
@@ -16,6 +17,8 @@ def test_run_diagnosis_returns_evidence_grounded_static_diagnosis() -> None:
     assert response.status_code == 200
     data = response.json()
     assert data["run_id"] == CORE_RAG_RUN_ID
+    assert data["session_id"].startswith("demo_copilot_session_")
+    assert data["assistant_message_id"].startswith("demo_copilot_message_")
     assert "高风险" in data["diagnosis_conclusion"]
     assert "650 元" in data["diagnosis_conclusion"]
     assert any(ref["evidence_type"] == "unsupported_claim" and "650 元" in ref["summary"] for ref in data["evidence_refs"])
@@ -25,11 +28,44 @@ def test_run_diagnosis_returns_evidence_grounded_static_diagnosis() -> None:
     assert data["suggested_actions"] == [
         {
             "action_type": "add_to_regression_dataset",
+            "action_id": data["suggested_actions"][0]["action_id"],
             "status": "pending",
             "title": "加入回归测试集",
             "description": "将当前问题、错误回答、证据摘要和期望行为保存为回归测试样本，等待用户确认后执行。",
         }
     ]
+
+    with SessionLocal() as session:
+        copilot_session = session.get(CopilotSession, data["session_id"])
+        messages = list(
+            session.scalars(
+                select(CopilotMessage)
+                .where(CopilotMessage.session_id == data["session_id"])
+                .order_by(CopilotMessage.created_at.asc())
+            )
+        )
+        action = session.get(CopilotAction, data["suggested_actions"][0]["action_id"])
+
+        assert copilot_session is not None
+        assert copilot_session.scope["run_id"] == CORE_RAG_RUN_ID
+        assert [message.role for message in messages] == ["user", "assistant"]
+        assert messages[1].id == data["assistant_message_id"]
+        assert messages[1].evidence_refs
+        assert messages[1].action_refs == [data["suggested_actions"][0]["action_id"]]
+        assert action is not None
+        assert action.session_id == data["session_id"]
+        assert action.message_id == data["assistant_message_id"]
+        assert action.status == "pending"
+        assert action.payload["run_id"] == CORE_RAG_RUN_ID
+
+    messages_response = client.get(f"/api/v1/copilot/sessions/{data['session_id']}/messages")
+
+    assert messages_response.status_code == 200
+    messages_data = messages_response.json()
+    assert messages_data["session_id"] == data["session_id"]
+    assert [message["role"] for message in messages_data["messages"]] == ["user", "assistant"]
+    assert messages_data["actions"][0]["id"] == data["suggested_actions"][0]["action_id"]
+    assert messages_data["actions"][0]["status"] == "pending"
 
 
 def test_run_diagnosis_returns_404_for_missing_run() -> None:
@@ -72,6 +108,8 @@ def test_confirm_add_to_regression_dataset_creates_case_and_is_idempotent() -> N
     assert response.status_code == 200
     data = response.json()
     assert data["action_type"] == "add_to_regression_dataset"
+    assert data["action_id"].startswith("demo_copilot_action_")
+    assert data["session_id"].startswith("demo_copilot_session_")
     assert data["status"] == "executed"
     assert data["created"] is True
     assert data["dataset_id"] == "demo_dataset_travel_reimbursement_rag"
@@ -81,6 +119,13 @@ def test_confirm_add_to_regression_dataset_creates_case_and_is_idempotent() -> N
     assert "不得回答具体金额" in data["dataset_case"]["expected_behavior"]
     assert "hallucination-risk" in data["dataset_case"]["tags"]
     assert "650 元" in data["dataset_case"]["metadata"]["bad_answer"]
+
+    with SessionLocal() as session:
+        action = session.get(CopilotAction, data["action_id"])
+        assert action is not None
+        assert action.status == "executed"
+        assert action.executed_at is not None
+        assert action.result_payload["dataset_case_id"] == data["dataset_case"]["id"]
 
     with SessionLocal() as session:
         case_count_after_create = session.scalar(
@@ -100,6 +145,7 @@ def test_confirm_add_to_regression_dataset_creates_case_and_is_idempotent() -> N
     assert second_data["status"] == "executed"
     assert second_data["created"] is False
     assert second_data["dataset_case"]["id"] == data["dataset_case"]["id"]
+    assert second_data["action_id"] == data["action_id"]
 
     with SessionLocal() as session:
         case_count_after_repeat = session.scalar(

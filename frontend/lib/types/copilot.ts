@@ -7,12 +7,15 @@ export type EvidenceRef = {
 
 export type SuggestedAction = {
   action_type: string;
+  action_id?: string | null;
   status: "pending" | "confirmed" | "executed" | "failed" | "cancelled";
   title: string;
   description: string;
 };
 
 export type RunDiagnosis = {
+  session_id: string;
+  assistant_message_id: string;
   run_id: string;
   trace_id: string;
   diagnosis_conclusion: string;
@@ -36,8 +39,35 @@ export type DatasetCaseSummary = {
 
 export type CopilotActionConfirmResult = {
   action_type: string;
+  action_id: string;
+  session_id: string;
   status: "executed" | "failed";
   created: boolean;
   dataset_id: string;
   dataset_case: DatasetCaseSummary;
+};
+
+export type CopilotMessageSummary = {
+  id: string;
+  role: "user" | "assistant" | string;
+  content: string;
+  scope: Record<string, unknown>;
+  evidence_refs: unknown[];
+  action_refs: string[];
+  created_at: string;
+};
+
+export type CopilotActionSummary = {
+  id: string;
+  action_type: string;
+  status: string;
+  summary: string;
+  payload: Record<string, unknown>;
+  result_payload?: Record<string, unknown> | null;
+};
+
+export type CopilotSessionMessages = {
+  session_id: string;
+  messages: CopilotMessageSummary[];
+  actions: CopilotActionSummary[];
 };

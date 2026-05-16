@@ -15,12 +15,15 @@ class EvidenceRef(BaseModel):
 
 class SuggestedAction(BaseModel):
     action_type: str
+    action_id: str | None = None
     status: str
     title: str
     description: str
 
 
 class RunDiagnosisResponse(BaseModel):
+    session_id: str
+    assistant_message_id: str
     run_id: str
     trace_id: str
     diagnosis_conclusion: str
@@ -33,6 +36,7 @@ class RunDiagnosisResponse(BaseModel):
 class ConfirmRegressionDatasetRequest(BaseModel):
     run_id: str
     dataset_id: str | None = None
+    action_id: str | None = None
 
 
 class DatasetCaseSummary(BaseModel):
@@ -49,7 +53,34 @@ class DatasetCaseSummary(BaseModel):
 
 class CopilotActionConfirmResponse(BaseModel):
     action_type: str
+    action_id: str
+    session_id: str
     status: str
     created: bool
     dataset_id: str
     dataset_case: DatasetCaseSummary
+
+
+class CopilotMessageSummary(BaseModel):
+    id: str
+    role: str
+    content: str
+    scope: dict
+    evidence_refs: list
+    action_refs: list
+    created_at: str
+
+
+class CopilotActionSummary(BaseModel):
+    id: str
+    action_type: str
+    status: str
+    summary: str
+    payload: dict
+    result_payload: dict | None = None
+
+
+class CopilotSessionMessagesResponse(BaseModel):
+    session_id: str
+    messages: list[CopilotMessageSummary]
+    actions: list[CopilotActionSummary]
