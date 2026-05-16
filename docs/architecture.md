@@ -180,7 +180,7 @@ GET /api/v1/runs/{run_id}/evaluation
 - Runs 右侧 Copilot 面板已接入当前选中 Run 的静态诊断，快捷问题包括高风险原因、无证据结论和修复建议，并展示会话、消息和 action 标识，支持 SSE 流式诊断文本和确认“加入回归测试集”。
 - Next.js 服务端渲染请求使用 `INTERNAL_API_BASE` 访问 Compose 内部的 `backend:8000/api`，避免服务端请求误走浏览器相对路径。
 - 前端提供 `npm run verify:runs` 作为核心演示链路质量门，验证上海差旅高风险 Run、6 个 Span、Evidence 的 650 元无证据结论、Evaluation 的 62 / high / hallucination_risk 88、Copilot 会话消息、SSE 事件、action pending/executed 状态流转，以及 Dataset Case 确认写入结果。
-- Trace Ingestion 第一段写入接口已落地，可接收外部 Run + Spans 并写入数据库；Python SDK 第一版已支持手动埋点、LangGraph callback 第一段、环境变量初始化、可配置基础脱敏和可配置超长字符串截断，可采集 RAG / Workflow Agent Trace 与 Span 并同步上报；Worker 自动评测第一段已可在上报后触发 `run_evaluation_pipeline`，生成规则版 Evidence、Evaluation 和基础 Alert。批量缓冲、整包大小限制、模型评测器和 Dataset Job 全量执行会在后续阶段补齐。
+- Trace Ingestion 第一段写入接口已落地，可接收外部 Run + Spans 并写入数据库；Python SDK 第一版已支持手动埋点、LangGraph callback 第一段、环境变量初始化、可配置基础脱敏和可配置超长字符串截断，可采集 RAG / Workflow Agent Trace 与 Span 并同步上报；Phase 4 评测与 Worker MVP 已完成，可在上报后触发 `run_evaluation_pipeline`，生成规则版 Evidence、Evaluation 和基础 Alert，并支持 Dataset、Evaluation Job 和样本级结果链路。批量缓冲、整包大小限制和模型评测器深度接入会在后续阶段补齐。
 
 `GET /api/v1/runs` 支持分页、筛选和排序：
 
@@ -246,7 +246,7 @@ POST /api/v1/ingest/traces
 }
 ```
 
-当前接口处理完成后会创建或更新 Agent、Agent Version、Run 和 Spans，并触发 Worker pipeline 入队。第一段 Worker 使用规则版评测逻辑，后续可替换为模型评测器或更细粒度任务编排。
+当前接口处理完成后会创建或更新 Agent、Agent Version、Run 和 Spans，并触发 Worker pipeline 入队。当前 Worker 使用规则版评测逻辑，后续可替换为模型评测器或更细粒度任务编排。
 
 上报认证：
 

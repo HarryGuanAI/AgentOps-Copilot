@@ -397,7 +397,7 @@ MVP 采用垂直切片开发，而不是先分别堆前端或后端。第一条�
 - Runs / Trace 读取侧已完成第一条垂直切片，包含运行列表、运行详情、Span、Evidence、Evaluation、Raw JSON 和 Runs 页面核心交互。
 - Phase 5 当前 Run Copilot 诊断闭环已完成第一段：规则版诊断、SSE 回放骨架、会话消息、action 审计、加入回归测试集确认动作、`model_fake` / `model_real` 诊断器插槽和真实模型手动验证脚本。
 - Phase 3 已完成第一版真实接入闭环：`POST /api/v1/ingest/traces`、固定 API Key 认证、Agent / Version 自动创建、按 `trace_id` 幂等写入 Run + Spans、Python SDK 手动埋点、`from_env()` 环境变量初始化、`AgentOpsLangGraphCallback` 轻量适配层、可配置基础敏感字段脱敏、可配置超长字符串截断和 `scripts/verify_sdk_ingest.py` 写入验证脚本。
-- Phase 4 Worker 自动评测已完成第一段：Trace 上报后触发 `run_evaluation_pipeline` 入队，Worker 可提取 Evidence、生成规则版 Evaluation、回写 Run 风险摘要，并按启用规则生成基础 Alert。
+- Phase 4 评测与 Worker MVP 已完成：Trace 上报后触发 `run_evaluation_pipeline` 入队，Worker 可提取 Evidence、生成规则版 Evaluation、回写 Run 风险摘要，并按启用规则生成基础 Alert；后端提供 Datasets、Dataset Cases、Evaluation Jobs 和样本级结果 API，前端 `/evaluations` 页面可展示 Dataset、评测任务和样本级结果。
 
 ## 第一条 Demo 切片
 

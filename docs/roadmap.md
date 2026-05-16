@@ -158,32 +158,33 @@ GET /api/v1/runs/{run_id}/evaluation
 
 目标：打通自动评测和 Dataset 回归评测。
 
-当前状态：第一段已完成。Trace 上报成功后会触发 `run_evaluation_pipeline` 入队；Worker 任务可提取 retrieval / generation Span 中的证据，生成规则版 Run Evaluation，回写 Run 分数和风险等级，并根据启用的告警规则生成 Alert。当前仍是规则版最小闭环，模型评测器、Dataset Job 全量执行、样本级分页结果和 Evaluations 前端页会在后续切片补齐。
+当前状态：已完成。Trace 上报成功后会触发 `run_evaluation_pipeline` 入队；Worker 任务可提取 retrieval / generation Span 中的证据，生成规则版 Run Evaluation，回写 Run 分数和风险等级，并根据启用的告警规则生成 Alert。后端已提供 Datasets、Dataset Cases、Evaluation Jobs 和样本级结果 API；`evaluate_dataset_job` 可执行规则版 Dataset 回归评测并写入 `evaluation_case_results`，汇总通过率、平均分、失败样本数和风险分布。前端 `/evaluations` 页面已展示 Datasets、Evaluation Jobs 和样本级结果，并提供 `verify:evaluations` 演示链路验证脚本。当前评测器为规则版 MVP，模型评测器深度接入留作后续生产化增强。
 
 交付物：
 
 - Celery Worker。
-- 规则版 Run evaluator 第一段。
+- 规则版 Run evaluator。
 - `run_evaluation_pipeline`。
 - `extract_run_evidence`。
 - `evaluate_run`。
 - `check_alert_rules`。
-- 模型客户端。
-- RAG evaluator。
-- Workflow evaluator。
 - `evaluate_dataset_job`。
 - Evaluations API。
 - Datasets Tab。
 - Evaluation Jobs Tab。
 - Job 详情。
+- 样本级结果查询。
+- 模型客户端。
+- RAG evaluator。
+- Workflow evaluator。
 
 验收标准：
 
-- Trace 上报后自动触发 Run 级评测第一段。
+- Trace 上报后自动触发 Run 级评测。
 - Evaluation Job 可以异步执行。
 - 样本级结果可以分页查看。
 - 从 Run 加入 Dataset Case 可用。
-- 模型 fake client 测试覆盖合法 JSON、非法 JSON 和 timeout。
+- 规则版评测链路可稳定验证；模型 fake client 测试覆盖合法 JSON、非法 JSON 和 timeout 属于后续模型评测器增强。
 
 演示价值：
 

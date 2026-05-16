@@ -1,0 +1,55 @@
+const baseUrl = process.env.AGENTOPS_VERIFY_BASE_URL ?? "http://localhost";
+const apiBaseUrl = process.env.AGENTOPS_VERIFY_API_BASE_URL ?? `${baseUrl}/api/v1`;
+
+function assert(condition, message) {
+  if (!condition) {
+    throw new Error(message);
+  }
+}
+
+async function fetchJson(url) {
+  const response = await fetch(url);
+  assert(response.ok, `请求失败：${url} -> ${response.status}`);
+  return response.json();
+}
+
+async function fetchText(url) {
+  const response = await fetch(url);
+  assert(response.ok, `请求失败：${url} -> ${response.status}`);
+  return response.text();
+}
+
+const pageHtml = (await fetchText(`${baseUrl}/evaluations`)).replace(/<!--.*?-->/g, "").replace(/\s+/g, " ");
+assert(pageHtml.includes("Datasets"), "Evaluations 页面缺少 Datasets 区域");
+assert(pageHtml.includes("Evaluation Jobs"), "Evaluations 页面缺少 Evaluation Jobs 区域");
+assert(pageHtml.includes("差旅报销高风险问答集"), "Evaluations 页面缺少核心 Dataset");
+assert(pageHtml.includes("RAG v1 差旅报销回归评测"), "Evaluations 页面缺少核心 Evaluation Job");
+assert(pageHtml.includes("样本级结果"), "Evaluations 页面缺少样本级结果区域");
+
+const datasets = await fetchJson(`${apiBaseUrl}/datasets?page_size=20`);
+assert(datasets.items?.some((item) => item.id === "demo_dataset_travel_reimbursement_rag"), "Datasets API 缺少核心 Dataset");
+
+const cases = await fetchJson(`${apiBaseUrl}/datasets/demo_dataset_travel_reimbursement_rag/cases?page_size=20`);
+assert(cases.total >= 1, "Dataset Cases API 缺少样本");
+assert(
+  cases.items.some((item) => item.source_run_id === "demo_run_rag_shanghai_travel_hallucination"),
+  "Dataset Cases API 缺少核心 Run 来源样本"
+);
+
+const jobs = await fetchJson(`${apiBaseUrl}/evaluation-jobs?page_size=20`);
+assert(jobs.items?.some((item) => item.id === "demo_job_rag_v1_travel"), "Evaluation Jobs API 缺少核心评测任务");
+
+const job = await fetchJson(`${apiBaseUrl}/evaluation-jobs/demo_job_rag_v1_travel`);
+assert(job.status === "completed", "核心 Evaluation Job 状态不正确");
+assert(job.pass_rate === "60.00", `核心 Evaluation Job 通过率不正确：${job.pass_rate}`);
+assert(job.dataset?.id === "demo_dataset_travel_reimbursement_rag", "核心 Evaluation Job 缺少 Dataset 摘要");
+assert(job.agent?.id === "demo_agent_enterprise_rag", "核心 Evaluation Job 缺少 Agent 摘要");
+
+const results = await fetchJson(`${apiBaseUrl}/evaluation-jobs/demo_job_rag_v1_travel/case-results?page_size=20`);
+assert(results.total >= 1, "Evaluation Case Results API 缺少样本级结果");
+assert(
+  results.items.some((item) => item.risk_level === "high" && item.metrics?.hallucination_risk === 88),
+  "Evaluation Case Results API 缺少高风险样本指标"
+);
+
+console.log("Evaluations demo verification passed.");
