@@ -1105,7 +1105,7 @@ sdk/
 
 RAG 接入：
 
-- 使用 `AgentOpsClient` 初始化。
+- 使用 `AgentOpsClient` 初始化，或通过 `AgentOpsClient.from_env()` 从 `AGENTOPS_ENDPOINT`、`AGENTOPS_API_KEY`、`AGENTOPS_AGENT_NAME`、`AGENTOPS_AGENT_TYPE`、`AGENTOPS_AGENT_VERSION` 和 `AGENTOPS_ENVIRONMENT` 初始化。
 - 使用 `trace()` 包住一次用户请求。
 - 对意图识别、检索、生成、引用校验等步骤创建 Span。
 - Trace 结束后批量上报 Run 和 Spans。
@@ -1123,7 +1123,7 @@ SDK 生产化要求：
 - 捕获异常并写入 `error_payload`。
 - 上报超时默认 3 秒。
 - 上报失败不影响业务主流程。
-- 支持基础脱敏和字段截断。
+- 当前默认按字段名递归脱敏 Span 输入输出中的 `password`、`token`、`api_key`、`secret`、`authorization`；自定义脱敏规则和字段截断后续补齐。
 - 支持固定 API Key 认证。
 - 支持传入 Agent 版本、模型名称、Prompt hash 和配置摘要。
 

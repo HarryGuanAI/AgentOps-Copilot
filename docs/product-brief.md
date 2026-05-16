@@ -396,7 +396,7 @@ MVP 采用垂直切片开发，而不是先分别堆前端或后端。第一条�
 - 第一条 RAG 幻觉风险案例已写入 Demo 数据，并可通过 Runs / Trace API 查询。
 - Runs / Trace 读取侧已完成第一条垂直切片，包含运行列表、运行详情、Span、Evidence、Evaluation、Raw JSON 和 Runs 页面核心交互。
 - Phase 5 当前 Run Copilot 诊断闭环已完成第一段：规则版诊断、SSE 回放骨架、会话消息、action 审计、加入回归测试集确认动作、`model_fake` / `model_real` 诊断器插槽和真实模型手动验证脚本。
-- Phase 3 已完成第一段真实接入能力：`POST /api/v1/ingest/traces`、固定 API Key 认证、Agent / Version 自动创建、按 `trace_id` 幂等写入 Run + Spans、Python SDK 手动埋点和 `scripts/verify_sdk_ingest.py` 写入验证脚本。
+- Phase 3 已完成第一段真实接入能力：`POST /api/v1/ingest/traces`、固定 API Key 认证、Agent / Version 自动创建、按 `trace_id` 幂等写入 Run + Spans、Python SDK 手动埋点、`from_env()` 环境变量初始化、基础敏感字段脱敏和 `scripts/verify_sdk_ingest.py` 写入验证脚本。
 
 ## 第一条 Demo 切片
 

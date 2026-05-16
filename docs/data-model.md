@@ -587,7 +587,7 @@ Demo seed 使用稳定业务 ID 和 `demo` 来源字段写入数据，支持通�
 
 Phase 2 已基于 `runs`、`spans`、`run_evidence` 和 `evaluations` 实现读取查询，支撑运行列表、Trace Detail、Evidence Tab 和 Evaluation Tab 的第一版展示。
 
-Phase 3 已基于 `agents`、`agent_versions`、`runs` 和 `spans` 实现 Trace Ingestion 第一段。`POST /api/v1/ingest/traces` 会按 `agent_name + agent_type + environment` 复用 Agent，按 Agent、版本号和 `prompt_hash` 复用 Agent Version，按 `trace_id` 幂等更新 Run，并替换该 Run 下的 Spans。SDK 验证脚本写入的数据使用 `source=sdk` 和独立 `environment`，不会被 Demo reset 清理。
+Phase 3 已基于 `agents`、`agent_versions`、`runs` 和 `spans` 实现 Trace Ingestion 第一段。`POST /api/v1/ingest/traces` 会按 `agent_name + agent_type + environment` 复用 Agent，按 Agent、版本号和 `prompt_hash` 复用 Agent Version，按 `trace_id` 幂等更新 Run，并替换该 Run 下的 Spans。Python SDK 在生成 Span payload 时默认递归脱敏常见敏感字段，降低敏感输入输出落库风险。SDK 验证脚本写入的数据使用 `source=sdk` 和独立 `environment`，不会被 Demo reset 清理。
 
 ## 关键查询支持
 

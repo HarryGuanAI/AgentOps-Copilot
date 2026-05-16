@@ -2,11 +2,14 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
+import os
 from types import TracebackType
 from typing import Any, Callable
 from uuid import uuid4
 
 import httpx
+
+from agentops_client.utils import redact_payload
 
 
 class AgentOpsReportError(RuntimeError):
@@ -62,6 +65,31 @@ class AgentOpsClient:
     post: Callable[..., Any] | None = None
     last_response: dict | None = field(default=None, init=False)
     last_error: Exception | None = field(default=None, init=False)
+
+    @classmethod
+    def from_env(cls, environ: dict[str, str] | None = None, **overrides: Any) -> AgentOpsClient:
+        env = os.environ if environ is None else environ
+        required_names = [
+            "AGENTOPS_ENDPOINT",
+            "AGENTOPS_API_KEY",
+            "AGENTOPS_AGENT_NAME",
+            "AGENTOPS_AGENT_TYPE",
+        ]
+        missing_names = [name for name in required_names if not env.get(name)]
+        if missing_names:
+            joined_names = ", ".join(missing_names)
+            raise ValueError(f"Missing required AgentOps environment variables: {joined_names}")
+
+        values = {
+            "endpoint": env["AGENTOPS_ENDPOINT"],
+            "api_key": env["AGENTOPS_API_KEY"],
+            "agent_name": env["AGENTOPS_AGENT_NAME"],
+            "agent_type": env["AGENTOPS_AGENT_TYPE"],
+            "agent_version": env.get("AGENTOPS_AGENT_VERSION", "unknown"),
+            "environment": env.get("AGENTOPS_ENVIRONMENT", "default"),
+        }
+        values.update(overrides)
+        return cls(**values)
 
     def trace(
         self,
@@ -227,9 +255,8 @@ class SpanContext:
             "started_at": _isoformat(self.started_at),
             "ended_at": _isoformat(ended_at),
             "latency_ms": _latency_ms(self.started_at, ended_at),
-            "input_payload": self.input_payload,
-            "output_payload": self.output_payload,
+            "input_payload": redact_payload(self.input_payload),
+            "output_payload": redact_payload(self.output_payload),
             "error_payload": self.error_payload,
             "metadata": self.metadata,
         }
-

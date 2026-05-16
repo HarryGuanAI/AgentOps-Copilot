@@ -180,7 +180,7 @@ GET /api/v1/runs/{run_id}/evaluation
 - Runs 右侧 Copilot 面板已接入当前选中 Run 的静态诊断，快捷问题包括高风险原因、无证据结论和修复建议，并展示会话、消息和 action 标识，支持 SSE 流式诊断文本和确认“加入回归测试集”。
 - Next.js 服务端渲染请求使用 `INTERNAL_API_BASE` 访问 Compose 内部的 `backend:8000/api`，避免服务端请求误走浏览器相对路径。
 - 前端提供 `npm run verify:runs` 作为核心演示链路质量门，验证上海差旅高风险 Run、6 个 Span、Evidence 的 650 元无证据结论、Evaluation 的 62 / high / hallucination_risk 88、Copilot 会话消息、SSE 事件、action pending/executed 状态流转，以及 Dataset Case 确认写入结果。
-- Trace Ingestion 第一段写入接口已落地，可接收外部 Run + Spans 并写入数据库；Python SDK 第一段手动埋点能力已落地，可采集 Trace / Span 并同步上报；LangGraph callback 和 Worker 自动评测会在后续阶段补齐。
+- Trace Ingestion 第一段写入接口已落地，可接收外部 Run + Spans 并写入数据库；Python SDK 第一段手动埋点、环境变量初始化和基础脱敏能力已落地，可采集 Trace / Span 并同步上报；LangGraph callback、批量缓冲、载荷截断和 Worker 自动评测会在后续阶段补齐。
 
 `GET /api/v1/runs` 支持分页、筛选和排序：
 
@@ -715,8 +715,10 @@ sdk/
 当前 SDK 已实现第一段手动埋点能力：
 
 - `AgentOpsClient` 初始化 endpoint、API Key、Agent 元数据和模型元数据。
+- `AgentOpsClient.from_env()` 从 `AGENTOPS_ENDPOINT`、`AGENTOPS_API_KEY`、`AGENTOPS_AGENT_NAME`、`AGENTOPS_AGENT_TYPE`、`AGENTOPS_AGENT_VERSION` 和 `AGENTOPS_ENVIRONMENT` 读取接入配置。
 - `client.trace(...)` 记录一次用户请求，并在上下文退出时批量上报。
 - `trace.span(...)` 记录检索、生成、工具调用等步骤的输入、输出、耗时和状态。
+- Span `input_payload` 和 `output_payload` 默认递归脱敏 `password`、`token`、`api_key`、`secret`、`authorization` 字段。
 - Span 内抛出的异常会标记该 Span 和 Run 为 failed，同时业务异常继续抛给调用方。
 - 上报失败默认只写入 `client.last_error`，不影响业务主流程。
 - `scripts/verify_sdk_ingest.py` 可使用 SDK 发起一条测试 Trace，并通过 Runs API 查询 Run 和 Spans，验证 SDK -> Ingestion -> Runs 查询链路。
@@ -859,7 +861,8 @@ MVP 可以先实现日志降级，文件缓存作为预留设计。
 
 SDK 需要提供基础脱敏和大小控制能力：
 
-- 支持配置 `redact_keys`，例如 `password`、`token`、`authorization`。
+- 当前已默认按字段名递归脱敏 `password`、`token`、`api_key`、`secret`、`authorization`。
+- 后续支持配置 `redact_keys`，例如扩展业务自定义敏感字段。
 - 默认截断过长字段，例如单个字符串超过 8KB 时截断。
 - 默认限制单个 Trace payload 大小，避免把超大文档完整上报。
 - 检索文档建议只上报标题、片段、分数、来源位置，不上报整篇原文。
@@ -1714,7 +1717,8 @@ SDK 测试使用 `pytest` 和 mock HTTP server。
 - Trace 完成后批量上报一个 Run 和多个 Spans。
 - 上报时带 `X-AgentOps-Api-Key`。
 - 上报超时或失败不抛出影响业务主流程的异常。
-- redact_keys 能脱敏敏感字段。
+- `from_env()` 能从环境变量初始化客户端，缺少必填变量时返回清晰错误。
+- 默认脱敏能处理嵌套字典和列表中的敏感字段。
 - 长字段截断生效。
 - LangGraph callback 能生成 workflow_node、tool_call、approval 等 Span。
 

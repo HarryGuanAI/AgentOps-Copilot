@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from datetime import datetime
 
+import pytest
+
 from agentops_client import AgentOpsClient
 
 
@@ -116,3 +118,79 @@ def test_client_swallow_report_failure_by_default() -> None:
 
     assert isinstance(client.last_error, TimeoutError)
     assert client.last_response is None
+
+
+def test_client_from_env_builds_client_from_agentops_environment(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("AGENTOPS_ENDPOINT", "https://agentops.example.com/api/v1/ingest/traces")
+    monkeypatch.setenv("AGENTOPS_API_KEY", "env-api-key")
+    monkeypatch.setenv("AGENTOPS_AGENT_NAME", "customer-support-agent")
+    monkeypatch.setenv("AGENTOPS_AGENT_TYPE", "rag")
+    monkeypatch.setenv("AGENTOPS_AGENT_VERSION", "2026.05.16")
+    monkeypatch.setenv("AGENTOPS_ENVIRONMENT", "staging")
+
+    client = AgentOpsClient.from_env()
+
+    assert client.endpoint == "https://agentops.example.com/api/v1/ingest/traces"
+    assert client.api_key == "env-api-key"
+    assert client.agent_name == "customer-support-agent"
+    assert client.agent_type == "rag"
+    assert client.agent_version == "2026.05.16"
+    assert client.environment == "staging"
+
+
+def test_client_from_env_reports_missing_required_environment(monkeypatch: pytest.MonkeyPatch) -> None:
+    for name in [
+        "AGENTOPS_ENDPOINT",
+        "AGENTOPS_API_KEY",
+        "AGENTOPS_AGENT_NAME",
+        "AGENTOPS_AGENT_TYPE",
+    ]:
+        monkeypatch.delenv(name, raising=False)
+
+    with pytest.raises(ValueError, match="AGENTOPS_ENDPOINT, AGENTOPS_API_KEY, AGENTOPS_AGENT_NAME, AGENTOPS_AGENT_TYPE"):
+        AgentOpsClient.from_env()
+
+
+def test_client_redacts_sensitive_span_input_and_output_by_default() -> None:
+    recorded_request = {}
+
+    def fake_post(url: str, *, headers: dict, json: dict, timeout: float) -> dict:
+        recorded_request["json"] = json
+        return {"status_code": 202, "body": {}}
+
+    client = AgentOpsClient(
+        endpoint="https://agentops.example.com/api/v1/ingest/traces",
+        api_key="test-api-key",
+        agent_name="redaction-agent",
+        agent_type="workflow",
+        post=fake_post,
+    )
+
+    with client.trace(user_input="handle sensitive request") as trace:
+        with trace.span(
+            span_type="tool_call",
+            name="call_private_api",
+            input_payload={
+                "username": "alice",
+                "password": "plain-password",
+                "nested": {"token": "token-value", "Authorization": "Bearer secret-token"},
+            },
+            output_payload={
+                "result": "ok",
+                "api_key": "api-key-value",
+                "items": [{"secret": "secret-value"}],
+            },
+        ):
+            pass
+
+    span_payload = recorded_request["json"]["spans"][0]
+    assert span_payload["input_payload"] == {
+        "username": "alice",
+        "password": "***",
+        "nested": {"token": "***", "Authorization": "***"},
+    }
+    assert span_payload["output_payload"] == {
+        "result": "ok",
+        "api_key": "***",
+        "items": [{"secret": "***"}],
+    }
