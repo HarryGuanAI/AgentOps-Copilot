@@ -165,8 +165,9 @@ GET /api/v1/runs/{run_id}/evaluation
 
 - 后端已实现上述读取接口，并通过 API 测试覆盖运行列表、运行详情、Span、Evidence 和 Evaluation 查询。
 - 前端已接入 Runs 列表和 Trace Detail，支持本地筛选/搜索、Run 切换、Span 详情、Evidence / Evaluation / Raw JSON Tab 和 Raw JSON 复制入口。
+- Runs 右侧 Copilot 面板已接入当前选中 Run 的静态诊断，快捷问题包括高风险原因、无证据结论和修复建议。
 - Next.js 服务端渲染请求使用 `INTERNAL_API_BASE` 访问 Compose 内部的 `backend:8000/api`，避免服务端请求误走浏览器相对路径。
-- 前端提供 `npm run verify:runs` 作为核心演示链路质量门，验证上海差旅高风险 Run、6 个 Span、Evidence 的 650 元无证据结论和 Evaluation 的 62 / high / hallucination_risk 88。
+- 前端提供 `npm run verify:runs` 作为核心演示链路质量门，验证上海差旅高风险 Run、6 个 Span、Evidence 的 650 元无证据结论、Evaluation 的 62 / high / hallucination_risk 88，以及 Copilot 诊断证据引用和 pending 建议动作。
 - 写入型 Trace Ingestion、Dataset Case 创建和 Copilot Action Confirm 会在后续阶段补齐。
 
 `GET /api/v1/runs` 支持分页、筛选和排序：
@@ -321,6 +322,14 @@ GET  /api/v1/copilot/sessions/{session_id}/messages
 POST /api/v1/copilot/sessions/{session_id}/messages:stream
 POST /api/v1/copilot/actions/{action_id}:confirm
 ```
+
+当前已落地第一段只读诊断接口：
+
+```text
+POST /api/v1/copilot/run-diagnosis
+```
+
+该接口输入 `run_id`，读取当前 Run、Evidence 和 Evaluation，返回诊断结论、证据引用、业务风险、优化建议和 pending 建议动作。它不调用真实模型，也不写入 Copilot 会话或 Dataset，适合作为第一条 Demo 闭环的稳定规则版能力。
 
 `messages:stream` 使用 Server-Sent Events 返回分段内容、证据引用和待确认动作。
 

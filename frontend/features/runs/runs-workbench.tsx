@@ -12,6 +12,7 @@ import {
   Search,
   ShieldAlert
 } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, useTransition } from "react";
 
 import { getRunDetail, getRunEvaluation, getRunEvidence, getRunSpans } from "@/lib/api/runs";
@@ -69,6 +70,7 @@ export function RunsWorkbench({
   total: number;
   initialBundle: RunBundle | null;
 }) {
+  const router = useRouter();
   const [filters, setFilters] = useState<FilterState>(initialFilters);
   const [selectedRunId, setSelectedRunId] = useState<string | undefined>(initialBundle?.detail.id ?? runs[0]?.id);
   const [bundle, setBundle] = useState<RunBundle | null>(initialBundle);
@@ -138,6 +140,7 @@ export function RunsWorkbench({
     }
 
     setSelectedRunId(runId);
+    router.replace(`/runs?run_id=${encodeURIComponent(runId)}`, { scroll: false });
     setError(null);
     startTransition(async () => {
       try {

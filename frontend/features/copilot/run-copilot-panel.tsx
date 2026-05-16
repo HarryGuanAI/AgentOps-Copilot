@@ -1,0 +1,181 @@
+"use client";
+
+import { AlertTriangle, ClipboardPlus, Loader2, MessageSquareText, Wrench } from "lucide-react";
+import { usePathname, useSearchParams } from "next/navigation";
+import { useEffect, useState } from "react";
+
+import { diagnoseRun } from "@/lib/api/copilot";
+import type { RunDiagnosis } from "@/lib/types/copilot";
+
+const coreRunId = "demo_run_rag_shanghai_travel_hallucination";
+
+const quickQuestions = [
+  "这次运行为什么高风险？",
+  "哪些结论没有证据支持？",
+  "如何修复这个问题？"
+];
+
+export function RunCopilotPanel() {
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const runId = pathname === "/runs" ? searchParams.get("run_id") ?? coreRunId : null;
+  const [diagnosis, setDiagnosis] = useState<RunDiagnosis | null>(null);
+  const [activeQuestion, setActiveQuestion] = useState(quickQuestions[0]);
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!runId) {
+      setDiagnosis(null);
+      return;
+    }
+
+    let cancelled = false;
+    setIsLoading(true);
+    setError(null);
+    diagnoseRun(runId, activeQuestion)
+      .then((result) => {
+        if (!cancelled) {
+          setDiagnosis(result);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setError("Copilot 诊断加载失败，请稍后重试。");
+          setDiagnosis(null);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setIsLoading(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [activeQuestion, runId]);
+
+  if (pathname !== "/runs") {
+    return <DefaultCopilotPanel />;
+  }
+
+  return (
+    <div>
+      <div className="mb-4 flex items-center justify-between">
+        <div>
+          <p className="text-sm font-semibold">Copilot</p>
+          <p className="text-xs text-muted">当前范围：选中 Run</p>
+        </div>
+        {isLoading ? <Loader2 className="h-5 w-5 animate-spin text-accent" /> : <MessageSquareText className="h-5 w-5 text-accent" />}
+      </div>
+
+      <section className="space-y-2">
+        {quickQuestions.map((question) => (
+          <button
+            key={question}
+            type="button"
+            onClick={() => setActiveQuestion(question)}
+            className={
+              question === activeQuestion
+                ? "w-full rounded-md border border-accent bg-blue-50 px-3 py-2 text-left text-sm font-semibold"
+                : "w-full rounded-md border border-line bg-white px-3 py-2 text-left text-sm font-medium text-muted transition hover:border-accent/70 hover:text-ink"
+            }
+          >
+            {question}
+          </button>
+        ))}
+      </section>
+
+      {error ? <div className="mt-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-danger">{error}</div> : null}
+
+      {diagnosis ? (
+        <div className="mt-4 space-y-4">
+          <section className="rounded-lg border border-line bg-slate-50 p-4">
+            <div className="mb-2 flex items-center gap-2">
+              <AlertTriangle className="h-4 w-4 text-warning" />
+              <p className="text-sm font-semibold">诊断结论</p>
+            </div>
+            <p className="text-sm leading-6 text-muted">{diagnosis.diagnosis_conclusion}</p>
+          </section>
+
+          <section className="rounded-lg border border-line bg-white p-4">
+            <p className="text-sm font-semibold">证据引用</p>
+            <div className="mt-3 space-y-3">
+              {diagnosis.evidence_refs.map((ref) => (
+                <div key={`${ref.evidence_type}-${ref.source_id ?? ref.title}`} className="rounded-md border border-line bg-slate-50 p-3">
+                  <p className="text-xs font-medium text-muted">{ref.evidence_type}</p>
+                  <p className="mt-1 text-sm font-semibold">{ref.title}</p>
+                  <p className="mt-1 text-sm leading-6 text-muted">{ref.summary}</p>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          <PanelList title="业务风险" items={diagnosis.business_risks} icon={<AlertTriangle className="h-4 w-4 text-danger" />} />
+          <PanelList title="优化建议" items={diagnosis.optimization_suggestions} icon={<Wrench className="h-4 w-4 text-accent" />} />
+
+          <section className="rounded-lg border border-amber-200 bg-amber-50 p-4">
+            <div className="mb-2 flex items-center gap-2">
+              <ClipboardPlus className="h-4 w-4 text-warning" />
+              <p className="text-sm font-semibold">建议动作</p>
+            </div>
+            {diagnosis.suggested_actions.map((action) => (
+              <div key={action.action_type} className="rounded-md border border-amber-200 bg-white p-3">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-sm font-semibold">{action.title}</p>
+                  <span className="rounded-md border border-amber-200 px-2 py-1 text-xs font-semibold text-warning">
+                    {action.status}
+                  </span>
+                </div>
+                <p className="mt-2 text-sm leading-6 text-muted">{action.description}</p>
+              </div>
+            ))}
+          </section>
+        </div>
+      ) : (
+        <div className="mt-4 rounded-lg border border-line bg-slate-50 p-4 text-sm leading-6 text-muted">
+          选择一条高风险 Run 后，Copilot 会基于 Trace、Evidence 和 Evaluation 生成诊断。
+        </div>
+      )}
+    </div>
+  );
+}
+
+function PanelList({ title, items, icon }: { title: string; items: string[]; icon: React.ReactNode }) {
+  return (
+    <section className="rounded-lg border border-line bg-white p-4">
+      <div className="mb-2 flex items-center gap-2">
+        {icon}
+        <p className="text-sm font-semibold">{title}</p>
+      </div>
+      <ul className="space-y-2">
+        {items.map((item) => (
+          <li key={item} className="text-sm leading-6 text-muted">
+            {item}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function DefaultCopilotPanel() {
+  return (
+    <div>
+      <div className="mb-4 flex items-center justify-between">
+        <div>
+          <p className="text-sm font-semibold">Copilot</p>
+          <p className="text-xs text-muted">当前范围：Demo 全量</p>
+        </div>
+        <MessageSquareText className="h-5 w-5 text-accent" />
+      </div>
+      <div className="rounded-lg border border-line bg-slate-50 p-4">
+        <p className="text-sm font-medium">建议从这里开始</p>
+        <p className="mt-2 text-sm leading-6 text-muted">
+          选择一条高风险 Run 后，我会基于 Trace、Evidence 和 Evaluation 给出诊断结论。
+        </p>
+      </div>
+    </div>
+  );
+}

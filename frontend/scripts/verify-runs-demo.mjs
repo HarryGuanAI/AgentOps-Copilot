@@ -8,8 +8,14 @@ function assert(condition, message) {
   }
 }
 
-async function fetchJson(url) {
-  const response = await fetch(url);
+async function fetchJson(url, init) {
+  const response = await fetch(url, {
+    ...init,
+    headers: {
+      "Content-Type": "application/json",
+      ...init?.headers
+    }
+  });
   assert(response.ok, `请求失败：${url} -> ${response.status}`);
   return response.json();
 }
@@ -30,6 +36,9 @@ assert(runsPageHtml.includes("6 个步骤"), "Runs 页面缺少 6 个 Trace 步�
 assert(runsPageHtml.includes("Span 详情"), "Runs 页面缺少 Span 详情面板");
 assert(runsPageHtml.includes("总分") && runsPageHtml.includes("62"), "Runs 页面缺少总分 62");
 assert(runsPageHtml.includes("high"), "Runs 页面缺少 high 风险等级");
+assert(runsPageHtml.includes("这次运行为什么高风险？"), "Runs 页面 Copilot 面板缺少高风险快捷问题");
+assert(runsPageHtml.includes("哪些结论没有证据支持？"), "Runs 页面 Copilot 面板缺少证据快捷问题");
+assert(runsPageHtml.includes("如何修复这个问题？"), "Runs 页面 Copilot 面板缺少修复快捷问题");
 
 const runs = await fetchJson(`${apiBaseUrl}/runs?agent_type=rag&risk_level=high&page_size=5`);
 assert(Array.isArray(runs.items), "Runs API 返回格式不正确");
@@ -58,6 +67,25 @@ assert(evaluation.risk_level === "high", `Evaluation 风险等级应为 high，�
 assert(
   evaluation.metrics?.hallucination_risk === 88,
   `hallucination_risk 应为 88，实际为 ${evaluation.metrics?.hallucination_risk}`
+);
+
+const diagnosis = await fetchJson(`${apiBaseUrl}/copilot/run-diagnosis`, {
+  method: "POST",
+  body: JSON.stringify({ run_id: coreRunId })
+});
+assert(diagnosis.diagnosis_conclusion.includes("高风险"), "Copilot 诊断缺少高风险结论");
+assert(diagnosis.diagnosis_conclusion.includes("650 元"), "Copilot 诊断缺少 650 元无证据结论");
+assert(
+  diagnosis.evidence_refs.some((ref) => ref.evidence_type === "unsupported_claim" && ref.summary.includes("650 元")),
+  "Copilot 诊断缺少 unsupported_claim 证据引用"
+);
+assert(
+  diagnosis.evidence_refs.some((ref) => ref.summary.includes("hallucination_risk=88")),
+  "Copilot 诊断缺少 hallucination_risk=88 指标引用"
+);
+assert(
+  diagnosis.suggested_actions.some((action) => action.action_type === "add_to_regression_dataset" && action.status === "pending"),
+  "Copilot 诊断缺少 pending 的加入回归测试集建议动作"
 );
 
 console.log("Runs demo verification passed.");

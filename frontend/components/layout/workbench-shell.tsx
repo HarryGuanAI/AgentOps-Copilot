@@ -8,6 +8,9 @@ import {
   MessageSquareText
 } from "lucide-react";
 import Link from "next/link";
+import { Suspense } from "react";
+
+import { RunCopilotPanel } from "@/features/copilot/run-copilot-panel";
 
 const navigation = [
   { label: "Overview", href: "/overview", icon: BarChart3 },
@@ -59,21 +62,20 @@ export function WorkbenchShell({ children }: { children: React.ReactNode }) {
 
       <section className="min-w-0 px-5 py-7">{children}</section>
 
-      <aside className="border-l border-line bg-white px-4 py-6">
-        <div className="mb-4 flex items-center justify-between">
-          <div>
-            <p className="text-sm font-semibold">Copilot</p>
-            <p className="text-xs text-muted">当前范围：Demo 全量</p>
-          </div>
-          <MessageSquareText className="h-5 w-5 text-accent" />
-        </div>
-        <div className="rounded-lg border border-line bg-slate-50 p-4">
-          <p className="text-sm font-medium">建议从这里开始</p>
-          <p className="mt-2 text-sm leading-6 text-muted">
-            选择一条高风险 Run 后，我会基于 Trace、Evidence 和 Evaluation 给出诊断结论。
-          </p>
-        </div>
+      <aside className="max-h-screen overflow-auto border-l border-line bg-white px-4 py-6">
+        <Suspense fallback={<CopilotFallback />}>
+          <RunCopilotPanel />
+        </Suspense>
       </aside>
     </main>
+  );
+}
+
+function CopilotFallback() {
+  return (
+    <div className="rounded-lg border border-line bg-slate-50 p-4">
+      <p className="text-sm font-medium">Copilot</p>
+      <p className="mt-2 text-sm leading-6 text-muted">正在准备当前范围的诊断上下文。</p>
+    </div>
   );
 }

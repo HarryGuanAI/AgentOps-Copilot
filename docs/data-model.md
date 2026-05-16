@@ -676,6 +676,7 @@ Phase 2 已基于 `runs`、`spans`、`run_evidence` 和 `evaluations` 实现读�
 - Copilot 不直接依赖向量库。
 - 第一版通过结构化查询和 JSONB 证据引用生成上下文。
 - Evidence 面板使用 `evidence_refs` 定位对象。
+- 当前规则版 Run 诊断直接读取 `runs`、`run_evidence` 和 `evaluations`，返回临时诊断结果和 pending 建议动作，不写入 `copilot_sessions`、`copilot_messages` 或 `copilot_actions`。
 
 ## 第一版暂不做
 

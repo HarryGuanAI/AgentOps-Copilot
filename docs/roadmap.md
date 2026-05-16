@@ -74,7 +74,7 @@
 
 目标：打通第一条主演示链路的读取侧。
 
-当前状态：进行中，接近收尾。后端 Runs / Trace 读取 API 已完成并有测试覆盖；前端 Runs 页面已支持筛选、搜索、Trace Detail、Span 详情、Evidence / Evaluation / Raw JSON Tab 和 Raw JSON 复制按钮；Docker 镜像级验证和浏览器验证已完成一轮。
+当前状态：主体能力已完成。后端 Runs / Trace 读取 API 已完成并有测试覆盖；前端 Runs 页面已支持筛选、搜索、Trace Detail、Span 详情、Evidence / Evaluation / Raw JSON Tab 和 Raw JSON 复制按钮；Docker 镜像级验证和浏览器验证已完成一轮。
 
 交付物：
 
@@ -180,6 +180,8 @@ GET /api/v1/runs/{run_id}/evaluation
 
 目标：让 Copilot 能基于证据诊断，并执行确认后的动作。
 
+当前状态：已完成第一段静态诊断闭环。后端提供 `POST /api/v1/copilot/run-diagnosis`，输入 `run_id` 后读取 Run、Evidence 和 Evaluation，返回中文结构化诊断；前端 Runs 右侧 Copilot 面板已接入当前选中 Run，并展示快捷问题、证据引用、业务风险、优化建议和 pending 建议动作。
+
 交付物：
 
 - Copilot API：
@@ -193,13 +195,15 @@ GET /api/v1/runs/{run_id}/evaluation
 - Actions 面板。
 - “加入回归测试集”可确认动作。
 - 基于当前 Run 的高风险诊断。
+- 静态规则版 Run 诊断接口：
+  - `POST /api/v1/copilot/run-diagnosis`
 
 验收标准：
 
-- 在 Trace Detail 中询问“这次运行为什么高风险？”可以获得流式回答。
+- 在 Trace Detail 中询问“这次运行为什么高风险？”可以获得结构化诊断；后续升级为流式回答。
 - 回答引用当前 Run 的 Evidence 和 Evaluation。
 - Evidence 面板能显示引用对象。
-- 用户确认后可以把该 Run 加入 Dataset。
+- 建议动作以 pending/preview 方式展示；用户确认后加入 Dataset 属于后续写入闭环。
 - Copilot 不在无数据或模型失败时伪造诊断。
 
 演示价值：
