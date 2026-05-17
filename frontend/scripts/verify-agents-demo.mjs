@@ -36,6 +36,10 @@ assert(pageHtml.includes("当前数据范围"), "Agents 页面缺少明确的数
 assert(pageHtml.includes("负责人："), "Agents 页面缺少负责人字段解释");
 assert(pageHtml.includes("版本 ID："), "Agents 页面缺少版本 ID 解释");
 assert(pageHtml.includes("版本列表展示该 Agent 通过 Trace 上报过的版本"), "Agents 页面缺少版本列表解释");
+assert(pageHtml.includes("平均分来自平台评测结果"), "Agents 页面缺少平均分来源说明");
+assert(pageHtml.includes("没有评测结果时，诊断助手暂不能生成运行诊断报告"), "Agents 页面缺少未评估对诊断影响的说明");
+assert(pageHtml.includes("版本号来自 Agent 每次 Trace 上报的 agent_version 字段"), "Agents 页面缺少版本来源说明");
+assert(pageHtml.includes("Agent 升级后应上报新的 agent_version"), "Agents 页面缺少版本升级上报说明");
 assert(pageHtml.includes("explainable-card"), "Agents 页面缺少统一悬浮说明卡片样式");
 assert(pageHtml.includes("data-hint="), "Agents 页面缺少悬浮解释内容");
 assert(!pageHtml.includes("版本卡片展示一次可识别的 Agent 版本"), "版本卡片不应与版本列表同时弹出说明");

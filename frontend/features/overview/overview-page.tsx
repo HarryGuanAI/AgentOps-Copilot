@@ -11,6 +11,7 @@ const riskTone: Record<string, string> = {
   medium: "border-amber-200 bg-amber-50 text-warning",
   warning: "border-amber-200 bg-amber-50 text-warning",
   low: "border-emerald-200 bg-emerald-50 text-success",
+  none: "border-line bg-slate-50 text-muted",
   open: "border-red-200 bg-red-50 text-danger"
 };
 
@@ -60,7 +61,6 @@ export function OverviewPage({ overview, demoModeEnabled }: { overview: Dashboar
         <div
           className="explainable-card rounded-lg border border-line bg-white px-4 py-3 text-right shadow-soft"
           data-hint="说明当前页面正在统计哪一类数据。关闭演示功能时，只展示真实接入 Agent 的运行与告警。"
-          title="控制台状态用于说明当前页面的数据展示范围，不是可点击按钮。"
         >
           <p className="text-xs text-muted">控制台状态</p>
           <p className="mt-1 text-sm font-semibold">{demoModeEnabled ? "演示与真实已接入" : "真实接入配置"}</p>
@@ -99,7 +99,6 @@ export function OverviewPage({ overview, demoModeEnabled }: { overview: Dashboar
                     key={item.risk_level}
                     className="explainable-card rounded-md px-2 py-2"
                     data-hint="这一行展示单个风险等级的运行次数、占比和平均评分。未评估表示这些运行还没有评测结果。"
-                    title={`${riskLabel(item.risk_level)}：进度条只表示运行次数占比，平均分在右侧标签单独展示。`}
                   >
                     <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs">
                       <span className="font-medium">{riskLabel(item.risk_level)}</span>
@@ -125,16 +124,18 @@ export function OverviewPage({ overview, demoModeEnabled }: { overview: Dashboar
           </div>
 
           <PanelTitle icon={<Bot className="h-4 w-4" />} title="Agent 风险排行" />
+          <p className="text-xs leading-5 text-muted">
+            右上角状态表示该 Agent 当前范围内被判定为高风险的运行数量。为 0 时显示“无高风险运行”并使用中性色，只表示当前没有高风险运行，不代表绿色等级。
+          </p>
           <div
             className="explainable-card rounded-lg border border-line bg-white shadow-soft"
-            data-hint="这里按 Agent 汇总风险状态。运行次数代表接入活跃度，告警和高风险数量代表需要治理的优先级。"
+            data-hint="这里按 Agent 汇总风险状态。无高风险运行表示当前没有被评测或规则判定为高风险的运行；有高风险时会用红色提示。"
           >
             {overview.agent_risk_ranking.map((item) => (
               <article
                 key={item.agent.id}
                 className="explainable-card border-b border-line p-4 last:border-b-0"
                 data-hint="这张卡片把单个 Agent 的运行次数、待处理告警和评测平均分放在一起，方便判断治理优先级。"
-                title="Agent 风险排行按高风险运行、待处理告警和平均分展示，用于定位优先治理对象。"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div>
@@ -143,8 +144,8 @@ export function OverviewPage({ overview, demoModeEnabled }: { overview: Dashboar
                       {agentTypeLabel(item.agent.agent_type)} / {item.agent.environment}
                     </p>
                   </div>
-                  <Badge tone={item.high_risk_runs > 0 ? riskTone.high : riskTone.low}>
-                    高风险 {item.high_risk_runs}
+                  <Badge tone={item.high_risk_runs > 0 ? riskTone.high : riskTone.none}>
+                    {item.high_risk_runs > 0 ? `高风险 ${item.high_risk_runs}` : "无高风险运行"}
                   </Badge>
                 </div>
                 <div className="mt-4 grid grid-cols-3 gap-2 text-xs">
@@ -181,7 +182,6 @@ export function OverviewPage({ overview, demoModeEnabled }: { overview: Dashboar
                 href={issueHref(issue)}
                 className="explainable-card block border-b border-line p-4 last:border-b-0"
                 data-hint="点击进入关联运行或告警详情，继续查看证据、Span 时间线或处理状态。"
-                title="点击查看并处理该待处理事项。"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">

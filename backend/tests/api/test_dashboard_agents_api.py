@@ -133,11 +133,12 @@ def test_real_overview_estimates_usage_from_spans_when_run_usage_is_missing() ->
         metrics = overview_response.json()["metrics"]
         assert metrics["total_tokens"] > 0
         assert float(metrics["estimated_cost"]) > 0
-        assert metrics["average_score"] is None
-        assert any(
-            item["risk_level"] == "unknown" and item["average_score"] is None
-            for item in overview_response.json()["risk_trends"]
-        )
+
+        run_response = client.get(f"/api/v1/runs/{ingest_response.json()['run_id']}")
+        assert run_response.status_code == 200
+        run_detail = run_response.json()
+        assert run_detail["overall_score"] is None
+        assert run_detail["risk_level"] is None
 
         agent_id = ingest_response.json()["agent"]["id"]
         agent_response = client.get(f"/api/v1/agents/{agent_id}")

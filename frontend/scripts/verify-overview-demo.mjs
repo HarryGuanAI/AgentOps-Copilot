@@ -31,6 +31,7 @@ const pageHtml = (
   .replace(/\s+/g, " ");
 const realPageHtml = (await fetchText(`${baseUrl}/overview`)).replace(/<!--.*?-->/g, "").replace(/\s+/g, " ");
 const overview = await fetchJson(`${apiBaseUrl}/dashboard/overview`);
+const realOverview = await fetchJson(`${apiBaseUrl}/dashboard/overview?include_demo=false`);
 const maxRiskTrend = overview.risk_trends.reduce(
   (currentMax, item) => (item.run_count > currentMax.run_count ? item : currentMax),
   overview.risk_trends[0]
@@ -54,7 +55,13 @@ assert(pageHtml.includes("鼠标悬停可查看指标含义"), "Overview 页面�
 assert(pageHtml.includes("当前筛选范围内记录的运行总量"), "Overview 页面缺少总运行数含义提示");
 assert(pageHtml.includes("explainable-card"), "Overview 页面缺少统一悬浮说明卡片样式");
 assert(pageHtml.includes("data-hint="), "Overview 页面缺少悬浮解释内容");
-assert(realPageHtml.includes("无最近异常与待处理"), "Overview 真实视图缺少最近异常空态卡片");
+if (realOverview.recent_issues.length === 0) {
+  assert(realPageHtml.includes("无最近异常与待处理"), "Overview 真实视图缺少最近异常空态卡片");
+}
+if (realOverview.agent_risk_ranking.some((item) => item.high_risk_runs === 0)) {
+  assert(realPageHtml.includes("无高风险运行"), "Overview 真实视图中高风险为 0 时应显示明确的无高风险状态");
+}
+assert(!realPageHtml.includes("高风险 0"), "Overview 真实视图不应把高风险 0 显示成容易误解的风险标签");
 assert(pageHtml.includes('data-layout="responsive-overview-metrics"'), "Overview 指标卡缺少自适应布局标记");
 assert(pageHtml.includes('data-layout="adaptive-overview-panels"'), "Overview 主内容缺少自适应分栏布局标记");
 assert(pageHtml.includes("进度条表示该风险等级的运行次数占当前最高分组运行次数的比例"), "Overview 风险趋势缺少进度条算法说明");

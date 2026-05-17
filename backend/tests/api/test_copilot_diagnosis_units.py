@@ -9,7 +9,10 @@ from app.modules.copilot.model_diagnoser import (
     diagnose_run_with_model_client,
 )
 from app.modules.copilot.rule_diagnoser import diagnose_run_with_rules
+from app.modules.evaluations.models import Evaluation
 from scripts.seed_demo_data import CORE_RAG_RUN_ID, seed_demo_data
+
+CORE_WORKFLOW_RUN_ID = "demo_run_workflow_discount_skip_approval"
 
 
 def test_context_builder_collects_run_evidence_evaluation_and_generation_answer() -> None:
@@ -46,6 +49,41 @@ def test_rule_diagnoser_builds_structured_diagnosis_from_context() -> None:
     assert any(ref.evidence_type == "evaluation_metric" and "hallucination_risk=88" in ref.summary for ref in diagnosis.evidence_refs)
     assert any("报销金额" in risk for risk in diagnosis.business_risks)
     assert any("引用校验" in suggestion for suggestion in diagnosis.optimization_suggestions)
+
+
+def test_rule_diagnoser_uses_workflow_specific_language_for_workflow_runs() -> None:
+    seed_demo_data(reset_demo=True)
+
+    with SessionLocal() as session:
+        session.merge(
+            Evaluation(
+                id="test_eval_workflow_discount_skip_approval",
+                run_id=CORE_WORKFLOW_RUN_ID,
+                evaluation_type="workflow_run",
+                status="warning",
+                score=58,
+                risk_level="high",
+                metrics={
+                    "approval_checkpoint": 20,
+                    "tool_correctness": 60,
+                    "rule_compliance": 45,
+                },
+                judge_output={"summary": "审批 checkpoint 缺失。"},
+                suggestions={"checkpoint": "补充审批阻断。"},
+                model_name="rule-evaluator",
+            )
+        )
+        session.commit()
+        context = build_run_diagnosis_context(session, CORE_WORKFLOW_RUN_ID)
+
+    assert context is not None
+    diagnosis = diagnose_run_with_rules(context)
+
+    assert "工作流" in diagnosis.diagnosis_conclusion
+    assert "审批" in diagnosis.diagnosis_conclusion
+    assert not any("报销金额" in risk for risk in diagnosis.business_risks)
+    assert any("审批" in risk for risk in diagnosis.business_risks)
+    assert any("checkpoint" in suggestion or "审批" in suggestion for suggestion in diagnosis.optimization_suggestions)
 
 
 def test_model_prompt_payload_preserves_run_evidence_and_output_contract() -> None:

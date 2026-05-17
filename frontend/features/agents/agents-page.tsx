@@ -66,6 +66,27 @@ export function AgentsPage({
         <Metric label="待处理告警" value={String(openAlerts)} icon={<RadioTower className="h-4 w-4" />} description={metricDescriptions.alerts} />
       </div>
 
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,360px),1fr))] gap-3">
+        <section
+          className="explainable-card rounded-lg border border-line bg-white p-4 shadow-soft"
+          data-hint="平均分只统计已经生成 Evaluation 的运行；没有 Evaluation 时会显示未评估。"
+        >
+          <p className="text-sm font-semibold">平均分来自平台评测结果</p>
+          <p className="mt-2 text-xs leading-5 text-muted">
+            真实 Run 接入后，平台会由 Worker 提取 Evidence 并生成 Evaluation，再把分数、风险等级和指标回写到 Run。没有评测结果时，诊断助手暂不能生成运行诊断报告，但仍可查看 Trace、Span、Token 和成本。
+          </p>
+        </section>
+        <section
+          className="explainable-card rounded-lg border border-line bg-white p-4 shadow-soft"
+          data-hint="版本记录来自每次 Trace 上报的 agent_version、model_name 和 prompt_hash，不是平台手工创建的发布单。"
+        >
+          <p className="text-sm font-semibold">版本号来自 Agent 每次 Trace 上报的 agent_version 字段</p>
+          <p className="mt-2 text-xs leading-5 text-muted">
+            Agent 升级后应上报新的 agent_version；如果 Prompt 或模型配置也变化，可同时上报 prompt_hash、model_name 和 config。平台会自动建立新版本记录，并把最近上报的版本标记为当前启用。
+          </p>
+        </section>
+      </div>
+
       <div className="grid grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] gap-5">
         <section className="space-y-4">
           <PanelTitle icon={<Bot className="h-4 w-4" />} title="Agent 列表" />
@@ -141,11 +162,11 @@ export function AgentsPage({
 
           <PanelTitle icon={<GitBranch className="h-4 w-4" />} title="版本列表" />
           <p className="text-xs leading-5 text-muted">
-            版本列表展示该 Agent 通过 Trace 上报过的版本。版本卡片体现版本治理能力：当前启用版本、模型名称、Prompt 指纹和版本说明会一起保留，方便对比上线前后的运行效果。
+            版本列表展示该 Agent 通过 Trace 上报过的版本。这里的 v1、v2 等版本号来自 Agent 上报的 agent_version 字段；当 Agent 升级、Prompt 改版或模型配置变化时，应随 Trace 上报新的版本信息，平台会自动归档并展示。
           </p>
           <div
             className="explainable-card rounded-lg border border-line bg-white shadow-soft"
-            data-hint="版本列表用于追踪同一个 Agent 的不同版本，帮助定位某次模型、Prompt 或配置变更是否影响运行质量。"
+            data-hint="版本列表用于追踪同一个 Agent 的不同上报版本。新版本通常由 Agent 侧升级后通过 agent_version 上报生成，帮助定位模型、Prompt 或配置变更是否影响运行质量。"
           >
             {versions.length > 0 ? (
               versions.map((version) => (
@@ -156,6 +177,7 @@ export function AgentsPage({
                       <p className="mt-1 truncate text-xs text-muted" title={version.id}>
                         版本 ID：{version.id}
                       </p>
+                      <p className="mt-1 text-xs text-muted">来源：Trace 上报的 agent_version={version.version}</p>
                       <p className="mt-1 text-xs text-muted">{version.release_notes ?? "暂无版本说明"}</p>
                     </div>
                     <Badge>{version.is_active ? "当前启用" : "历史版本"}</Badge>
