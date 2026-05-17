@@ -149,11 +149,7 @@ export function AgentsPage({
           >
             {versions.length > 0 ? (
               versions.map((version) => (
-                <article
-                  key={version.id}
-                  className="explainable-card border-b border-line p-4 last:border-b-0"
-                  data-hint="版本卡片展示一次可识别的 Agent 版本。当前启用代表最近运行正在使用该版本；模型名称和 Prompt 指纹用于追踪模型与提示词配置。"
-                >
+                <article key={version.id} className="border-b border-line p-4 transition hover:bg-slate-50 last:border-b-0">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <h2 className="text-sm font-semibold">版本 {version.version}</h2>
@@ -182,7 +178,7 @@ export function AgentsPage({
 
 function Metric({ label, value, icon, description }: { label: string; value: string; icon: ReactNode; description: string }) {
   return (
-    <div className="explainable-card rounded-lg border border-line bg-white p-4 shadow-soft" data-hint={description} title={description}>
+    <div className="explainable-card rounded-lg border border-line bg-white p-4 shadow-soft" data-hint={description}>
       <div className="flex items-center gap-2 text-muted">
         {icon}
         <span className="text-xs">{label}</span>
@@ -203,7 +199,7 @@ function PanelTitle({ title, icon }: { title: string; icon: ReactNode }) {
 
 function MiniStat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="explainable-card min-w-0 rounded border border-line bg-slate-50 px-3 py-2" data-hint={`${label}：${value}`}>
+    <div className="min-w-0 rounded border border-line bg-slate-50 px-3 py-2">
       <p className="text-muted">{label}</p>
       <p className="mt-1 truncate font-semibold" title={value}>
         {value}

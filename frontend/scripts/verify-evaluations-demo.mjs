@@ -30,6 +30,8 @@ const pageHtml = (
   .replace(/<!--.*?-->/g, "")
   .replace(/\s+/g, " ");
 assert(pageHtml.includes("评测中心"), "Evaluations 页面缺少中文页面标题");
+assert(pageHtml.includes("explainable-card"), "Evaluations 页面缺少统一悬浮说明卡片样式");
+assert(pageHtml.includes("data-hint="), "Evaluations 页面缺少悬浮解释内容");
 assert(pageHtml.includes("数据集"), "Evaluations 页面缺少数据集区域");
 assert(pageHtml.includes("评测任务"), "Evaluations 页面缺少评测任务区域");
 assert(pageHtml.includes("样本库"), "Evaluations 页面缺少样本库区域");

@@ -37,6 +37,8 @@ const pageHtml = (
   .replace(/<!--.*?-->/g, "")
   .replace(/\s+/g, " ");
 assert(pageHtml.includes("诊断助手工作区"), "Copilot 页面缺少诊断工作区标题");
+assert(pageHtml.includes("explainable-card"), "Copilot 页面缺少统一悬浮说明卡片样式");
+assert(pageHtml.includes("data-hint="), "Copilot 页面缺少悬浮解释内容");
 assert(pageHtml.includes("提示词库"), "Copilot 页面缺少提示词库");
 assert(pageHtml.includes("证据与动作"), "Copilot 页面缺少证据与动作面板");
 assert(pageHtml.includes("当前范围"), "Copilot 页面缺少中文范围说明");

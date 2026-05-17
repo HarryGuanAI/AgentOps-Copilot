@@ -49,23 +49,29 @@ export function AlertsPage({
           <h1 className="text-2xl font-semibold tracking-normal">告警中心</h1>
           <p className="mt-2 text-sm text-muted">跟踪高风险事件、规则阈值和报告化处理线索。</p>
         </div>
-        <div className="rounded-lg border border-line bg-white px-4 py-3 text-right shadow-soft">
+        <div
+          className="explainable-card rounded-lg border border-line bg-white px-4 py-3 text-right shadow-soft"
+          data-hint="这里说明告警中心当前覆盖高风险事件、规则阈值和处理报告的闭环状态。"
+        >
           <p className="text-xs text-muted">当前页面状态</p>
           <p className="mt-1 text-sm font-semibold">告警处理闭环</p>
         </div>
       </header>
 
       <div className="grid grid-cols-4 gap-3">
-        <Metric label="待处理告警" value={String(openAlerts.length)} icon={<BellRing className="h-4 w-4" />} />
-        <Metric label="紧急告警" value={String(criticalAlerts.length)} icon={<AlertTriangle className="h-4 w-4" />} />
-        <Metric label="启用规则" value={String(enabledRules.length)} icon={<SlidersHorizontal className="h-4 w-4" />} />
-        <Metric label="报告数量" value={String(reports.length)} icon={<FileText className="h-4 w-4" />} />
+        <Metric label="待处理告警" value={String(openAlerts.length)} icon={<BellRing className="h-4 w-4" />} description="状态仍为待处理的告警数量，代表需要运营或开发继续跟进的事项。" />
+        <Metric label="紧急告警" value={String(criticalAlerts.length)} icon={<AlertTriangle className="h-4 w-4" />} description="严重级别为紧急的告警数量，通常需要优先排查。" />
+        <Metric label="启用规则" value={String(enabledRules.length)} icon={<SlidersHorizontal className="h-4 w-4" />} description="当前正在生效的告警规则数量，决定系统会监控哪些风险指标。" />
+        <Metric label="报告数量" value={String(reports.length)} icon={<FileText className="h-4 w-4" />} description="已生成的诊断或治理报告数量，用于沉淀处理结论。" />
       </div>
 
       <div className="grid grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] gap-5">
         <section className="space-y-4">
           <PanelTitle icon={<BellRing className="h-4 w-4" />} title="告警处理队列" />
-          <div className="max-h-[560px] overflow-y-auto rounded-lg border border-line bg-white shadow-soft">
+          <div
+            className="explainable-card max-h-[560px] overflow-y-auto rounded-lg border border-line bg-white shadow-soft"
+            data-hint="告警处理队列展示最近触发的风险事件、严重级别、处理状态和建议动作。"
+          >
             {alerts.map((alert) => (
               <article key={alert.id} className="border-b border-line p-4 last:border-b-0">
                 <div className="flex items-start justify-between gap-3">
@@ -97,7 +103,11 @@ export function AlertsPage({
           <PanelTitle icon={<SlidersHorizontal className="h-4 w-4" />} title="规则阈值" />
           <div className="grid gap-3">
             {rules.map((rule) => (
-              <article key={rule.id} className="rounded-lg border border-line bg-white p-4 shadow-soft">
+              <article
+                key={rule.id}
+                className="explainable-card rounded-lg border border-line bg-white p-4 shadow-soft"
+                data-hint="规则卡片展示触发条件、时间窗口、阈值和适用范围，用于确认告警是否按预期生效。"
+              >
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <h2 className="text-sm font-semibold">{rule.name}</h2>
@@ -121,7 +131,10 @@ export function AlertsPage({
 
         <section className="space-y-4">
           <PanelTitle icon={<ShieldCheck className="h-4 w-4" />} title="处理摘要" />
-          <div className="rounded-lg border border-line bg-white p-4 shadow-soft">
+          <div
+            className="explainable-card rounded-lg border border-line bg-white p-4 shadow-soft"
+            data-hint="处理摘要聚合当前选中告警的运行、风险、证据来源和可执行处理动作。"
+          >
             {selectedAlert ? (
               <div>
                 <div className="flex items-start justify-between gap-3">
@@ -148,7 +161,10 @@ export function AlertsPage({
           </div>
 
           <PanelTitle icon={<FileText className="h-4 w-4" />} title="关联报告" />
-          <div className="rounded-lg border border-line bg-white p-4 shadow-soft">
+          <div
+            className="explainable-card rounded-lg border border-line bg-white p-4 shadow-soft"
+            data-hint="关联报告展示告警相关的诊断结论，方便把问题从发现推进到复盘。"
+          >
             {selectedReport ? (
               <article>
                 <div className="flex items-start justify-between gap-3">
@@ -178,9 +194,9 @@ export function AlertsPage({
   );
 }
 
-function Metric({ label, value, icon }: { label: string; value: string; icon: ReactNode }) {
+function Metric({ label, value, icon, description }: { label: string; value: string; icon: ReactNode; description: string }) {
   return (
-    <div className="rounded-lg border border-line bg-white p-4 shadow-soft">
+    <div className="explainable-card rounded-lg border border-line bg-white p-4 shadow-soft" data-hint={description}>
       <div className="flex items-center gap-2 text-muted">
         {icon}
         <span className="text-xs">{label}</span>

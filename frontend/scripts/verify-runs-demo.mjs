@@ -56,6 +56,8 @@ assert(
 );
 assert(runsPageHtml.includes("运行追踪"), "Runs 页面缺少中文页面标题");
 assert(runsPageHtml.includes("运行轨迹"), "Runs 页面缺少中文 Trace 标签");
+assert(runsPageHtml.includes("explainable-card"), "Runs 页面缺少统一悬浮说明卡片样式");
+assert(runsPageHtml.includes("data-hint="), "Runs 页面缺少悬浮解释内容");
 assert(runsPageHtml.includes("证据与引用"), "Runs 页面缺少中文 Evidence 标签");
 assert(runsPageHtml.includes("评测结果"), "Runs 页面缺少中文 Evaluation 标签");
 assert(runsPageHtml.includes("原始数据"), "Runs 页面缺少中文 Raw JSON 标签");

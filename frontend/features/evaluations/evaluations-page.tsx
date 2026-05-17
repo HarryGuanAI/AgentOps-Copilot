@@ -64,17 +64,20 @@ export function EvaluationsPage({
           <h1 className="text-2xl font-semibold tracking-normal">评测中心</h1>
           <p className="mt-2 text-sm text-muted">管理数据集、评测任务和样本级结果。</p>
         </div>
-        <div className="rounded-lg border border-line bg-white px-4 py-3 text-right shadow-soft">
+        <div
+          className="explainable-card rounded-lg border border-line bg-white px-4 py-3 text-right shadow-soft"
+          data-hint="这里说明评测中心当前覆盖数据集、样本和评测任务的闭环状态。"
+        >
           <p className="text-xs text-muted">当前页面状态</p>
           <p className="mt-1 text-sm font-semibold">运行与数据集评测闭环</p>
         </div>
       </header>
 
       <div className="grid grid-cols-4 gap-3">
-        <Metric label="数据集" value={String(datasets.length)} icon={<Database className="h-4 w-4" />} />
-        <Metric label="样本数" value={String(totalCases)} icon={<FileText className="h-4 w-4" />} />
-        <Metric label="评测任务" value={String(jobs.length)} icon={<PlayCircle className="h-4 w-4" />} />
-        <Metric label="平均分" value={String(averageScore)} icon={<BarChart3 className="h-4 w-4" />} />
+        <Metric label="数据集" value={String(datasets.length)} icon={<Database className="h-4 w-4" />} description="用于评测 Agent 的问题集合数量，通常来自真实高风险运行或人工维护样本。" />
+        <Metric label="样本数" value={String(totalCases)} icon={<FileText className="h-4 w-4" />} description="所有数据集中累计的测试样本数量，用于衡量评测覆盖面。" />
+        <Metric label="评测任务" value={String(jobs.length)} icon={<PlayCircle className="h-4 w-4" />} description="已创建的评测执行任务数量，可用于对比不同 Agent 版本的质量。" />
+        <Metric label="平均分" value={String(averageScore)} icon={<BarChart3 className="h-4 w-4" />} description="已完成评测任务的平均得分，用于观察整体质量趋势。" />
       </div>
 
       <div className="grid grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] gap-5">
@@ -82,7 +85,11 @@ export function EvaluationsPage({
           <PanelTitle icon={<Database className="h-4 w-4" />} title="数据集" />
           <div className="max-h-[360px] space-y-3 overflow-y-auto pr-1">
             {datasets.map((dataset) => (
-              <article key={dataset.id} className="rounded-lg border border-line bg-white p-4 shadow-soft">
+              <article
+                key={dataset.id}
+                className="explainable-card rounded-lg border border-line bg-white p-4 shadow-soft"
+                data-hint="数据集卡片展示评测样本来源、数量和更新时间，帮助判断评测覆盖是否充分。"
+              >
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <h2 className="text-sm font-semibold">{dataset.name}</h2>
@@ -100,7 +107,10 @@ export function EvaluationsPage({
           </div>
 
           <PanelTitle icon={<FileText className="h-4 w-4" />} title="样本库" />
-          <div className="max-h-[420px] overflow-y-auto rounded-lg border border-line bg-white shadow-soft">
+          <div
+            className="explainable-card max-h-[420px] overflow-y-auto rounded-lg border border-line bg-white shadow-soft"
+            data-hint="样本库展示参与评测的具体问题、期望行为和标签，方便追溯样本来源。"
+          >
             {cases.slice(0, 6).map((item) => (
               <div key={item.id} className="border-b border-line p-4 last:border-b-0">
                 <div className="flex items-start justify-between gap-3">
@@ -124,7 +134,10 @@ export function EvaluationsPage({
 
         <section className="space-y-4">
           <PanelTitle icon={<ClipboardCheck className="h-4 w-4" />} title="评测任务" />
-          <div className="max-h-[420px] overflow-y-auto rounded-lg border border-line bg-white shadow-soft">
+          <div
+            className="explainable-card max-h-[420px] overflow-y-auto rounded-lg border border-line bg-white shadow-soft"
+            data-hint="评测任务记录每次评测执行，包含数据集、Agent、版本、状态和通过情况。"
+          >
             {jobs.slice(0, 6).map((job) => (
               <div key={job.id} className="border-b border-line p-4 last:border-b-0">
                 <div className="flex items-start justify-between gap-3">
@@ -146,7 +159,10 @@ export function EvaluationsPage({
           </div>
 
           <PanelTitle icon={<AlertTriangle className="h-4 w-4" />} title="样本级结果" />
-          <div className="rounded-lg border border-line bg-white p-4 shadow-soft">
+          <div
+            className="explainable-card rounded-lg border border-line bg-white p-4 shadow-soft"
+            data-hint="样本级结果展示每个测试样本的裁判结论、风险等级和关键指标。"
+          >
             {selectedJob ? (
               <div className="mb-4 flex items-center justify-between gap-3">
                 <div>
@@ -183,7 +199,10 @@ export function EvaluationsPage({
           </div>
 
           <PanelTitle icon={<FileText className="h-4 w-4" />} title="报告" />
-          <div className="rounded-lg border border-line bg-white shadow-soft">
+          <div
+            className="explainable-card rounded-lg border border-line bg-white shadow-soft"
+            data-hint="报告区保存由评测或诊断生成的结论摘要，方便后续复盘和治理。"
+          >
             {reports.slice(0, 4).map((report) => (
               <article key={report.id} className="border-b border-line p-4 last:border-b-0">
                 <div className="flex items-start justify-between gap-3">
@@ -205,9 +224,9 @@ export function EvaluationsPage({
   );
 }
 
-function Metric({ label, value, icon }: { label: string; value: string; icon: ReactNode }) {
+function Metric({ label, value, icon, description }: { label: string; value: string; icon: ReactNode; description: string }) {
   return (
-    <div className="rounded-lg border border-line bg-white p-4 shadow-soft">
+    <div className="explainable-card rounded-lg border border-line bg-white p-4 shadow-soft" data-hint={description}>
       <div className="flex items-center gap-2 text-muted">
         {icon}
         <span className="text-xs">{label}</span>

@@ -66,8 +66,9 @@ button {
   max-width: min(360px, calc(100vw - 48px));
   border: 1px solid #d7dfeb;
   border-radius: 8px;
-  background: #0f172a;
-  color: #f8fafc;
+  background: #ffffff;
+  color: #0f172a;
+  box-shadow: 0 18px 42px rgba(15, 23, 42, 0.14);
   font-size: 12px;
   line-height: 1.65;
   padding: 10px 12px;
@@ -77,6 +78,7 @@ button {
   transition:
     opacity 160ms ease,
     transform 160ms ease;
+  transition-delay: 0ms;
   white-space: normal;
 }
 
@@ -84,6 +86,14 @@ button {
 .explainable-card[data-hint]:focus-within::after {
   opacity: 1;
   transform: translateY(0);
+  transition-delay: 2s;
+}
+
+.explainable-card[data-hint]:has(.explainable-card[data-hint]:hover)::after,
+.explainable-card[data-hint]:has(.explainable-card[data-hint]:focus-within)::after {
+  opacity: 0;
+  transform: translateY(6px);
+  transition-delay: 0ms;
 }
 
 @media (prefers-reduced-motion: reduce) {

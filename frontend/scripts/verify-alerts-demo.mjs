@@ -30,6 +30,8 @@ const pageHtml = (
   .replace(/<!--.*?-->/g, "")
   .replace(/\s+/g, " ");
 assert(pageHtml.includes("告警中心"), "Alerts 页面缺少中文页面标题");
+assert(pageHtml.includes("explainable-card"), "Alerts 页面缺少统一悬浮说明卡片样式");
+assert(pageHtml.includes("data-hint="), "Alerts 页面缺少悬浮解释内容");
 assert(pageHtml.includes("待处理告警"), "Alerts 页面缺少中文待处理指标");
 assert(pageHtml.includes("紧急告警"), "Alerts 页面缺少中文紧急指标");
 assert(pageHtml.includes("报告数量"), "Alerts 页面缺少中文报告指标");

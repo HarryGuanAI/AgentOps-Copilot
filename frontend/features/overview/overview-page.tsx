@@ -215,7 +215,6 @@ function Metric({ label, value, icon, description }: { label: string; value: str
     <div
       className="explainable-card rounded-lg border border-line bg-white p-4 shadow-soft"
       data-hint={description}
-      title={description}
     >
       <div className="flex items-center gap-2 text-muted">
         {icon}
@@ -272,7 +271,7 @@ function PanelTitle({ title, icon }: { title: string; icon: ReactNode }) {
 
 function MiniStat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="explainable-card rounded border border-line bg-slate-50 px-3 py-2" data-hint={`${label}：${value}`}>
+    <div className="rounded border border-line bg-slate-50 px-3 py-2">
       <p className="text-muted">{label}</p>
       <p className="mt-1 font-semibold">{value}</p>
     </div>

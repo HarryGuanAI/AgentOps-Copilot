@@ -30,7 +30,10 @@ export function CopilotWorkspacePage({
           <h1 className="text-2xl font-semibold tracking-normal">诊断助手工作区</h1>
           <p className="mt-2 text-sm text-muted">跨运行、评测、告警和报告汇总上下文，查看证据引用和待确认动作。</p>
         </div>
-        <div className="rounded-lg border border-line bg-white px-4 py-3 text-right shadow-soft">
+        <div
+          className="explainable-card rounded-lg border border-line bg-white px-4 py-3 text-right shadow-soft"
+          data-hint="这里说明诊断助手工作区当前汇总的会话、证据和待确认动作状态。"
+        >
           <p className="text-xs text-muted">当前页面状态</p>
           <p className="mt-1 text-sm font-semibold">诊断助手工作区</p>
         </div>
@@ -39,7 +42,10 @@ export function CopilotWorkspacePage({
       <div className="grid grid-cols-[260px_minmax(0,1fr)_300px] gap-5">
         <aside className="space-y-4">
           <PanelTitle icon={<History className="h-4 w-4" />} title="会话" />
-          <div className="rounded-lg border border-line bg-white shadow-soft">
+          <div
+            className="explainable-card rounded-lg border border-line bg-white shadow-soft"
+            data-hint="会话列表保存诊断助手围绕运行、评测或告警产生的连续对话。"
+          >
             {sessions.length ? (
               sessions.map((session) => (
                 <article key={session.id} className="border-b border-line p-3 last:border-b-0">
@@ -58,7 +64,10 @@ export function CopilotWorkspacePage({
           </div>
 
           <PanelTitle icon={<Library className="h-4 w-4" />} title="提示词库" />
-          <div className="rounded-lg border border-line bg-white p-3 shadow-soft">
+          <div
+            className="explainable-card rounded-lg border border-line bg-white p-3 shadow-soft"
+            data-hint="提示词库提供常见诊断问题入口，帮助快速追问风险原因、证据缺口和下一步动作。"
+          >
             <div className="grid gap-2">
               {prompts.map((prompt) => (
                 <button
@@ -75,7 +84,10 @@ export function CopilotWorkspacePage({
 
         <main className="min-w-0 space-y-4">
           <PanelTitle icon={<MessageSquareText className="h-4 w-4" />} title="对话区" />
-          <div className="rounded-lg border border-line bg-white p-4 shadow-soft">
+          <div
+            className="explainable-card rounded-lg border border-line bg-white p-4 shadow-soft"
+            data-hint="对话区展示你与诊断助手的连续沟通内容，回答会基于系统内运行、评测、告警和报告数据。"
+          >
             {selectedSession ? (
               <div>
                 <div className="flex items-start justify-between gap-3 border-b border-line pb-3">
@@ -105,7 +117,10 @@ export function CopilotWorkspacePage({
 
         <aside className="space-y-4">
           <PanelTitle icon={<ShieldAlert className="h-4 w-4" />} title="证据与动作" />
-          <div className="rounded-lg border border-line bg-white p-4 shadow-soft">
+          <div
+            className="explainable-card rounded-lg border border-line bg-white p-4 shadow-soft"
+            data-hint="证据引用展示诊断回答所依据的运行证据、评测结论或告警上下文。"
+          >
             <h2 className="text-sm font-semibold">证据引用</h2>
             <div className="mt-3 space-y-2">
               {evidenceRefs.length ? (
@@ -116,7 +131,10 @@ export function CopilotWorkspacePage({
             </div>
           </div>
 
-          <div className="rounded-lg border border-line bg-white p-4 shadow-soft">
+          <div
+            className="explainable-card rounded-lg border border-line bg-white p-4 shadow-soft"
+            data-hint="待确认动作展示助手建议但需要人工确认的治理操作。"
+          >
             <h2 className="text-sm font-semibold">待确认动作</h2>
             <div className="mt-3 space-y-2">
               {actions.length ? (
@@ -135,7 +153,10 @@ export function CopilotWorkspacePage({
             </div>
           </div>
 
-          <div className="rounded-lg border border-line bg-white p-4 shadow-soft">
+          <div
+            className="explainable-card rounded-lg border border-line bg-white p-4 shadow-soft"
+            data-hint="安全边界说明诊断助手只提供建议和待确认动作，不会自动改配置或关闭告警。"
+          >
             <div className="flex items-center gap-2 text-success">
               <CheckCircle2 className="h-4 w-4" />
               <h2 className="text-sm font-semibold">安全边界</h2>

@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+
 const baseUrl = process.env.AGENTOPS_VERIFY_BASE_URL ?? "http://localhost";
 const apiBaseUrl = process.env.AGENTOPS_VERIFY_API_BASE_URL ?? `${baseUrl}/api/v1`;
 const demoCookie = "agentops-demo-mode=on";
@@ -36,6 +38,10 @@ assert(pageHtml.includes("版本 ID："), "Agents 页面缺少版本 ID 解释")
 assert(pageHtml.includes("版本列表展示该 Agent 通过 Trace 上报过的版本"), "Agents 页面缺少版本列表解释");
 assert(pageHtml.includes("explainable-card"), "Agents 页面缺少统一悬浮说明卡片样式");
 assert(pageHtml.includes("data-hint="), "Agents 页面缺少悬浮解释内容");
+assert(!pageHtml.includes("版本卡片展示一次可识别的 Agent 版本"), "版本卡片不应与版本列表同时弹出说明");
+for (const noisyHint of ["当前版本：", "平均分：", "成功率：", "高风险：", "模型名称：", "Prompt 指纹"]) {
+  assert(!pageHtml.includes(`data-hint="${noisyHint}`), `小指标不应弹出详细说明：${noisyHint}`);
+}
 assert(!pageHtml.includes("Phase "), "Agents 页面不应展示开发阶段代号");
 assert(!pageHtml.includes("未设置负责人"), "Agents 页面不应展示含义不清的负责人占位文案");
 assert(pageHtml.includes("企业知识库 RAG 助手"), "Agents 页面缺少 RAG Agent");
@@ -54,5 +60,10 @@ assert(versions.items?.some((item) => item.id === "demo_version_rag_v2" && item.
 
 const health = await fetchJson(`${apiBaseUrl}/agents/demo_agent_enterprise_rag/health`);
 assert(health.recent_runs?.some((item) => item.id), "Agent Health API 缺少最近运行");
+
+const globalCss = readFileSync(new URL("../styles/globals.css", import.meta.url), "utf8");
+assert(globalCss.includes("transition-delay: 2s"), "Tooltip should wait about 2 seconds before appearing");
+assert(globalCss.includes("background: #ffffff"), "Tooltip should use a white background");
+assert(globalCss.includes("color: #0f172a"), "Tooltip should use dark text on white background");
 
 console.log("Agents demo verification passed.");

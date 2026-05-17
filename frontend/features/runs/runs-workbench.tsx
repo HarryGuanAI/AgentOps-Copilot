@@ -167,18 +167,21 @@ export function RunsWorkbench({
           <h1 className="text-2xl font-semibold tracking-normal">运行追踪</h1>
           <p className="mt-2 text-sm text-muted">默认聚焦知识库问答的高风险运行，可筛选、搜索并打开运行详情。</p>
         </div>
-        <div className="rounded-lg border border-line bg-white px-4 py-3 text-right shadow-soft">
+        <div
+          className="explainable-card rounded-lg border border-line bg-white px-4 py-3 text-right shadow-soft"
+          data-hint="这里显示当前筛选条件下命中的运行数量，以及运行追踪页可查看的总运行数量。"
+        >
           <p className="text-xs text-muted">当前筛选结果</p>
           <p className="mt-1 text-sm font-semibold">{summary.count} / {total} 条运行</p>
         </div>
       </header>
 
       <div className="grid grid-cols-5 gap-3">
-        <Metric label="运行数" value={String(summary.count)} />
-        <Metric label="成功率" value={`${summary.successRate}%`} />
-        <Metric label="平均分" value={summary.averageScore?.toString() ?? "-"} />
-        <Metric label="高风险" value={String(summary.highRiskCount)} />
-        <Metric label="平均延迟" value={summary.averageLatency ? `${summary.averageLatency} ms` : "-"} />
+        <Metric label="运行数" value={String(summary.count)} description="当前筛选条件下的运行记录数量，用于判断这组查询覆盖了多少次真实执行。" />
+        <Metric label="成功率" value={`${summary.successRate}%`} description="状态为成功的运行占当前筛选结果的比例，反映运行稳定性。" />
+        <Metric label="平均分" value={summary.averageScore?.toString() ?? "-"} description="当前筛选结果中已评测运行的平均得分；没有评测时显示未评估或空值。" />
+        <Metric label="高风险" value={String(summary.highRiskCount)} description="当前筛选结果里被规则或评测判定为高风险的运行数量。" />
+        <Metric label="平均延迟" value={summary.averageLatency ? `${summary.averageLatency} ms` : "-"} description="当前筛选结果的平均响应耗时，用于观察性能是否异常。" />
       </div>
 
       <div className="grid grid-cols-[340px_minmax(0,1fr)] gap-5">
@@ -201,7 +204,7 @@ export function RunsWorkbench({
             onBack={() => setSelectedRunId(undefined)}
           />
         ) : (
-          <div className="rounded-lg border border-line bg-white p-6 shadow-soft">当前筛选下暂无运行。</div>
+          <div className="explainable-card rounded-lg border border-line bg-white p-6 shadow-soft" data-hint="没有运行时，说明当前筛选条件过窄，或该范围还没有收到运行上报。">当前筛选下暂无运行。</div>
         )}
       </div>
     </section>
@@ -256,7 +259,10 @@ function FilterPanel({
   onFilterChange: <K extends keyof FilterState>(key: K, value: FilterState[K]) => void;
 }) {
   return (
-    <section className="rounded-lg border border-line bg-white p-4 shadow-soft">
+    <section
+      className="explainable-card rounded-lg border border-line bg-white p-4 shadow-soft"
+      data-hint="筛选区用于按 Agent 类型、风险等级、状态和关键词缩小运行范围。"
+    >
       <div className="mb-3 flex items-center gap-2">
         <Filter className="h-4 w-4 text-accent" />
         <h2 className="text-sm font-semibold">筛选与搜索</h2>
@@ -352,7 +358,10 @@ function RunList({
   onSelectRun: (runId: string) => void;
 }) {
   return (
-    <section className="rounded-lg border border-line bg-white shadow-soft">
+    <section
+      className="explainable-card rounded-lg border border-line bg-white shadow-soft"
+      data-hint="运行列表展示当前筛选条件下的运行记录，点击任意记录会切换右侧详情。"
+    >
       <div className="flex items-center justify-between border-b border-line px-4 py-3">
         <div>
           <p className="text-sm font-semibold">运行列表</p>
@@ -432,7 +441,10 @@ function TraceDetail({
 
   return (
     <article className="space-y-5">
-      <section className="rounded-lg border border-line bg-white p-5 shadow-soft">
+      <section
+        className="explainable-card rounded-lg border border-line bg-white p-5 shadow-soft"
+        data-hint="运行详情汇总本次请求的输入、Agent、版本、风险和告警数量，是排查单次运行问题的入口。"
+      >
         <button type="button" onClick={onBack} className="mb-4 flex items-center gap-2 text-sm font-medium text-muted hover:text-ink">
           <ChevronLeft className="h-4 w-4" />
           返回列表
@@ -458,7 +470,10 @@ function TraceDetail({
 
       {error ? <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-danger">{error}</div> : null}
 
-      <section className="rounded-lg border border-line bg-white shadow-soft">
+      <section
+        className="explainable-card rounded-lg border border-line bg-white shadow-soft"
+        data-hint="详情标签页用于在 Span 时间线、证据引用、评测结果和原始数据之间切换。"
+      >
         <div className="flex items-center justify-between border-b border-line px-4 py-3">
           <div className="flex gap-2">
             {tabs.map((tab) => (
@@ -807,9 +822,9 @@ function RawJsonTab({ bundle }: { bundle: RunBundle }) {
   );
 }
 
-function Metric({ label, value }: { label: string; value: string }) {
+function Metric({ label, value, description }: { label: string; value: string; description: string }) {
   return (
-    <div className="rounded-lg border border-line bg-white p-4 shadow-soft">
+    <div className="explainable-card rounded-lg border border-line bg-white p-4 shadow-soft" data-hint={description}>
       <p className="text-xs text-muted">{label}</p>
       <p className="mt-2 text-xl font-semibold">{value}</p>
     </div>
