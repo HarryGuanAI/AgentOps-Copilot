@@ -227,16 +227,17 @@ Copilot 诊断输出结构：
 2. 用户选择一个 Dataset，例如“差旅报销制度高风险问答集”。
 3. 用户选择目标 Agent 和 Agent 版本。
 4. 用户点击创建评测任务。
-5. 系统创建评测任务，并交给 Celery Worker 执行。
-6. Worker 执行测试样本并保存每个样本的评测结果。
-7. 用户查看通过率、平均分、失败样本、风险分布和优化建议。
-8. 用户让 Copilot 生成 Markdown 评测报告。
+5. 系统在创建前明确展示当前数据集、样本数、目标 Agent、环境和版本，用户确认后创建评测任务，并交给 Celery Worker 执行。
+6. Worker 执行测试样本并保存每个样本的评测结果，汇总任务通过率、平均分、失败样本和风险分布。
+7. Worker 自动生成并保存一份关联该评测任务的 Markdown 评测报告。
+8. 用户查看通过率、平均分、失败样本、风险分布、优化建议和自动生成的评测报告。
+9. 用户需要补充复盘说明时，可以按当前评测任务一键重新生成报告摘要。
 
 成功标准：
 
 - 评测任务状态清晰，包括等待中、运行中、成功、失败。
 - 评测结果能聚合到 Dataset、Agent 和版本维度。
-- 报告可以直接在页面中阅读和复制。
+- 报告可以直接在页面中阅读、下载；评测任务完成后应自动生成报告，用户不需要手写报告正文。
 
 ### 流程四：对比两个 Agent 版本
 
@@ -544,7 +545,7 @@ Evaluation Jobs Tab 列表字段：
 | 创建时间 | 任务创建时间 |
 | 完成时间 | 任务完成时间 |
 
-点击任务后进入任务结果详情，展示样本级结果和报告入口。
+点击任务后进入任务结果详情，展示样本级结果和报告入口。创建任务入口必须展示当前选中的 Dataset、样本数、目标 Agent、环境和版本。
 
 Evaluation Job 详情：
 
@@ -579,7 +580,7 @@ Evaluation Jobs Tab：
 
 Reports Tab：
 
-- 生成评测报告。
+- 查看 Worker 自动生成的评测报告，或按当前评测任务一键重新生成报告摘要。
 - 生成版本对比报告。
 - 总结失败样本。
 
@@ -880,7 +881,7 @@ Copilot 支持：
 
 第一条垂直切片使用“差旅 / 报销制度”的 RAG 幻觉风险案例。
 
-当前实现备注：Demo seed 已包含该核心案例；后端读取接口已支持查询 Run、Trace Spans、Evidence 和 Evaluation；前端 Runs 页面已能呈现并切换 Trace Detail、Span 详情、Evidence、Evaluation 和 Raw JSON，并提供 `verify:runs` 自动化验证脚本。当前已新增 Trace Ingestion 第一段写入接口，支持通过 `X-AgentOps-Api-Key` 接收外部 Run + Spans，自动创建或复用 Agent / Agent Version，并按 `trace_id` 幂等更新 Run 与 Spans。Python SDK 已提供 `AgentOpsClient.from_env()`、`AgentOpsClient.trace()`、`trace.span()` 和 `AgentOpsLangGraphCallback`，可在 Trace 结束时同步上报，并在上报失败时默认不影响业务主流程；`scripts/verify_sdk_ingest.py` 可用 SDK 发起测试 Trace，并通过 Runs API 查询确认写入结果。当前已完成 Phase 4 评测与 Worker MVP：Trace 上报后触发 `run_evaluation_pipeline` 入队，Worker 可提取 Evidence、默认生成规则版 Evaluation，也可通过 `EVALUATOR_MODE=model_real` 接入真实 DeepSeek Run 级模型评测，回写 Run 风险摘要，并按启用规则生成基础 Alert；Datasets、Dataset Cases、Evaluation Jobs 和样本级结果 API 已可用，`evaluate_dataset_job` 可执行规则版 Dataset 回归评测，前端 Evaluations 页面和 `verify:evaluations` 验证脚本已落地。当前已新增 Copilot Run 诊断接口和 Runs 右侧 Copilot 面板，可返回诊断结论、证据引用、业务风险、优化建议和 pending 的“加入回归测试集”建议动作，并写入 Copilot 会话、消息与 action 记录；SSE 接口可基于已生成诊断输出 `message_delta`、`evidence_refs`、`action_created` 和 `done` 事件；用户确认后可幂等写入 Dataset Case，并将 action 更新为 executed。后端已拆分上下文构造、规则诊断、model diagnoser 和流程编排，`run-diagnosis` 支持 `rule`、`model_fake` 与 `model_real` 三种诊断器选择；`model_real` 使用 DeepSeek/OpenAI-compatible Chat Completions 客户端，并在缺少密钥、认证失败、限流、超时或非法 JSON 输出时返回明确错误，不会伪造诊断。当前 Phase 6 已完成 MVP：Dashboard、Agents、Alerts、Alert Rules 和 Reports API 已落地，前端 `/overview`、`/agents`、`/alerts` 已升级为真实页面，`/evaluations` 已补充 Reports 区域，并提供 `verify:overview`、`verify:agents`、`verify:alerts` 和 `verify:reports` 验证脚本。Phase 7 已完成第一版成品化收尾：`/copilot` 全屏诊断工作区、`GET /api/v1/copilot/sessions` 会话列表、部署指南、SDK 接入指南、Demo 演示脚本和 `verify:copilot` 验证脚本已落地。
+当前实现备注：Demo seed 已包含该核心案例；后端读取接口已支持查询 Run、Trace Spans、Evidence 和 Evaluation；前端 Runs 页面已能呈现并切换 Trace Detail、Span 详情、Evidence、Evaluation 和 Raw JSON，并提供 `verify:runs` 自动化验证脚本。当前已新增 Trace Ingestion 第一段写入接口，支持通过 `X-AgentOps-Api-Key` 接收外部 Run + Spans，自动创建或复用 Agent / Agent Version，并按 `trace_id` 幂等更新 Run 与 Spans。Python SDK 已提供 `AgentOpsClient.from_env()`、`AgentOpsClient.trace()`、`trace.span()` 和 `AgentOpsLangGraphCallback`，可在 Trace 结束时同步上报，并在上报失败时默认不影响业务主流程；`scripts/verify_sdk_ingest.py` 可用 SDK 发起测试 Trace，并通过 Runs API 查询确认写入结果。当前已完成 Phase 4 评测与 Worker MVP：Trace 上报后触发 `run_evaluation_pipeline` 入队，Worker 可提取 Evidence、默认生成规则版 Evaluation，也可通过 `EVALUATOR_MODE=model_real` 接入真实 DeepSeek Run 级模型评测，回写 Run 风险摘要，并按启用规则生成基础 Alert；Datasets、Dataset Cases、Evaluation Jobs 和样本级结果 API 已可用，`evaluate_dataset_job` 可执行规则版 Dataset 回归评测，写入样本级结果和任务汇总，并自动保存关联 Evaluation Job 的 Markdown 评测报告；前端 Evaluations 页面创建评测任务时会明确展示当前数据集、目标 Agent 和版本，报告区域支持查看、下载 Worker 自动报告，也支持一键按当前任务重新生成报告摘要；`verify:evaluations` 验证脚本已落地。当前已新增 Copilot Run 诊断接口和 Runs 右侧 Copilot 面板，可返回诊断结论、证据引用、业务风险、优化建议和 pending 的“加入回归测试集”建议动作，并写入 Copilot 会话、消息与 action 记录；SSE 接口可基于已生成诊断输出 `message_delta`、`evidence_refs`、`action_created` 和 `done` 事件；用户确认后可幂等写入 Dataset Case，并将 action 更新为 executed。后端已拆分上下文构造、规则诊断、model diagnoser 和流程编排，`run-diagnosis` 支持 `rule`、`model_fake` 与 `model_real` 三种诊断器选择；`model_real` 使用 DeepSeek/OpenAI-compatible Chat Completions 客户端，并在缺少密钥、认证失败、限流、超时或非法 JSON 输出时返回明确错误，不会伪造诊断。当前 Phase 6 已完成 MVP：Dashboard、Agents、Alerts、Alert Rules 和 Reports API 已落地，前端 `/overview`、`/agents`、`/alerts` 已升级为真实页面，`/evaluations` 已补充 Reports 区域，并提供 `verify:overview`、`verify:agents`、`verify:alerts` 和 `verify:reports` 验证脚本。Phase 7 已完成第一版成品化收尾：`/copilot` 全屏诊断工作区、`GET /api/v1/copilot/sessions` 会话列表、部署指南、SDK 接入指南、Demo 演示脚本和 `verify:copilot` 验证脚本已落地。
 
 场景：
 

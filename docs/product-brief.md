@@ -111,11 +111,11 @@ Datasets Tab 支持创建 Dataset、添加测试样本，以及从已有 Run 加
 
 Dataset 样本字段包含输入、预期行为、标签、Agent 类型、评测标准、来源 Run 和扩展元数据。
 
-Evaluation Jobs Tab 展示任务名称、状态、Agent、版本、Dataset、触发方式、通过率、平均分、失败样本数、创建时间和完成时间。
+Evaluation Jobs Tab 展示任务名称、状态、Agent、版本、Dataset、触发方式、通过率、平均分、失败样本数、创建时间和完成时间。创建任务时，页面必须明确展示当前数据集、样本数量、目标 Agent、运行环境和版本，避免用户不知道任务将由哪个对象执行。
 
 Evaluation Job 详情展示任务摘要、指标分布、失败样本和 Copilot 总结，用于判断当前版本质量和发布风险。
 
-Reports Tab 第一版展示评测报告、异常诊断报告和版本对比报告。周质量报告留到后续版本。
+Reports Tab 第一版展示评测报告、异常诊断报告和版本对比报告。Evaluation Job 执行完成后，Worker 会自动生成并保存一份评测报告；页面也提供基于当前任务一键重新生成报告摘要和下载 Markdown 的入口。周质量报告留到后续版本。
 
 Evaluations 页右侧 Copilot 根据当前 Tab 动态提供 Dataset 覆盖分析、评测任务总结和报告生成快捷问题。
 
@@ -397,8 +397,8 @@ MVP 采用垂直切片开发，而不是先分别堆前端或后端。第一条�
 - Runs / Trace 读取侧已完成第一条垂直切片，包含运行列表、运行详情、Span、Evidence、Evaluation、Raw JSON 和 Runs 页面核心交互。
 - Phase 5 当前 Run Copilot 诊断闭环已完成第一段：规则版诊断、SSE 回放骨架、会话消息、action 审计、加入回归测试集确认动作、`model_fake` / `model_real` 诊断器插槽和真实模型手动验证脚本。
 - Phase 3 已完成第一版真实接入闭环：`POST /api/v1/ingest/traces`、固定 API Key 认证、Agent / Version 自动创建、按 `trace_id` 幂等写入 Run + Spans、Python SDK 手动埋点、`from_env()` 环境变量初始化、`AgentOpsLangGraphCallback` 轻量适配层、可配置基础敏感字段脱敏、可配置超长字符串截断和 `scripts/verify_sdk_ingest.py` 写入验证脚本。
-- Phase 4 评测与 Worker MVP 已完成：Trace 上报后触发 `run_evaluation_pipeline` 入队，Worker 可提取 Evidence、默认生成规则版 Evaluation，也可通过 `EVALUATOR_MODE=model_real` 接入真实 DeepSeek Run 级模型评测，回写 Run 风险摘要，并按启用规则生成基础 Alert；后端提供 Datasets、Dataset Cases、Evaluation Jobs 和样本级结果 API，前端 `/evaluations` 页面可展示 Dataset、评测任务和样本级结果。
-- Phase 6 已完成 MVP：后端提供 Dashboard、Agents、Alerts、Alert Rules 和 Reports API，支持总览指标、Agent 健康摘要、告警处理、规则阈值更新、报告列表、Markdown 详情读取和报告保存；前端 `/overview`、`/agents`、`/alerts` 已升级为真实页面，`/evaluations` 已补充 Reports 区域，并提供 `verify:overview`、`verify:agents`、`verify:alerts` 和 `verify:reports` 演示验证脚本。
+- Phase 4 评测与 Worker MVP 已完成：Trace 上报后触发 `run_evaluation_pipeline` 入队，Worker 可提取 Evidence、默认生成规则版 Evaluation，也可通过 `EVALUATOR_MODE=model_real` 接入真实 DeepSeek Run 级模型评测，回写 Run 风险摘要，并按启用规则生成基础 Alert；后端提供 Datasets、Dataset Cases、Evaluation Jobs 和样本级结果 API，Evaluation Job 完成后会自动生成 Markdown 评测报告；前端 `/evaluations` 页面可展示 Dataset、评测任务、样本级结果和报告。
+- Phase 6 已完成 MVP：后端提供 Dashboard、Agents、Alerts、Alert Rules 和 Reports API，支持总览指标、Agent 健康摘要、告警处理、规则阈值更新、报告列表、Markdown 详情读取和报告保存；前端 `/overview`、`/agents`、`/alerts` 已升级为真实页面，`/evaluations` 已补充 Reports 区域、报告下载、当前任务一键生成报告入口，并提供 `verify:overview`、`verify:agents`、`verify:alerts` 和 `verify:reports` 演示验证脚本。
 - Phase 7 已完成第一版成品化收尾：`/copilot` 已升级为全屏诊断工作区，展示会话列表、Prompt Library、对话区、Evidence / Actions 面板和安全边界；公开文档已补充部署指南、SDK 接入指南和 Demo 演示脚本，并新增 `verify:copilot` 页面级验证脚本。
 
 ## 第一条 Demo 切片

@@ -27,7 +27,7 @@ AgentOps Copilot 是一个面向企业 AI Agent 的可观测、自动评测与�
 - 当前运行 Copilot 诊断接口与运行追踪右侧诊断助手面板，可基于运行、Span、证据引用和评测结果返回中文结构化诊断，记录会话消息和建议动作，并确认写入回归测试样本。
 - Trace Ingestion 第一段接口，可通过固定 API Key 接收外部 Run + Spans，并自动创建或复用 Agent / Version。
 - Python SDK 第一版接入能力，可用 `AgentOpsClient.from_env()`、`AgentOpsClient.trace()`、`trace.span()` 和 `AgentOpsLangGraphCallback` 采集 RAG / Workflow Agent 运行，并可配置常见敏感字段脱敏和超长字符串截断。
-- Phase 4 评测闭环，可在 Trace 上报后触发 `run_evaluation_pipeline`，默认使用规则评测，也可通过 `EVALUATOR_MODE=model_real` 接入真实 DeepSeek 评测模型，并提供 Dataset、Evaluation Job、样本级结果 API 与前端评测中心页面。
+- Phase 4 评测闭环，可在 Trace 上报后触发 `run_evaluation_pipeline`，默认使用规则评测，也可通过 `EVALUATOR_MODE=model_real` 接入真实 DeepSeek 评测模型；Dataset 评测任务完成后，Worker 会自动写入样本级结果、任务汇总和一份可下载的 Markdown 评测报告。
 - Phase 6 控制台闭环，提供 Dashboard、Agents、Alerts、Alert Rules 和 Reports API，并将 `/overview`、`/agents`、`/alerts` 和报告区域升级为真实数据页面。
 - Phase 7 成品化收尾，提供 `/copilot` 全屏诊断工作区、中文化工作台导航、全局演示功能开关、总览指标悬停说明、风险趋势进度条口径说明与百分比标签、待处理事项优先级标识、可拖拽诊断助手侧栏、按页面变化的局部连续对话体验、部署指南、SDK 接入指南、Demo 演示脚本和页面级验证脚本。
 
@@ -106,8 +106,8 @@ POST /api/v1/ingest/traces
 - `POST /api/v1/ingest/traces` 成功落库后会触发 Worker pipeline 入队；入队失败不会影响 Trace 写入结果。
 - Dataset API：支持创建、列表、详情、样本列表、手动添加样本，以及从 Run 生成 Dataset Case。
 - Evaluation Job API：支持创建任务、列表、详情和样本级结果分页查询。
-- `evaluate_dataset_job(job_id)`：执行规则版 Dataset 回归评测，写入 `evaluation_case_results`，并汇总 `pass_rate`、`average_score`、`failed_case_count` 和风险分布。
-- 前端 `/evaluations` 页面：展示数据集、样本库、评测任务、样本级结果和报告；页面内可直接创建数据集、手动添加样本、从 Run 自动沉淀样本、创建评测任务并下载 Markdown 报告。
+- `evaluate_dataset_job(job_id)`：执行规则版 Dataset 回归评测，写入 `evaluation_case_results`，汇总 `pass_rate`、`average_score`、`failed_case_count` 和风险分布，并幂等生成 `created_by=worker` 的 Markdown 评测报告。
+- 前端 `/evaluations` 页面：展示数据集、样本库、评测任务、样本级结果和报告；页面内可直接创建数据集、手动添加样本、从 Run 自动沉淀样本、创建评测任务，并在创建任务时明确展示当前使用的数据集、目标 Agent 和版本。报告区域会提示 Worker 自动生成报告，也支持按当前评测任务一键重新生成 Markdown 报告并下载。
 
 已实现的 Phase 6 控制台能力：
 

@@ -46,7 +46,13 @@ assert(pageHtml.includes("data-role=\"dataset-create-form\""), "Evaluations 页�
 assert(pageHtml.includes("data-role=\"case-create-form\""), "Evaluations 页面缺少手动样本创建表单");
 assert(pageHtml.includes("data-role=\"case-from-run-form\""), "Evaluations 页面缺少从 Run 自动创建样本表单");
 assert(pageHtml.includes("data-role=\"job-create-form\""), "Evaluations 页面缺少评测任务创建表单");
+assert(pageHtml.includes("data-role=\"job-dataset-summary\""), "创建评测任务时缺少当前数据集说明");
+assert(pageHtml.includes("data-role=\"job-agent-summary\""), "创建评测任务时缺少目标 Agent 和版本说明");
+assert(pageHtml.includes("基于当前选中的数据集创建"), "创建评测任务时没有明确任务使用哪个数据集");
 assert(pageHtml.includes("data-role=\"report-create-form\""), "Evaluations 页面缺少报告创建表单");
+assert(pageHtml.includes("评测任务完成后，Worker 会自动生成报告"), "报告区域缺少自动生成说明");
+assert(pageHtml.includes("生成当前评测报告"), "报告区域缺少按当前任务生成报告的入口");
+assert(!pageHtml.includes("Markdown 报告正文"), "报告区域不应要求用户手写 Markdown 正文");
 assert(pageHtml.includes("data-role=\"report-download-link\""), "Evaluations 页面缺少报告下载链接");
 assert(pageHtml.includes("差旅报销高风险问答集"), "Evaluations 页面缺少核心 Dataset");
 assert(pageHtml.includes("RAG v1 差旅报销回归评测"), "Evaluations 页面缺少核心 Evaluation Job");

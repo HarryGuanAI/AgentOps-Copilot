@@ -12,7 +12,7 @@ import {
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { FormEvent, ReactNode } from "react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import type { AgentItem } from "@/lib/types/agents";
 import {
@@ -78,6 +78,7 @@ export function EvaluationsPage({
   const [busyAction, setBusyAction] = useState<string | null>(null);
   const [formMessage, setFormMessage] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
+  const [selectedAgentId, setSelectedAgentId] = useState("");
   const totalCases = datasets.reduce((sum, dataset) => sum + dataset.case_count, 0);
   const completedJobs = jobs.filter((job) => job.status === "completed");
   const averageScore =
@@ -93,6 +94,17 @@ export function EvaluationsPage({
     () => agents.filter((agent) => !selectedDataset || agent.agent_type === selectedDataset.agent_type),
     [agents, selectedDataset]
   );
+  const selectedJobAgent = compatibleAgents.find((agent) => agent.id === selectedAgentId) ?? compatibleAgents[0] ?? null;
+
+  useEffect(() => {
+    if (compatibleAgents.length === 0) {
+      setSelectedAgentId("");
+      return;
+    }
+    if (!compatibleAgents.some((agent) => agent.id === selectedAgentId)) {
+      setSelectedAgentId(compatibleAgents[0].id);
+    }
+  }, [compatibleAgents, selectedAgentId]);
 
   async function runAction(action: string, task: () => Promise<void>) {
     setBusyAction(action);
@@ -170,13 +182,16 @@ export function EvaluationsPage({
       return;
     }
     const form = new FormData(event.currentTarget);
-    const agentId = String(form.get("agent_id") ?? "");
-    const agent = agents.find((item) => item.id === agentId);
+    const agent = selectedJobAgent;
+    if (!agent) {
+      setFormError("请先选择一个和当前数据集类型匹配的 Agent。");
+      return;
+    }
     await runAction("job", async () => {
       const job = await createEvaluationJob({
         name: String(form.get("name") ?? "").trim(),
         dataset_id: selectedDataset.id,
-        agent_id: agentId,
+        agent_id: agent.id,
         agent_version_id: agent?.current_version?.id ?? null,
         trigger_type: "manual"
       });
@@ -188,13 +203,24 @@ export function EvaluationsPage({
 
   async function handleCreateReport(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!selectedJob) {
+      setFormError("请先选择一个已创建的评测任务，再生成报告。");
+      return;
+    }
     const form = new FormData(event.currentTarget);
     await runAction("report", async () => {
+      const title = String(form.get("title") ?? "").trim() || `评测报告：${selectedJob.name}`;
+      const content = buildEvaluationReportMarkdown({
+        dataset: selectedDataset,
+        job: selectedJob,
+        caseResults,
+        notes: String(form.get("notes") ?? "").trim()
+      });
       const report = await createReport({
-        report_type: String(form.get("report_type") ?? "diagnosis"),
-        title: String(form.get("title") ?? "").trim(),
+        report_type: String(form.get("report_type") ?? "evaluation"),
+        title,
         scope: { page: "evaluations", dataset_id: selectedDataset?.id, job_id: selectedJobId },
-        content_markdown: String(form.get("content_markdown") ?? "").trim(),
+        content_markdown: content,
         evaluation_job_id: selectedJobId ?? null,
         created_by: "api"
       });
@@ -282,15 +308,45 @@ export function EvaluationsPage({
             <h2 className="text-sm font-semibold">创建评测任务</h2>
           </div>
           <p className="mt-2 text-xs leading-5 text-muted">
-            当前数据集：{selectedDataset?.name ?? "请先创建或选择数据集"}。任务创建后 Worker 会自动执行，不需要手动启动。
+            基于当前选中的数据集创建。任务创建后 Worker 会自动执行，不需要手动启动。
           </p>
+          <div className="mt-3 grid gap-2 text-xs md:grid-cols-2">
+            <div
+              data-role="job-dataset-summary"
+              className="rounded-md border border-blue-100 bg-blue-50 p-3 leading-5 text-muted"
+            >
+              <p className="font-semibold text-ink">本次使用的数据集</p>
+              <p className="mt-1">
+                {selectedDataset
+                  ? `${selectedDataset.name}，类型为${agentTypeLabel(selectedDataset.agent_type)}，当前包含 ${selectedDataset.case_count} 条样本。`
+                  : "请先在左侧创建或选择一个数据集。"}
+              </p>
+            </div>
+            <div
+              data-role="job-agent-summary"
+              className="rounded-md border border-blue-100 bg-blue-50 p-3 leading-5 text-muted"
+            >
+              <p className="font-semibold text-ink">本次执行的 Agent</p>
+              <p className="mt-1">
+                {selectedJobAgent
+                  ? `${selectedJobAgent.name}，${agentTypeLabel(selectedJobAgent.agent_type)}，环境 ${selectedJobAgent.environment}，版本 ${selectedJobAgent.current_version?.version ?? "未上报"}。`
+                  : "当前数据集类型下没有可用 Agent。"}
+              </p>
+            </div>
+          </div>
           <div className="mt-3 grid gap-2 md:grid-cols-[minmax(0,1fr)_220px]">
             <input name="name" required placeholder="任务名称，例如：RAG v2 回归评测" className="h-10 rounded-md border border-line px-3 text-sm outline-none focus:border-accent" />
-            <select name="agent_id" required className="h-10 rounded-md border border-line px-3 text-sm outline-none focus:border-accent">
+            <select
+              name="agent_id"
+              required
+              value={selectedJobAgent?.id ?? ""}
+              onChange={(event) => setSelectedAgentId(event.target.value)}
+              className="h-10 rounded-md border border-line px-3 text-sm outline-none focus:border-accent"
+            >
               <option value="">选择 Agent</option>
               {compatibleAgents.map((agent) => (
                 <option key={agent.id} value={agent.id}>
-                  {agent.name} / {agent.current_version?.version ?? "无版本"}
+                  {agent.name} / {agentTypeLabel(agent.agent_type)} / {agent.environment} / {agent.current_version?.version ?? "未上报版本"}
                 </option>
               ))}
             </select>
@@ -505,21 +561,25 @@ export function EvaluationsPage({
             data-hint="报告用于保存一次评测或诊断后的总结。点击报告条目可在下方查看报告摘要和关联对象。"
           >
             <div className="border-b border-line p-4 text-xs leading-5 text-muted">
-              报告可以在下方生成，也可以通过 <span className="font-medium text-ink">POST /api/v1/reports</span> 或后续诊断流程生成。
+              评测任务完成后，Worker 会自动生成报告并保存到数据库；这里也可以按当前选中的评测任务重新生成一份报告摘要。
             </div>
             <form data-role="report-create-form" onSubmit={handleCreateReport} className="border-b border-line p-4">
-              <p className="text-sm font-semibold">生成报告</p>
+              <p className="text-sm font-semibold">生成当前评测报告</p>
+              <p className="mt-1 text-xs leading-5 text-muted">
+                不需要手写报告正文。系统会根据当前评测任务、样本级结果、通过率、平均分和失败样本自动组织 Markdown 内容。
+              </p>
               <div className="mt-3 grid gap-2">
-                <input name="title" required placeholder="报告标题" className="h-9 rounded-md border border-line px-3 text-sm outline-none focus:border-accent" />
-                <select name="report_type" defaultValue="diagnosis" className="h-9 rounded-md border border-line px-3 text-sm outline-none focus:border-accent">
+                <input name="title" placeholder={selectedJob ? `评测报告：${selectedJob.name}` : "报告标题，未填写时自动生成"} className="h-9 rounded-md border border-line px-3 text-sm outline-none focus:border-accent" />
+                <select name="report_type" defaultValue="evaluation" className="h-9 rounded-md border border-line px-3 text-sm outline-none focus:border-accent">
+                  <option value="evaluation">评测报告</option>
                   <option value="diagnosis">诊断报告</option>
                   <option value="comparison">对比报告</option>
                   <option value="weekly">周报</option>
                 </select>
-                <textarea name="content_markdown" required placeholder="Markdown 报告正文" className="min-h-24 rounded-md border border-line px-3 py-2 text-sm outline-none focus:border-accent" />
+                <textarea name="notes" placeholder="补充说明（可选），例如本次评测的背景或发布判断" className="min-h-20 rounded-md border border-line px-3 py-2 text-sm outline-none focus:border-accent" />
               </div>
-              <button type="submit" disabled={busyAction === "report"} className="mt-2 h-9 rounded-md bg-ink px-3 text-sm font-semibold text-white disabled:opacity-60">
-                {busyAction === "report" ? "生成中..." : "生成报告"}
+              <button type="submit" disabled={busyAction === "report" || !selectedJob} className="mt-2 h-9 rounded-md bg-ink px-3 text-sm font-semibold text-white disabled:opacity-60">
+                {busyAction === "report" ? "生成中..." : "生成当前评测报告"}
               </button>
             </form>
             {reports.slice(0, 4).map((report) => (
@@ -671,6 +731,65 @@ function splitTags(value: string) {
     .split(/[，,]/)
     .map((item) => item.trim())
     .filter(Boolean);
+}
+
+function buildEvaluationReportMarkdown({
+  dataset,
+  job,
+  caseResults,
+  notes
+}: {
+  dataset: DatasetItem | null;
+  job: EvaluationJobItem;
+  caseResults: EvaluationCaseResultItem[];
+  notes: string;
+}) {
+  const lines = [
+    `# 评测报告：${job.name}`,
+    "",
+    "## 任务概览",
+    `- 数据集：${dataset?.name ?? job.dataset.name ?? job.dataset_id}`,
+    `- Agent：${job.agent.name ?? job.agent_id}`,
+    `- Agent 版本：${job.agent_version?.version ?? "未指定版本"}`,
+    `- 任务状态：${statusLabel(job.status)}`,
+    `- 样本结果数：${caseResults.length}`,
+    `- 通过率：${job.pass_rate ? `${job.pass_rate}%` : "未生成"}`,
+    `- 平均分：${job.average_score ?? "未评估"}`,
+    `- 失败样本：${job.failed_case_count}`,
+    "",
+    "## 样本结果摘要",
+    "| 样本 | 状态 | 分数 | 风险 | 裁判摘要 |",
+    "| --- | --- | ---: | --- | --- |",
+    ...caseResults.slice(0, 20).map((result) => {
+      const summary = String(result.judge_output.summary ?? "暂无裁判摘要");
+      return `| ${markdownCell(caseTitle(result.dataset_case))} | ${statusLabel(result.status)} | ${result.score} | ${riskLabel(result.risk_level)} | ${markdownCell(summary)} |`;
+    })
+  ];
+  if (caseResults.length === 0) {
+    lines.push("| 暂无样本结果 | - | - | - | 当前任务还没有样本级结果，请确认 Worker 已完成执行。 |");
+  }
+  if (caseResults.length > 20) {
+    lines.push("| 其余样本 | 已省略 | - | - | 本报告仅展示前 20 条，完整结果请查看评测任务详情。 |");
+  }
+  lines.push("", "## 结论", evaluationReportConclusion(job, caseResults));
+  if (notes) {
+    lines.push("", "## 补充说明", notes);
+  }
+  return lines.join("\n");
+}
+
+function evaluationReportConclusion(job: EvaluationJobItem, caseResults: EvaluationCaseResultItem[]) {
+  if (caseResults.length === 0) {
+    return "当前评测任务还没有样本级结果，建议等待 Worker 完成或重新触发评测任务。";
+  }
+  if (job.failed_case_count > 0) {
+    return "本次评测存在失败样本，建议优先查看失败样本和高风险样本，并将修复后的行为纳入后续回归评测。";
+  }
+  return "本次评测样本全部通过，可作为后续版本回归评测的参考基线。";
+}
+
+function markdownCell(value: string) {
+  return value.replace(/\|/g, "\\|").replace(/\r?\n/g, " ").slice(0, 180);
 }
 
 function reportDownloadHref(report: ReportItem) {

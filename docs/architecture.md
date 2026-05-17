@@ -277,7 +277,7 @@ POST /api/v1/evaluation-jobs
 GET  /api/v1/evaluation-jobs/{job_id}
 ```
 
-`POST /api/v1/evaluation-jobs` 创建任务后，由 Celery Worker 异步执行评测。前端 `/evaluations` 页面也提供创建入口：选择数据集和 Agent 后创建任务，后端会把任务交给 Worker 执行，完成后样本级结果会写回 `evaluation_case_results` 并在页面中展示。
+`POST /api/v1/evaluation-jobs` 创建任务后，由 Celery Worker 异步执行评测。前端 `/evaluations` 页面也提供创建入口：选择数据集和 Agent 后创建任务，页面会在提交前明确展示当前数据集、样本数、目标 Agent、环境和版本，避免用户不知道任务基于哪个对象执行。后端会把任务交给 Worker 执行，完成后样本级结果会写回 `evaluation_case_results`，任务汇总会写回 `evaluation_jobs`，并自动生成一份关联该任务的 Markdown 评测报告。
 
 从 Run 创建测试样本：
 
@@ -390,7 +390,7 @@ POST /api/v1/reports
 
 第一版不提供删除报告接口。
 
-当前实现已完成 `GET /api/v1/reports`、`GET /api/v1/reports/{report_id}` 和 `POST /api/v1/reports`。列表和详情返回报告 Markdown 内容以及关联 Agent、Run 和 Evaluation Job 摘要；保存接口用于接收 Copilot、Worker 或评测中心页面生成的 Markdown 报告并写入 `reports` 表。前端会为选中的报告提供 Markdown 下载链接。报告生成任务编排仍作为后续增强。
+当前实现已完成 `GET /api/v1/reports`、`GET /api/v1/reports/{report_id}` 和 `POST /api/v1/reports`。列表和详情返回报告 Markdown 内容以及关联 Agent、Run 和 Evaluation Job 摘要；保存接口用于接收 Copilot、Worker 或评测中心页面生成的 Markdown 报告并写入 `reports` 表。Dataset 评测任务完成时，`evaluate_dataset_job` 会以稳定 `worker_eval_report_*` ID 幂等写入一份 `report_type=evaluation`、`created_by=worker` 的报告，内容包含数据集、Agent、版本、通过率、平均分、失败样本、风险分布和样本结果摘要。前端会为选中的报告提供 Markdown 下载链接，也允许用户基于当前评测任务一键重新生成报告摘要。
 
 ## Dashboard API
 
@@ -510,7 +510,7 @@ MVP Docker Compose 可以先启动一个 `worker` 服务监听全部队列，架
 | `run_evaluation_pipeline` | evaluation | Trace 上报完成后 | 串联 Evidence 提取、Run 评测和告警检查 |
 | `evaluate_run` | evaluation | Trace 上报完成后 | 对单次 Run 执行自动评测，写入 `evaluations`，回写 `runs.overall_score` 和 `runs.risk_level` |
 | `extract_run_evidence` | evaluation | Trace 上报完成后 | 从 spans 中提取检索证据、引用映射和无证据结论，写入 `run_evidence` |
-| `evaluate_dataset_job` | evaluation | 创建 Evaluation Job 后 | 执行 Dataset 回归评测，写入 `evaluation_case_results`，汇总 `evaluation_jobs` |
+| `evaluate_dataset_job` | evaluation | 创建 Evaluation Job 后 | 执行 Dataset 回归评测，写入 `evaluation_case_results`，汇总 `evaluation_jobs`，并自动生成评测报告 |
 | `check_alert_rules` | alerts | Run 评测完成后或定时触发 | 根据规则阈值检测失败率、幻觉风险、工具失败、延迟、成本等异常 |
 | `cluster_failures` | alerts | 告警生成后或定时触发 | 聚合同类失败原因，为 Alerts 和 Copilot 提供摘要 |
 | `generate_report` | reports | 用户或 Copilot 触发 | 生成评测、异常诊断或版本对比 Markdown 报告 |

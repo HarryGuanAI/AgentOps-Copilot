@@ -6,6 +6,7 @@ from app.db.session import SessionLocal
 from app.main import app
 from app.modules.evaluations.models import Dataset, DatasetCase
 from app.modules.evaluations import router as evaluations_router
+from app.modules.reports.models import Report
 from app.workers.tasks import evaluate_dataset_job
 
 
@@ -129,6 +130,23 @@ def test_evaluation_jobs_api_enqueues_and_worker_writes_case_results(monkeypatch
     assert results["total"] == 2
     assert {item["status"] for item in results["items"]} == {"passed", "failed"}
     assert any(item["risk_level"] == "high" for item in results["items"])
+
+    with SessionLocal() as session:
+        worker_report = (
+            session.query(Report)
+            .filter(
+                Report.evaluation_job_id == job_id,
+                Report.report_type == "evaluation",
+                Report.created_by == "worker",
+            )
+            .one_or_none()
+        )
+        assert worker_report is not None
+        assert worker_report.title == "评测报告：Phase 4 Dataset Job"
+        assert "Phase 4 Worker Dataset" in worker_report.content_markdown
+        assert "RAG" in worker_report.content_markdown
+        assert "通过率：50.00%" in worker_report.content_markdown
+        assert "失败样本：1" in worker_report.content_markdown
 
 
 def test_evaluation_jobs_list_returns_dataset_and_agent_summary() -> None:

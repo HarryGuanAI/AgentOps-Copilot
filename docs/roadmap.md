@@ -158,7 +158,7 @@ GET /api/v1/runs/{run_id}/evaluation
 
 目标：打通自动评测和 Dataset 回归评测。
 
-当前状态：已完成。Trace 上报成功后会触发 `run_evaluation_pipeline` 入队；Worker 任务可提取 retrieval / generation Span 中的证据，默认生成规则版 Run Evaluation，也可在 `EVALUATOR_MODE=model_real` 时调用真实 DeepSeek 评测模型，回写 Run 分数和风险等级，并根据启用的告警规则生成 Alert。后端已提供 Datasets、Dataset Cases、Evaluation Jobs 和样本级结果 API；`evaluate_dataset_job` 可执行规则版 Dataset 回归评测并写入 `evaluation_case_results`，汇总通过率、平均分、失败样本数和风险分布。前端 `/evaluations` 页面已展示 Datasets、Evaluation Jobs 和样本级结果，并提供 `verify:evaluations` 演示链路验证脚本。默认演示链路仍使用规则评测，避免外部模型和密钥依赖。
+当前状态：已完成。Trace 上报成功后会触发 `run_evaluation_pipeline` 入队；Worker 任务可提取 retrieval / generation Span 中的证据，默认生成规则版 Run Evaluation，也可在 `EVALUATOR_MODE=model_real` 时调用真实 DeepSeek 评测模型，回写 Run 分数和风险等级，并根据启用的告警规则生成 Alert。后端已提供 Datasets、Dataset Cases、Evaluation Jobs 和样本级结果 API；`evaluate_dataset_job` 可执行规则版 Dataset 回归评测并写入 `evaluation_case_results`，汇总通过率、平均分、失败样本数和风险分布，并自动生成关联 Evaluation Job 的 Markdown 评测报告。前端 `/evaluations` 页面已展示 Datasets、Evaluation Jobs、样本级结果和报告，创建任务时会明确展示当前数据集、目标 Agent 和版本，并提供 `verify:evaluations` 演示链路验证脚本。默认演示链路仍使用规则评测，避免外部模型和密钥依赖。
 
 交付物：
 
@@ -238,7 +238,7 @@ GET /api/v1/runs/{run_id}/evaluation
 
 目标：补齐主页面，形成完整产品体验。
 
-当前状态：已完成 MVP。Dashboard API 已返回核心指标、风险趋势、Agent 风险排行和最近异常；Agents API 已覆盖 Agent 列表、详情、版本和健康摘要；Alerts / Alert Rules 支持列表、详情、确认、标记解决和规则阈值更新；Reports 支持列表、Markdown 详情和保存。前端 `/overview`、`/agents`、`/alerts` 已从占位页升级为真实页面，`/evaluations` 已补充 Reports 区域，并新增 `verify:overview`、`verify:agents`、`verify:alerts` 和 `verify:reports` 演示链路验证脚本。
+当前状态：已完成 MVP。Dashboard API 已返回核心指标、风险趋势、Agent 风险排行和最近异常；Agents API 已覆盖 Agent 列表、详情、版本和健康摘要；Alerts / Alert Rules 支持列表、详情、确认、标记解决和规则阈值更新；Reports 支持列表、Markdown 详情和保存，Dataset 评测完成后由 Worker 自动生成评测报告。前端 `/overview`、`/agents`、`/alerts` 已从占位页升级为真实页面，`/evaluations` 已补充 Reports 区域、报告下载和当前任务一键生成报告入口，并新增 `verify:overview`、`verify:agents`、`verify:alerts` 和 `verify:reports` 演示链路验证脚本。
 
 交付物：
 
@@ -250,7 +250,7 @@ GET /api/v1/runs/{run_id}/evaluation
 - Rules Tab。（已用规则阈值区承载）
 - Reports API。（已完成）
 - Reports Tab。（已用 `/evaluations` Reports 区域承载）
-- Markdown 报告保存和查看。（已完成 API 保存和页面查看）
+- Markdown 报告保存和查看。（已完成 API 保存、Worker 自动评测报告、页面查看和下载）
 
 验收标准：
 

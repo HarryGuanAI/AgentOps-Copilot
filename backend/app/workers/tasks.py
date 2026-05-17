@@ -6,12 +6,15 @@ import re
 from typing import Any
 
 from sqlalchemy import delete, func, or_, select
+from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.db.session import SessionLocal
+from app.modules.agents.models import Agent, AgentVersion
 from app.modules.alerts.models import Alert, AlertRule
-from app.modules.evaluations.models import DatasetCase, Evaluation, EvaluationCaseResult, EvaluationJob
+from app.modules.evaluations.models import Dataset, DatasetCase, Evaluation, EvaluationCaseResult, EvaluationJob
 from app.modules.evaluations.model_evaluator import evaluate_run_with_real_model
+from app.modules.reports.models import Report
 from app.modules.runs.models import Run, RunEvidence, Span
 from app.shared.time import utc_now
 from app.workers.celery_app import celery_app
@@ -171,10 +174,16 @@ def evaluate_dataset_job(job_id: str) -> dict:
         if job is None:
             raise ValueError(f"Evaluation Job 不存在：{job_id}")
         if job.status == "completed":
-            case_count = session.scalar(
-                select(func.count()).select_from(EvaluationCaseResult).where(EvaluationCaseResult.job_id == job_id)
-            ) or 0
-            return {"job_id": job_id, "status": "completed", "case_count": case_count}
+            results = list(
+                session.scalars(
+                    select(EvaluationCaseResult)
+                    .where(EvaluationCaseResult.job_id == job_id)
+                    .order_by(EvaluationCaseResult.created_at.asc())
+                )
+            )
+            report = _upsert_evaluation_job_report(session, job, results)
+            session.commit()
+            return {"job_id": job_id, "status": "completed", "case_count": len(results), "report_id": report.id}
 
         job.status = "running"
         job.started_at = utc_now()
@@ -212,8 +221,9 @@ def evaluate_dataset_job(job_id: str) -> dict:
             "source": "worker_rule",
         }
         job.finished_at = utc_now()
+        report = _upsert_evaluation_job_report(session, job, results)
         session.commit()
-        return {"job_id": job_id, "status": "completed", "case_count": total}
+        return {"job_id": job_id, "status": "completed", "case_count": total, "report_id": report.id}
 
 
 @celery_app.task(name="app.workers.tasks.generate_report")
@@ -409,6 +419,135 @@ def _evaluate_dataset_case(job: EvaluationJob, case: DatasetCase) -> EvaluationC
             else "保持当前策略，并继续扩充边界样本。"
         },
     )
+
+
+def _upsert_evaluation_job_report(
+    session: Session,
+    job: EvaluationJob,
+    results: list[EvaluationCaseResult],
+) -> Report:
+    report_id = _stable_id("worker_eval_report", job.id)
+    title = f"评测报告：{job.name}"
+    content = _evaluation_job_report_markdown(session, job, results)
+    report = session.get(Report, report_id)
+    if report is None:
+        report = Report(
+            id=report_id,
+            report_type="evaluation",
+            title=title,
+            scope={
+                "source": "worker",
+                "dataset_id": job.dataset_id,
+                "evaluation_job_id": job.id,
+                "agent_id": job.agent_id,
+                "agent_version_id": job.agent_version_id,
+            },
+            content_markdown=content,
+            agent_id=job.agent_id,
+            run_id=None,
+            evaluation_job_id=job.id,
+            created_by="worker",
+        )
+        session.add(report)
+        session.flush()
+        return report
+
+    report.title = title
+    report.scope = {
+        "source": "worker",
+        "dataset_id": job.dataset_id,
+        "evaluation_job_id": job.id,
+        "agent_id": job.agent_id,
+        "agent_version_id": job.agent_version_id,
+    }
+    report.content_markdown = content
+    report.agent_id = job.agent_id
+    report.evaluation_job_id = job.id
+    report.created_by = "worker"
+    session.flush()
+    return report
+
+
+def _evaluation_job_report_markdown(
+    session: Session,
+    job: EvaluationJob,
+    results: list[EvaluationCaseResult],
+) -> str:
+    first_case = session.get(DatasetCase, results[0].dataset_case_id) if results else None
+    dataset = first_case.dataset if first_case is not None else session.get(Dataset, job.dataset_id)
+    agent = session.get(Agent, job.agent_id)
+    version = session.get(AgentVersion, job.agent_version_id) if job.agent_version_id else None
+    dataset_name = dataset.name if dataset is not None else job.dataset_id
+    agent_name = agent.name if agent is not None else job.agent_id
+    version_name = version.version if version is not None else "未指定版本"
+    pass_rate = _decimal_text(job.pass_rate)
+    average_score = _decimal_text(job.average_score)
+    failed_count = job.failed_case_count
+    risk_summary = job.risk_summary or {}
+    lines = [
+        f"# 评测报告：{job.name}",
+        "",
+        "## 任务概览",
+        f"- 数据集：{dataset_name}",
+        f"- Agent：{agent_name}",
+        f"- Agent 版本：{version_name}",
+        f"- 任务状态：{job.status}",
+        f"- 样本数：{len(results)}",
+        f"- 通过率：{pass_rate}%",
+        f"- 平均分：{average_score}",
+        f"- 失败样本：{failed_count}",
+        f"- 风险分布：低风险 {risk_summary.get('low', 0)}，中风险 {risk_summary.get('medium', 0)}，高风险 {risk_summary.get('high', 0)}",
+        "",
+        "## 样本结果摘要",
+        "| 样本 | 状态 | 分数 | 风险 | 裁判摘要 |",
+        "| --- | --- | ---: | --- | --- |",
+    ]
+    for result in results[:20]:
+        case = session.get(DatasetCase, result.dataset_case_id)
+        summary = str(result.judge_output.get("summary") or "暂无裁判摘要").replace("\n", " ")
+        lines.append(
+            "| "
+            f"{_markdown_cell(_case_title_for_report(case))} | "
+            f"{result.status} | "
+            f"{result.score} | "
+            f"{result.risk_level} | "
+            f"{_markdown_cell(summary)} |"
+        )
+    if len(results) > 20:
+        lines.append("| 其余样本 | 已省略 | - | - | 本报告仅展示前 20 条样本，完整结果请查看评测任务详情。 |")
+    lines.extend(
+        [
+            "",
+            "## Worker 结论",
+            _evaluation_report_conclusion(job, results),
+        ]
+    )
+    return "\n".join(lines)
+
+
+def _evaluation_report_conclusion(job: EvaluationJob, results: list[EvaluationCaseResult]) -> str:
+    if not results:
+        return "当前评测任务没有可用样本结果，请先确认数据集内已有样本，并重新创建或触发评测任务。"
+    if job.failed_case_count > 0:
+        return "本次评测存在失败样本，建议优先查看高风险或失败样本，并将修复后的行为纳入后续回归评测。"
+    return "本次评测样本全部通过，可继续保留该数据集作为后续版本回归基线。"
+
+
+def _case_title_for_report(case: DatasetCase | None) -> str:
+    if case is None:
+        return "未知样本"
+    payload = case.input_payload or {}
+    return str(payload.get("question") or payload.get("task") or payload.get("input") or case.id)
+
+
+def _markdown_cell(value: str) -> str:
+    return value.replace("|", "\\|").replace("\r", " ").replace("\n", " ")[:180]
+
+
+def _decimal_text(value) -> str:
+    if value is None:
+        return "未评估"
+    return f"{value:.2f}"
 
 
 def _decimal_percent(part: int, total: int) -> Decimal:
