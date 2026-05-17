@@ -33,6 +33,8 @@ assert(pageHtml.includes("证据与动作"), "Copilot 页面缺少证据与动�
 assert(pageHtml.includes("当前范围"), "Copilot 页面缺少中文范围说明");
 assert(pageHtml.includes("加入回归测试集"), "Copilot 页面缺少建议动作");
 assert(pageHtml.includes("650 元"), "Copilot 页面缺少核心无证据金额结论");
+assert(pageHtml.includes("整理诊断会话"), "Copilot 右侧诊断助手缺少会话整理快捷问题");
+assert(pageHtml.includes("下一步动作？"), "Copilot 右侧诊断助手缺少动作建议快捷问题");
 
 const sessions = await fetchJson(`${apiBaseUrl}/copilot/sessions`);
 assert(sessions.items?.some((item) => item.scope?.run_id === coreRunId), "Copilot Sessions API 缺少核心 Run 会话");

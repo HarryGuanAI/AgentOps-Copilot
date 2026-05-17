@@ -20,6 +20,20 @@ async function fetchText(url) {
 }
 
 const pageHtml = (await fetchText(`${baseUrl}/overview`)).replace(/<!--.*?-->/g, "").replace(/\s+/g, " ");
+const overview = await fetchJson(`${apiBaseUrl}/dashboard/overview`);
+const maxRiskTrend = overview.risk_trends.reduce(
+  (currentMax, item) => (item.run_count > currentMax.run_count ? item : currentMax),
+  overview.risk_trends[0]
+);
+const exampleTrend =
+  overview.risk_trends.find((item) => item.risk_level === "medium") ??
+  overview.risk_trends.find((item) => item.run_count > 0 && item.run_count < maxRiskTrend.run_count) ??
+  maxRiskTrend;
+const examplePercent = Math.min(100, Math.round((exampleTrend.run_count / Math.max(maxRiskTrend.run_count, 1)) * 100));
+const expectedMaxTrendText = `最高分组为 ${maxRiskTrend.run_count} 次${riskLabel(maxRiskTrend.risk_level)}运行`;
+const expectedExampleText = `例如${riskLabel(exampleTrend.risk_level)} ${exampleTrend.run_count} 次运行，进度约为 ${exampleTrend.run_count} / ${Math.max(maxRiskTrend.run_count, 1)}，约 ${examplePercent}%`;
+const expectedTrendBadgeText = `${exampleTrend.run_count} / ${Math.max(maxRiskTrend.run_count, 1)}，约 ${examplePercent}%`;
+
 assert(pageHtml.includes("运行健康总览"), "Overview 页面缺少运行健康总览");
 assert(pageHtml.includes("当前范围（固定）"), "Overview 页面左侧缺少固定范围说明");
 assert(pageHtml.includes("当前看板使用固定 Demo 数据口径"), "Overview 页面缺少范围不可点击说明");
@@ -27,22 +41,31 @@ assert(pageHtml.includes("控制台状态"), "Overview 页面缺少状态标签�
 assert(pageHtml.includes("总览已接入"), "Overview 页面缺少总览接入状态");
 assert(pageHtml.includes("鼠标悬停可查看指标含义"), "Overview 页面缺少指标提示说明");
 assert(pageHtml.includes("当前筛选范围内记录的运行总量"), "Overview 页面缺少总运行数含义提示");
+assert(pageHtml.includes('data-layout="responsive-overview-metrics"'), "Overview 指标卡缺少自适应布局标记");
+assert(pageHtml.includes('data-layout="adaptive-overview-panels"'), "Overview 主内容缺少自适应分栏布局标记");
 assert(pageHtml.includes("进度条表示该风险等级的运行次数占当前最高分组运行次数的比例"), "Overview 风险趋势缺少进度条算法说明");
-assert(pageHtml.includes("最高分组为 56 次未评估运行"), "Overview 风险趋势缺少最大分组说明");
-assert(pageHtml.includes("例如中风险 15 次运行，进度约为 15 / 56"), "Overview 风险趋势缺少示例说明");
+assert(pageHtml.includes(expectedMaxTrendText), "Overview 风险趋势缺少最大分组说明");
+assert(pageHtml.includes(expectedExampleText), "Overview 风险趋势缺少百分比示例说明");
+assert(pageHtml.includes(expectedTrendBadgeText), "Overview 风险趋势缺少次数与百分比标签");
+assert(pageHtml.includes('data-risk-average-score="true"'), "Overview 风险趋势缺少独立平均分标签");
+assert(pageHtml.includes("bg-amber-500") && pageHtml.includes("bg-red-500") && pageHtml.includes("bg-emerald-500"), "Overview 风险趋势缺少分层颜色");
+assert(pageHtml.includes("需要处理"), "Overview 最近异常缺少需要处理状态");
+assert(pageHtml.includes("仅供观察"), "Overview 最近异常缺少观察状态");
 assert(pageHtml.includes("查看并处理"), "Overview 最近异常缺少处理入口提示");
 assert(pageHtml.includes("/runs?run_id=demo_run_rag_shanghai_travel_hallucination"), "Overview 高风险运行缺少跳转链接");
 assert(pageHtml.includes("打开诊断助手工作区"), "Overview 右侧诊断助手缺少全屏入口说明");
 assert(pageHtml.includes("拖动左侧边缘可调整宽度"), "Overview 右侧诊断助手缺少拖拽宽度说明");
 assert(pageHtml.includes("输入你想了解的问题"), "Overview 右侧诊断助手缺少自由对话输入框");
 assert(pageHtml.includes("发送"), "Overview 右侧诊断助手缺少发送按钮");
+assert(pageHtml.includes("清空对话"), "Overview 右侧诊断助手缺少清空对话按钮");
+assert(pageHtml.includes("按 Enter 发送，Shift+Enter 换行"), "Overview 右侧诊断助手缺少键盘发送说明");
+assert(pageHtml.includes('data-chat-scroll-anchor="true"'), "Overview 右侧诊断助手缺少自动滚动锚点");
 assert(pageHtml.includes("总结当前系统状态"), "Overview 右侧诊断助手缺少快捷连续对话问题");
 assert(pageHtml.includes("聊天记录保存在当前浏览器"), "Overview 右侧诊断助手缺少长期聊天说明");
 assert(pageHtml.includes("Agent 风险排行"), "Overview 页面缺少 Agent 风险排行");
 assert(pageHtml.includes("最近异常与待处理事项"), "Overview 页面缺少最近异常区域");
 assert(pageHtml.includes("企业知识库 RAG 助手"), "Overview 页面缺少核心 RAG Agent");
 
-const overview = await fetchJson(`${apiBaseUrl}/dashboard/overview`);
 assert(overview.metrics?.total_runs >= 30, "Dashboard API 运行数不正确");
 assert(overview.metrics?.high_risk_runs >= 1, "Dashboard API 缺少高风险 Run 指标");
 assert(overview.metrics?.open_alerts >= 1, "Dashboard API 缺少 Open Alerts 指标");
@@ -56,3 +79,13 @@ assert(
 );
 
 console.log("Overview demo verification passed.");
+
+function riskLabel(value) {
+  const labels = {
+    high: "高风险",
+    medium: "中风险",
+    low: "低风险",
+    unknown: "未评估"
+  };
+  return labels[value] ?? value;
+}

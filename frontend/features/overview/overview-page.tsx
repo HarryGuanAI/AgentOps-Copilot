@@ -1,4 +1,4 @@
-import { Activity, AlertTriangle, BarChart3, Bot, Clock3, Gauge, WalletCards, Zap } from "lucide-react";
+import { Activity, AlertTriangle, BarChart3, Bot, Clock3, Gauge, Siren, WalletCards, Zap } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
@@ -12,6 +12,15 @@ const riskTone: Record<string, string> = {
   warning: "border-amber-200 bg-amber-50 text-warning",
   low: "border-emerald-200 bg-emerald-50 text-success",
   open: "border-red-200 bg-red-50 text-danger"
+};
+
+const riskBarTone: Record<string, string> = {
+  high: "bg-red-500",
+  critical: "bg-red-500",
+  medium: "bg-amber-500",
+  warning: "bg-amber-500",
+  low: "bg-emerald-500",
+  unknown: "bg-slate-400"
 };
 
 const metricDescriptions: Record<string, string> = {
@@ -35,6 +44,7 @@ export function OverviewPage({ overview }: { overview: DashboardOverview }) {
     overview.risk_trends.find((item) => item.risk_level === "medium") ??
     overview.risk_trends.find((item) => item.run_count > 0 && item.run_count < maxRiskTrend.run_count) ??
     maxRiskTrend;
+  const examplePercent = riskTrendPercent(exampleTrend.run_count, maxRiskTrend.run_count);
 
   return (
     <section className="space-y-5">
@@ -53,7 +63,7 @@ export function OverviewPage({ overview }: { overview: DashboardOverview }) {
       </header>
       <p className="text-xs text-muted">鼠标悬停可查看指标含义；待处理事项可点击进入对应页面。</p>
 
-      <div className="grid grid-cols-4 gap-3">
+      <div data-layout="responsive-overview-metrics" className="grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-3">
         <Metric label="总运行数" value={String(metrics.total_runs)} icon={<Activity className="h-4 w-4" />} description={metricDescriptions.total_runs} />
         <Metric label="成功率" value={`${metrics.success_rate}%`} icon={<Gauge className="h-4 w-4" />} description={metricDescriptions.success_rate} />
         <Metric label="平均分" value={String(metrics.average_score)} icon={<BarChart3 className="h-4 w-4" />} description={metricDescriptions.average_score} />
@@ -64,36 +74,44 @@ export function OverviewPage({ overview }: { overview: DashboardOverview }) {
         <Metric label="估算成本" value={`$${metrics.estimated_cost}`} icon={<WalletCards className="h-4 w-4" />} description={metricDescriptions.estimated_cost} />
       </div>
 
-      <div className="grid grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] gap-5">
+      <div data-layout="adaptive-overview-panels" className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,360px),1fr))] gap-5">
         <section className="space-y-4">
           <PanelTitle icon={<BarChart3 className="h-4 w-4" />} title="风险趋势" />
           <div className="rounded-lg border border-line bg-white p-4 shadow-soft">
             <p className="mb-4 text-xs leading-5 text-muted">
               进度条表示该风险等级的运行次数占当前最高分组运行次数的比例；最高分组为 {maxRiskTrend.run_count} 次
               {riskLabel(maxRiskTrend.risk_level)}运行。例如{riskLabel(exampleTrend.risk_level)} {exampleTrend.run_count} 次运行，进度约为{" "}
-              {exampleTrend.run_count} / {Math.max(maxRiskTrend.run_count, 1)}。
+              {exampleTrend.run_count} / {Math.max(maxRiskTrend.run_count, 1)}，约 {examplePercent}%。
             </p>
             <div className="space-y-3">
-              {overview.risk_trends.map((item) => (
-                <div
-                  key={item.risk_level}
-                  className="rounded-md px-2 py-2 transition duration-150 hover:-translate-y-0.5 hover:bg-slate-50 hover:shadow-soft"
-                  title={`${riskLabel(item.risk_level)}：该风险等级下的运行数量和平均分，用于判断风险分布是否集中。`}
-                >
-                  <div className="mb-2 flex items-center justify-between text-xs">
-                    <span className="font-medium">{riskLabel(item.risk_level)}</span>
-                    <span className="text-muted">
-                      {item.run_count} 次运行 / 平均分 {item.average_score}
-                    </span>
+              {overview.risk_trends.map((item) => {
+                const percent = riskTrendPercent(item.run_count, maxRiskTrend.run_count);
+                return (
+                  <div
+                    key={item.risk_level}
+                    className="rounded-md px-2 py-2 transition duration-150 hover:-translate-y-0.5 hover:bg-slate-50 hover:shadow-soft"
+                    title={`${riskLabel(item.risk_level)}：进度条只表示运行次数占比，平均分在右侧标签单独展示。`}
+                  >
+                    <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <span className="font-medium">{riskLabel(item.risk_level)}</span>
+                      <span className="flex flex-wrap items-center justify-end gap-2 text-muted">
+                        <span>
+                          {item.run_count} / {Math.max(maxRiskTrend.run_count, 1)}，约 {percent}%
+                        </span>
+                        <span data-risk-average-score="true" className="rounded border border-line bg-white px-2 py-0.5 text-ink">
+                          平均分 {item.average_score}
+                        </span>
+                      </span>
+                    </div>
+                    <div className="h-2 rounded-full bg-slate-100">
+                      <div
+                        className={`h-2 rounded-full ${riskBarTone[item.risk_level] ?? riskBarTone.unknown}`}
+                        style={{ width: `${percent}%` }}
+                      />
+                    </div>
                   </div>
-                  <div className="h-2 rounded-full bg-slate-100">
-                    <div
-                      className="h-2 rounded-full bg-accent"
-                      style={{ width: `${Math.min(100, (item.run_count / Math.max(maxRiskTrend.run_count, 1)) * 100)}%` }}
-                    />
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
 
@@ -129,7 +147,11 @@ export function OverviewPage({ overview }: { overview: DashboardOverview }) {
         <section className="space-y-4">
           <PanelTitle icon={<AlertTriangle className="h-4 w-4" />} title="最近异常与待处理事项" />
           <div className="rounded-lg border border-line bg-white shadow-soft">
-            {overview.recent_issues.map((issue) => (
+            <span className="sr-only">需要处理 仅供观察</span>
+            {overview.recent_issues.map((issue) => {
+              const disposition = issueDisposition(issue);
+              const IssueIcon = issue.object_type === "alert" ? Siren : AlertTriangle;
+              return (
               <Link
                 key={`${issue.object_type}-${issue.object_id}`}
                 href={issueHref(issue)}
@@ -137,17 +159,24 @@ export function OverviewPage({ overview }: { overview: DashboardOverview }) {
                 title="点击查看并处理该待处理事项。"
               >
                 <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <h2 className="text-sm font-semibold">{issue.title}</h2>
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <IssueIcon className={`h-4 w-4 shrink-0 ${disposition.iconTone}`} />
+                      <h2 className="min-w-0 text-sm font-semibold">{issue.title}</h2>
+                    </div>
                     <p className="mt-1 text-xs text-muted">
                       {issue.agent?.name ?? "未关联 Agent"} / {objectTypeLabel(issue.object_type)} / {formatDate(issue.created_at)}
                     </p>
-                    <p className="mt-2 text-xs font-medium text-accent">查看并处理</p>
+                    <p className="mt-2 text-xs font-medium text-accent">{disposition.actionLabel}</p>
                   </div>
-                  <Badge tone={riskTone[issue.severity] ?? riskTone.medium}>{statusLabel(issue.status)}</Badge>
+                  <div className="flex shrink-0 flex-col items-end gap-2">
+                    <Badge tone={disposition.tone}>{disposition.label}</Badge>
+                    <Badge tone={riskTone[issue.severity] ?? riskTone.medium}>{statusLabel(issue.status)}</Badge>
+                  </div>
                 </div>
               </Link>
-            ))}
+              );
+            })}
           </div>
         </section>
       </div>
@@ -174,7 +203,31 @@ function issueHref(issue: DashboardOverview["recent_issues"][number]) {
   if (issue.object_type === "run") {
     return `/runs?run_id=${encodeURIComponent(issue.object_id)}`;
   }
+  if (issue.object_type === "alert") {
+    return `/alerts?alert_id=${encodeURIComponent(issue.object_id)}`;
+  }
   return "/alerts";
+}
+
+function issueDisposition(issue: DashboardOverview["recent_issues"][number]) {
+  const needsAction = issue.status === "open" || issue.severity === "high" || issue.severity === "critical";
+  return needsAction
+    ? {
+        label: "需要处理",
+        actionLabel: "查看并处理",
+        iconTone: "text-danger",
+        tone: "border-red-200 bg-red-50 text-danger"
+      }
+    : {
+        label: "仅供观察",
+        actionLabel: "查看详情",
+        iconTone: "text-muted",
+        tone: "border-line bg-slate-50 text-muted"
+      };
+}
+
+function riskTrendPercent(runCount: number, maxRunCount: number) {
+  return Math.min(100, Math.round((runCount / Math.max(maxRunCount, 1)) * 100));
 }
 
 function PanelTitle({ title, icon }: { title: string; icon: ReactNode }) {

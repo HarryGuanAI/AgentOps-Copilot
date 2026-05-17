@@ -28,6 +28,9 @@ assert(pageHtml.includes("告警处理队列"), "Alerts 页面缺少告警处理
 assert(pageHtml.includes("规则阈值"), "Alerts 页面缺少规则阈值区域");
 assert(pageHtml.includes("RAG 高幻觉风险比例升高"), "Alerts 页面缺少核心告警");
 assert(pageHtml.includes("上海差旅住宿报销异常诊断报告"), "Alerts 页面缺少关联报告摘要");
+assert(pageHtml.includes("为什么触发？"), "Alerts 右侧诊断助手缺少触发原因快捷问题");
+assert(pageHtml.includes("优先级怎么排？"), "Alerts 右侧诊断助手缺少优先级快捷问题");
+assert(pageHtml.includes("如何处理告警？"), "Alerts 右侧诊断助手缺少处理建议快捷问题");
 
 const alerts = await fetchJson(`${apiBaseUrl}/alerts?status=open&page_size=20`);
 assert(alerts.items?.some((item) => item.id === "demo_alert_rag_amount_missing_citation"), "Alerts API 缺少核心告警");

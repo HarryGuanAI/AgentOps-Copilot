@@ -27,6 +27,9 @@ assert(pageHtml.includes("样本库"), "Evaluations 页面缺少样本库区域"
 assert(pageHtml.includes("差旅报销高风险问答集"), "Evaluations 页面缺少核心 Dataset");
 assert(pageHtml.includes("RAG v1 差旅报销回归评测"), "Evaluations 页面缺少核心 Evaluation Job");
 assert(pageHtml.includes("样本级结果"), "Evaluations 页面缺少样本级结果区域");
+assert(pageHtml.includes("总结评测任务"), "Evaluations 右侧诊断助手缺少评测快捷问题");
+assert(pageHtml.includes("失败样本在哪里？"), "Evaluations 右侧诊断助手缺少失败样本快捷问题");
+assert(pageHtml.includes("是否建议发布？"), "Evaluations 右侧诊断助手缺少发布建议快捷问题");
 
 const datasets = await fetchJson(`${apiBaseUrl}/datasets?page_size=20`);
 assert(datasets.items?.some((item) => item.id === "demo_dataset_travel_reimbursement_rag"), "Datasets API 缺少核心 Dataset");
