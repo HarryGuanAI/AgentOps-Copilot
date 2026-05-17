@@ -184,7 +184,7 @@ export function RunsWorkbench({
         <Metric label="平均延迟" value={summary.averageLatency ? `${summary.averageLatency} ms` : "-"} description="当前筛选结果的平均响应耗时，用于观察性能是否异常。" />
       </div>
 
-      <div className="grid gap-5 2xl:grid-cols-[320px_minmax(0,1fr)]">
+      <div className="grid grid-cols-[340px_minmax(0,1fr)] gap-5">
         <aside className="space-y-4">
           <FilterPanel filters={filters} onFilterChange={updateFilter} />
           <RunList
@@ -547,7 +547,7 @@ function TraceTab({ spans }: { spans: SpanItem[] }) {
   const selectedSpan = spans.find((span) => span.id === selectedSpanId) ?? spans[0];
 
   return (
-    <div className="grid gap-5 p-5 2xl:grid-cols-[230px_minmax(0,1fr)]">
+    <div className="grid grid-cols-[220px_minmax(0,1fr)] gap-5 p-5">
       <div className="min-w-0">
         <div className="mb-4 flex items-center gap-2">
           <Clock className="h-4 w-4 text-accent" />
@@ -715,7 +715,7 @@ function EvidenceTab({ evidence }: { evidence: EvidenceItem[] }) {
         </p>
       </section>
 
-      <div className="grid gap-5 2xl:grid-cols-[minmax(0,1fr)_320px]">
+      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
       <section>
         <div className="mb-4 flex items-center gap-2">
           <AlertTriangle className="h-4 w-4 text-warning" />
@@ -788,7 +788,7 @@ function EvaluationTab({ evaluation }: { evaluation: EvaluationItem | null }) {
   }
 
   return (
-    <div className="grid gap-5 p-5 2xl:grid-cols-[minmax(0,1fr)_360px]">
+    <div className="grid gap-5 p-5 xl:grid-cols-[minmax(0,1fr)_360px]">
       <section>
         <div className="mb-4 flex items-center gap-2">
           <ShieldAlert className="h-4 w-4 text-danger" />
