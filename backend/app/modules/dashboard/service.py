@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from decimal import Decimal
 
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from app.modules.agents.models import Agent
@@ -16,15 +16,18 @@ from app.modules.dashboard.schemas import (
     RiskTrendItem,
 )
 from app.modules.runs.models import Run
-from app.shared.demo_scope import exclude_demo_agents, exclude_demo_records
+from app.shared.demo_scope import HIDDEN_RUN_SOURCES, exclude_demo_agents, exclude_demo_records, exclude_demo_runs
 
 
 def dashboard_overview_response(session: Session, *, include_demo: bool = True) -> DashboardOverviewResponse:
     run_statement = select(Run).join(Agent, Agent.id == Run.agent_id)
     alert_statement = select(Alert)
     if not include_demo:
-        run_statement = run_statement.where(exclude_demo_records(Run), Run.source != "demo", exclude_demo_agents(Agent))
-        alert_statement = alert_statement.where(exclude_demo_records(Alert))
+        run_statement = run_statement.where(exclude_demo_runs(Run, Agent))
+        alert_statement = alert_statement.outerjoin(Agent, Agent.id == Alert.agent_id).where(
+            exclude_demo_records(Alert),
+            or_(Alert.agent_id.is_(None), exclude_demo_agents(Agent)),
+        )
     runs = list(session.scalars(run_statement.order_by(Run.started_at.desc())))
     alerts = list(session.scalars(alert_statement.order_by(Alert.created_at.desc())))
     return DashboardOverviewResponse(
@@ -77,11 +80,26 @@ def _risk_trends(runs: list[Run]) -> list[RiskTrendItem]:
 def _agent_risk_ranking(session: Session, *, include_demo: bool) -> list[AgentRiskRankingItem]:
     agent_statement = select(Agent)
     if not include_demo:
-        agent_statement = agent_statement.where(exclude_demo_agents(Agent))
+        has_substantive_run = (
+            select(Run.id)
+            .where(
+                Run.agent_id == Agent.id,
+                Run.source.notin_(HIDDEN_RUN_SOURCES),
+                ~Run.trace_id.like("trace_probe_%"),
+            )
+            .exists()
+        )
+        agent_statement = agent_statement.where(exclude_demo_agents(Agent), has_substantive_run)
     agents = list(session.scalars(agent_statement.order_by(Agent.name.asc())))
     ranking: list[AgentRiskRankingItem] = []
     for agent in agents:
-        runs = list(session.scalars(select(Run).where(Run.agent_id == agent.id)))
+        run_statement = select(Run).where(Run.agent_id == agent.id)
+        if not include_demo:
+            run_statement = run_statement.where(
+                Run.source.notin_(HIDDEN_RUN_SOURCES),
+                ~Run.trace_id.like("trace_probe_%"),
+            )
+        runs = list(session.scalars(run_statement))
         scored = [run for run in runs if run.overall_score is not None]
         open_alerts = session.scalar(
             select(func.count()).select_from(Alert).where(Alert.agent_id == agent.id, Alert.status == "open")

@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from app.modules.agents.models import Agent
@@ -16,7 +16,7 @@ from app.modules.alerts.schemas import (
 )
 from app.modules.runs.models import Run
 from app.shared.time import utc_now
-from app.shared.demo_scope import exclude_demo_records
+from app.shared.demo_scope import exclude_demo_agents, exclude_demo_records
 
 
 ALERT_STATUSES = {"open", "acknowledged", "resolved"}
@@ -34,7 +34,10 @@ def list_alerts(
 ) -> tuple[list[Alert], int]:
     statement = select(Alert)
     if not include_demo:
-        statement = statement.where(exclude_demo_records(Alert))
+        statement = statement.outerjoin(Agent, Agent.id == Alert.agent_id).where(
+            exclude_demo_records(Alert),
+            or_(Alert.agent_id.is_(None), exclude_demo_agents(Agent)),
+        )
     if status:
         statement = statement.where(Alert.status == status)
     if severity:
@@ -75,7 +78,10 @@ def update_alert(session: Session, alert: Alert, payload: AlertUpdateRequest) ->
 def list_alert_rules(session: Session, *, page: int, page_size: int, include_demo: bool = True) -> tuple[list[AlertRule], int]:
     base = select(AlertRule)
     if not include_demo:
-        base = base.where(exclude_demo_records(AlertRule))
+        base = base.outerjoin(Agent, Agent.id == AlertRule.agent_id).where(
+            exclude_demo_records(AlertRule),
+            or_(AlertRule.agent_id.is_(None), exclude_demo_agents(Agent)),
+        )
     statement = base.order_by(AlertRule.rule_type.asc(), AlertRule.id.asc())
     total = session.scalar(select(func.count()).select_from(base.subquery())) or 0
     items = list(session.scalars(statement.offset((page - 1) * page_size).limit(page_size)))

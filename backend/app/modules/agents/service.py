@@ -9,13 +9,22 @@ from app.modules.agents.models import Agent, AgentVersion
 from app.modules.agents.schemas import AgentHealthResponse, AgentResponse, AgentVersionResponse
 from app.modules.alerts.models import Alert
 from app.modules.runs.models import Run
-from app.shared.demo_scope import exclude_demo_agents
+from app.shared.demo_scope import HIDDEN_RUN_SOURCES, exclude_demo_agents
 
 
 def list_agents(session: Session, *, page: int, page_size: int, include_demo: bool = True) -> tuple[list[Agent], int]:
     base = select(Agent)
     if not include_demo:
-        base = base.where(exclude_demo_agents(Agent))
+        has_substantive_run = (
+            select(Run.id)
+            .where(
+                Run.agent_id == Agent.id,
+                Run.source.notin_(HIDDEN_RUN_SOURCES),
+                ~Run.trace_id.like("trace_probe_%"),
+            )
+            .exists()
+        )
+        base = base.where(exclude_demo_agents(Agent), has_substantive_run)
     statement = base.order_by(Agent.name.asc())
     total = session.scalar(select(func.count()).select_from(base.subquery())) or 0
     items = list(session.scalars(statement.offset((page - 1) * page_size).limit(page_size)))

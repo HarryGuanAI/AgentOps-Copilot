@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 from app.modules.agents.models import Agent, AgentVersion
 from app.modules.evaluations.models import Evaluation
 from app.modules.runs.models import Run, RunEvidence, Span
-from app.shared.demo_scope import exclude_demo_agents, exclude_demo_records
+from app.shared.demo_scope import exclude_demo_runs
 
 
 @dataclass(slots=True)
@@ -23,7 +23,7 @@ class RunFilters:
 
 def _apply_filters(statement: Select, filters: RunFilters) -> Select:
     if not filters.include_demo:
-        statement = statement.where(exclude_demo_records(Run), Run.source != "demo", exclude_demo_agents(Agent))
+        statement = statement.where(exclude_demo_runs(Run, Agent))
     if filters.agent_type:
         statement = statement.where(Agent.agent_type == filters.agent_type)
     if filters.agent_id:

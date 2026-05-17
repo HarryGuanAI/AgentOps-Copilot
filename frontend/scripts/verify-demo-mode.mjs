@@ -45,6 +45,17 @@ const realAgents = await fetchJson(`${apiBaseUrl}/agents?include_demo=false&page
 assert(Array.isArray(realAgents.items), "真实 Agent API 返回格式不正确");
 assert(realAgents.items.every((item) => !item.id.startsWith("demo_")), "关闭演示 API 不应返回 demo_ Agent");
 assert(realAgents.items.every((item) => item.environment !== "demo"), "关闭演示 API 不应返回 demo 环境 Agent");
+assert(
+  realAgents.items.every((item) => !["test", "sdk_verify"].includes(item.environment)),
+  "关闭演示 API 不应返回历史测试或 SDK 验证 Agent"
+);
+assert(
+  realAgents.items.every((item) =>
+    item.health.recent_runs.some((run) => !run.trace_id.startsWith("trace_probe_"))
+  ),
+  "关闭演示 API 不应返回只有探针 Trace 的 Agent"
+);
+assert(realAgents.total === 2, `关闭演示 API 应只返回 2 个真实接入 Agent，实际为 ${realAgents.total}`);
 
 const mixedAgents = await fetchJson(`${apiBaseUrl}/agents?include_demo=true&page_size=100`);
 assert(mixedAgents.items.some((item) => item.id === "demo_agent_enterprise_rag"), "打开演示 API 缺少 Demo Agent");
