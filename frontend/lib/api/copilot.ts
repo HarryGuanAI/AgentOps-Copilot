@@ -43,7 +43,7 @@ export async function streamCopilotSessionMessages(
     onMessageDelta?: (delta: string) => void;
     onEvidenceRefs?: (items: unknown[]) => void;
     onActionCreated?: (action: unknown) => void;
-    onDone?: () => void;
+    onDone?: (data: Record<string, unknown>) => void;
   },
   signal?: AbortSignal
 ) {
@@ -59,6 +59,56 @@ export async function streamCopilotSessionMessages(
     throw new Error(`SSE 请求失败：${response.status}`);
   }
 
+  await readSseStream(response, handlers);
+}
+
+export async function streamCopilotSystemChat(
+  payload: {
+    question: string;
+    scope: Record<string, unknown>;
+    sessionId?: string | null;
+    includeDemo: boolean;
+  },
+  handlers: {
+    onMessageDelta?: (delta: string) => void;
+    onEvidenceRefs?: (items: unknown[]) => void;
+    onActionCreated?: (action: unknown) => void;
+    onDone?: (data: Record<string, unknown>) => void;
+  },
+  signal?: AbortSignal
+) {
+  const response = await fetch(`${BROWSER_API_BASE}/v1/copilot/messages:stream`, {
+    method: "POST",
+    body: JSON.stringify({
+      question: payload.question,
+      scope: payload.scope,
+      session_id: payload.sessionId,
+      include_demo: payload.includeDemo
+    }),
+    headers: { "Content-Type": "application/json" },
+    cache: "no-store",
+    signal
+  });
+
+  if (!response.ok || !response.body) {
+    throw new Error(`SSE 请求失败：${response.status}`);
+  }
+
+  await readSseStream(response, handlers);
+}
+
+async function readSseStream(
+  response: Response,
+  handlers: {
+    onMessageDelta?: (delta: string) => void;
+    onEvidenceRefs?: (items: unknown[]) => void;
+    onActionCreated?: (action: unknown) => void;
+    onDone?: (data: Record<string, unknown>) => void;
+  }
+) {
+  if (!response.body) {
+    return;
+  }
   const reader = response.body.getReader();
   const decoder = new TextDecoder();
   let buffer = "";
@@ -87,7 +137,7 @@ function dispatchSseEvent(
     onMessageDelta?: (delta: string) => void;
     onEvidenceRefs?: (items: unknown[]) => void;
     onActionCreated?: (action: unknown) => void;
-    onDone?: () => void;
+    onDone?: (data: Record<string, unknown>) => void;
   }
 ) {
   const event = eventBlock
@@ -111,6 +161,6 @@ function dispatchSseEvent(
     handlers.onActionCreated?.(data);
   }
   if (event === "done") {
-    handlers.onDone?.();
+    handlers.onDone?.(data);
   }
 }

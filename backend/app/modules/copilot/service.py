@@ -2,6 +2,7 @@ from sqlalchemy.orm import Session
 
 from app.modules.copilot.orchestrator import (
     build_run_diagnosis as orchestrate_run_diagnosis,
+    build_system_chat_stream_payload as orchestrate_system_chat_stream_payload,
     confirm_add_to_regression_dataset as orchestrate_add_to_regression_dataset,
     get_session_messages as orchestrate_session_messages,
     get_session_stream_payload as orchestrate_session_stream_payload,
@@ -38,3 +39,20 @@ def get_session_messages(session: Session, session_id: str) -> CopilotSessionMes
 
 def get_session_stream_payload(session: Session, session_id: str) -> dict | None:
     return orchestrate_session_stream_payload(session, session_id)
+
+
+def build_system_chat_stream_payload(
+    session: Session,
+    *,
+    question: str,
+    scope: dict,
+    include_demo: bool,
+    session_id: str | None = None,
+) -> dict:
+    return orchestrate_system_chat_stream_payload(
+        session,
+        question=question,
+        scope=scope,
+        include_demo=include_demo,
+        session_id=session_id,
+    )

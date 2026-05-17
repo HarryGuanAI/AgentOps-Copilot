@@ -1,5 +1,6 @@
 from fastapi.testclient import TestClient
 from sqlalchemy import func, select
+from uuid import uuid4
 
 from app.db.session import SessionLocal
 from app.main import app
@@ -293,6 +294,37 @@ def test_stream_session_messages_returns_404_for_missing_session() -> None:
 
     assert response.status_code == 404
     assert response.json()["detail"] == "Copilot 会话不存在"
+
+
+def test_system_chat_stream_returns_context_grounded_answer() -> None:
+    seed_demo_data(reset_demo=True)
+    client = TestClient(app)
+    question = f"运行健康总览里的平均分和 Token 为什么是 0？{uuid4().hex}"
+
+    with client.stream(
+        "POST",
+        "/api/v1/copilot/messages:stream",
+        json={"question": question, "scope": {"page": "overview"}, "include_demo": False},
+    ) as response:
+        body = response.read().decode("utf-8")
+
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("text/event-stream")
+    assert "event: message_delta" in body
+    assert "当前真实接入范围" in body
+    assert "平均分" in body
+    assert "Token" in body
+    assert "event: done" in body
+
+    with SessionLocal() as session:
+        messages = list(
+            session.scalars(
+                select(CopilotMessage)
+                .where(CopilotMessage.content.contains(question))
+                .order_by(CopilotMessage.created_at.asc())
+            )
+        )
+        assert [message.role for message in messages] == ["user"]
 
 
 def test_confirm_add_to_regression_dataset_creates_case_and_is_idempotent() -> None:

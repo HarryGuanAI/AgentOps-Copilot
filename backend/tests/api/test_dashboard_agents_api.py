@@ -1,6 +1,9 @@
 from fastapi.testclient import TestClient
+from uuid import uuid4
 
 from app.main import app
+from app.db.session import SessionLocal
+from app.modules.agents.models import Agent
 
 
 DEMO_RAG_AGENT_ID = "demo_agent_enterprise_rag"
@@ -64,3 +67,88 @@ def test_agents_api_returns_agent_detail_versions_and_health() -> None:
     assert health["total_runs"] >= 1
     assert health["average_score"] >= 0
     assert health["recent_runs"][0]["id"]
+
+
+def test_real_overview_estimates_usage_from_spans_when_run_usage_is_missing() -> None:
+    client = TestClient(app)
+    trace_id = f"trace_real_usage_{uuid4().hex}"
+    agent_name = f"Usage Estimate RAG {uuid4().hex}"
+    payload = {
+        "run": {
+            "trace_id": trace_id,
+            "agent_name": agent_name,
+            "agent_type": "rag",
+            "agent_version": "v1",
+            "environment": "dev",
+            "integration_type": "http",
+            "model_name": "deepseek-chat",
+            "user_input": "请总结费用报销制度中差旅住宿和发票要求。",
+            "status": "success",
+            "started_at": "2026-05-17T08:00:00Z",
+            "ended_at": "2026-05-17T08:00:02Z",
+            "metadata": {"request_id": "usage-estimate-test"},
+        },
+        "spans": [
+            {
+                "span_id": "retrieval-1",
+                "span_type": "retrieval",
+                "name": "pgvector_hybrid_search",
+                "status": "success",
+                "started_at": "2026-05-17T08:00:00Z",
+                "ended_at": "2026-05-17T08:00:01Z",
+                "input_payload": {"query": "差旅住宿 发票 要求", "top_k": 5},
+                "output_payload": {
+                    "documents": [
+                        {
+                            "title": "费用报销与差旅管理制度",
+                            "content": "住宿报销需要酒店发票、出差审批单和行程记录。",
+                        }
+                    ]
+                },
+            },
+            {
+                "span_id": "generation-1",
+                "span_type": "generation",
+                "name": "deepseek_stream_chat",
+                "status": "success",
+                "started_at": "2026-05-17T08:00:01Z",
+                "ended_at": "2026-05-17T08:00:02Z",
+                "input_payload": {"prompt": "基于检索证据回答用户问题"},
+                "output_payload": {"answer": "差旅住宿报销需要酒店发票、出差审批单和行程记录。"},
+            },
+        ],
+    }
+
+    try:
+        ingest_response = client.post(
+            "/api/v1/ingest/traces",
+            json=payload,
+            headers={"X-AgentOps-Api-Key": "change-me"},
+        )
+        assert ingest_response.status_code == 202
+
+        overview_response = client.get("/api/v1/dashboard/overview?include_demo=false")
+
+        assert overview_response.status_code == 200
+        metrics = overview_response.json()["metrics"]
+        assert metrics["total_tokens"] > 0
+        assert float(metrics["estimated_cost"]) > 0
+        assert metrics["average_score"] is None
+        assert any(
+            item["risk_level"] == "unknown" and item["average_score"] is None
+            for item in overview_response.json()["risk_trends"]
+        )
+
+        agent_id = ingest_response.json()["agent"]["id"]
+        agent_response = client.get(f"/api/v1/agents/{agent_id}")
+        assert agent_response.status_code == 200
+        health = agent_response.json()["health"]
+        assert health["total_tokens"] > 0
+        assert float(health["estimated_cost"]) > 0
+        assert health["average_score"] is None
+    finally:
+        with SessionLocal() as session:
+            agent = session.query(Agent).filter(Agent.name == agent_name).first()
+            if agent is not None:
+                session.delete(agent)
+                session.commit()

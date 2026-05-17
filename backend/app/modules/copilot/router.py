@@ -9,6 +9,7 @@ from app.db.session import get_db
 from app.modules.copilot.schemas import (
     ConfirmRegressionDatasetRequest,
     CopilotActionConfirmResponse,
+    CopilotChatStreamRequest,
     CopilotSessionListResponse,
     CopilotSessionMessagesResponse,
     CopilotStreamRequest,
@@ -17,6 +18,7 @@ from app.modules.copilot.schemas import (
 )
 from app.modules.copilot.service import (
     build_run_diagnosis,
+    build_system_chat_stream_payload,
     confirm_add_to_regression_dataset,
     list_sessions,
     get_session_messages,
@@ -82,6 +84,21 @@ def stream_session_messages(
     if stream_payload is None:
         raise HTTPException(status_code=404, detail="Copilot 会话不存在")
 
+    return StreamingResponse(_sse_events(stream_payload), media_type="text/event-stream")
+
+
+@router.post("/messages:stream")
+def stream_system_chat_messages(
+    payload: CopilotChatStreamRequest,
+    db: Session = Depends(get_db),
+) -> StreamingResponse:
+    stream_payload = build_system_chat_stream_payload(
+        db,
+        question=payload.question,
+        scope=payload.scope,
+        include_demo=payload.include_demo,
+        session_id=payload.session_id,
+    )
     return StreamingResponse(_sse_events(stream_payload), media_type="text/event-stream")
 
 

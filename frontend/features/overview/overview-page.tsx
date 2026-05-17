@@ -70,7 +70,7 @@ export function OverviewPage({ overview, demoModeEnabled }: { overview: Dashboar
       <div data-layout="responsive-overview-metrics" className="grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-3">
         <Metric label="总运行数" value={String(metrics.total_runs)} icon={<Activity className="h-4 w-4" />} description={metricDescriptions.total_runs} />
         <Metric label="成功率" value={`${metrics.success_rate}%`} icon={<Gauge className="h-4 w-4" />} description={metricDescriptions.success_rate} />
-        <Metric label="平均分" value={String(metrics.average_score)} icon={<BarChart3 className="h-4 w-4" />} description={metricDescriptions.average_score} />
+        <Metric label="平均分" value={formatScore(metrics.average_score)} icon={<BarChart3 className="h-4 w-4" />} description={metricDescriptions.average_score} />
         <Metric label="高风险运行" value={String(metrics.high_risk_runs)} icon={<AlertTriangle className="h-4 w-4" />} description={metricDescriptions.high_risk_runs} />
         <Metric label="待处理告警" value={String(metrics.open_alerts)} icon={<Zap className="h-4 w-4" />} description={metricDescriptions.open_alerts} />
         <Metric label="平均延迟" value={`${metrics.average_latency_ms}ms`} icon={<Clock3 className="h-4 w-4" />} description={metricDescriptions.average_latency_ms} />
@@ -103,7 +103,7 @@ export function OverviewPage({ overview, demoModeEnabled }: { overview: Dashboar
                           {item.run_count} / {Math.max(maxRiskTrend.run_count, 1)}，约 {percent}%
                         </span>
                         <span data-risk-average-score="true" className="rounded border border-line bg-white px-2 py-0.5 text-ink">
-                          平均分 {item.average_score}
+                          平均分 {formatScore(item.average_score)}
                         </span>
                       </span>
                     </div>
@@ -141,7 +141,7 @@ export function OverviewPage({ overview, demoModeEnabled }: { overview: Dashboar
                 <div className="mt-4 grid grid-cols-3 gap-2 text-xs">
                   <MiniStat label="运行次数" value={String(item.total_runs)} />
                   <MiniStat label="待处理告警" value={String(item.open_alerts)} />
-                  <MiniStat label="平均分" value={String(item.average_score)} />
+                  <MiniStat label="平均分" value={formatScore(item.average_score)} />
                 </div>
               </article>
             ))}
@@ -201,6 +201,10 @@ function Metric({ label, value, icon, description }: { label: string; value: str
       <p className="mt-2 text-2xl font-semibold">{value}</p>
     </div>
   );
+}
+
+function formatScore(score: number | null) {
+  return score === null ? "未评估" : String(score);
 }
 
 function issueHref(issue: DashboardOverview["recent_issues"][number]) {

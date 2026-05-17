@@ -15,7 +15,7 @@ export type AgentHealth = {
   agent_id: string;
   total_runs: number;
   success_rate: number;
-  average_score: number;
+  average_score: number | null;
   high_risk_runs: number;
   open_alerts: number;
   average_latency_ms: number;

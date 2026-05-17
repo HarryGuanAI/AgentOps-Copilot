@@ -9,6 +9,7 @@ from app.modules.agents.models import Agent, AgentVersion
 from app.modules.agents.schemas import AgentHealthResponse, AgentResponse, AgentVersionResponse
 from app.modules.alerts.models import Alert
 from app.modules.runs.models import Run
+from app.modules.runs.usage import usage_cost_for_run, usage_tokens_for_run
 from app.shared.demo_scope import HIDDEN_RUN_SOURCES, exclude_demo_agents
 
 
@@ -94,8 +95,8 @@ def agent_health_response(session: Session, agent_id: str) -> AgentHealthRespons
     successful_runs = sum(1 for run in runs if run.status == "success")
     scored_runs = [run for run in runs if run.overall_score is not None]
     latency_values = [run.latency_ms for run in runs if run.latency_ms is not None]
-    total_tokens = sum(run.total_tokens or 0 for run in runs)
-    estimated_cost = sum((run.estimated_cost or Decimal("0")) for run in runs)
+    total_tokens = sum(usage_tokens_for_run(run) for run in runs)
+    estimated_cost = sum((usage_cost_for_run(run) for run in runs), Decimal("0"))
     open_alerts = session.scalar(
         select(func.count()).select_from(Alert).where(Alert.agent_id == agent_id, Alert.status == "open")
     ) or 0
@@ -118,7 +119,7 @@ def agent_health_response(session: Session, agent_id: str) -> AgentHealthRespons
         success_rate=round((successful_runs / total_runs) * 100, 2) if total_runs else 0,
         average_score=round(sum(run.overall_score or 0 for run in scored_runs) / len(scored_runs), 2)
         if scored_runs
-        else 0,
+        else None,
         high_risk_runs=sum(1 for run in runs if run.risk_level == "high"),
         open_alerts=open_alerts,
         average_latency_ms=round(sum(latency_values) / len(latency_values)) if latency_values else 0,

@@ -1,6 +1,6 @@
 from typing import Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class RunDiagnosisRequest(BaseModel):
@@ -44,6 +44,13 @@ class ConfirmRegressionDatasetRequest(BaseModel):
 
 class CopilotStreamRequest(BaseModel):
     question: str | None = None
+
+
+class CopilotChatStreamRequest(BaseModel):
+    question: str
+    scope: dict = Field(default_factory=dict)
+    session_id: str | None = None
+    include_demo: bool = True
 
 
 class DatasetCaseSummary(BaseModel):

@@ -11,7 +11,7 @@ class AgentSummary(BaseModel):
 class DashboardMetrics(BaseModel):
     total_runs: int
     success_rate: float
-    average_score: float
+    average_score: float | None
     high_risk_runs: int
     open_alerts: int
     average_latency_ms: int
@@ -22,7 +22,7 @@ class DashboardMetrics(BaseModel):
 class RiskTrendItem(BaseModel):
     risk_level: str
     run_count: int
-    average_score: float
+    average_score: float | None
 
 
 class AgentRiskRankingItem(BaseModel):
@@ -30,7 +30,7 @@ class AgentRiskRankingItem(BaseModel):
     total_runs: int
     high_risk_runs: int
     open_alerts: int
-    average_score: float
+    average_score: float | None
 
 
 class RecentIssueItem(BaseModel):

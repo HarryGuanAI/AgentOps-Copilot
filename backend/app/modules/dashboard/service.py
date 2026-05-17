@@ -16,6 +16,7 @@ from app.modules.dashboard.schemas import (
     RiskTrendItem,
 )
 from app.modules.runs.models import Run
+from app.modules.runs.usage import usage_cost_for_run, usage_tokens_for_run
 from app.shared.demo_scope import HIDDEN_RUN_SOURCES, exclude_demo_agents, exclude_demo_records, exclude_demo_runs
 
 
@@ -43,14 +44,14 @@ def _metrics(runs: list[Run], alerts: list[Alert]) -> DashboardMetrics:
     successful_runs = sum(1 for run in runs if run.status == "success")
     scored_runs = [run for run in runs if run.overall_score is not None]
     latency_values = [run.latency_ms for run in runs if run.latency_ms is not None]
-    total_tokens = sum(run.total_tokens or 0 for run in runs)
-    estimated_cost = sum((run.estimated_cost or Decimal("0")) for run in runs)
+    total_tokens = sum(usage_tokens_for_run(run) for run in runs)
+    estimated_cost = sum((usage_cost_for_run(run) for run in runs), Decimal("0"))
     return DashboardMetrics(
         total_runs=total_runs,
         success_rate=round((successful_runs / total_runs) * 100, 2) if total_runs else 0,
         average_score=round(sum(run.overall_score or 0 for run in scored_runs) / len(scored_runs), 2)
         if scored_runs
-        else 0,
+        else None,
         high_risk_runs=sum(1 for run in runs if run.risk_level == "high"),
         open_alerts=sum(1 for alert in alerts if alert.status == "open"),
         average_latency_ms=round(sum(latency_values) / len(latency_values)) if latency_values else 0,
@@ -71,7 +72,7 @@ def _risk_trends(runs: list[Run]) -> list[RiskTrendItem]:
             RiskTrendItem(
                 risk_level=level,
                 run_count=len(grouped),
-                average_score=round(sum(run.overall_score or 0 for run in scored) / len(scored), 2) if scored else 0,
+                average_score=round(sum(run.overall_score or 0 for run in scored) / len(scored), 2) if scored else None,
             )
         )
     return items
@@ -110,7 +111,7 @@ def _agent_risk_ranking(session: Session, *, include_demo: bool) -> list[AgentRi
                 total_runs=len(runs),
                 high_risk_runs=sum(1 for run in runs if run.risk_level == "high"),
                 open_alerts=open_alerts,
-                average_score=round(sum(run.overall_score or 0 for run in scored) / len(scored), 2) if scored else 0,
+                average_score=round(sum(run.overall_score or 0 for run in scored) / len(scored), 2) if scored else None,
             )
         )
     return sorted(ranking, key=lambda item: (item.high_risk_runs, item.open_alerts), reverse=True)

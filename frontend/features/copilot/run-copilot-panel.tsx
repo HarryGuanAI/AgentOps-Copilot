@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
-import { confirmAddToRegressionDataset, diagnoseRun, streamCopilotSessionMessages } from "@/lib/api/copilot";
+import { confirmAddToRegressionDataset, diagnoseRun, streamCopilotSessionMessages, streamCopilotSystemChat } from "@/lib/api/copilot";
 import type { CopilotActionConfirmResult, RunDiagnosis } from "@/lib/types/copilot";
 import { evidenceTypeLabel, statusLabel } from "@/lib/ui-labels";
 
@@ -293,6 +293,9 @@ function DefaultCopilotPanel({ demoModeEnabled }: { demoModeEnabled: boolean }) 
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>(defaultOverviewMessages);
   const [input, setInput] = useState("");
+  const [sessionId, setSessionId] = useState<string | null>(null);
+  const [isStreaming, setIsStreaming] = useState(false);
+  const [chatError, setChatError] = useState<string | null>(null);
   const quickQuestionsForPage = pageQuickQuestions[pathname] ?? overviewQuickQuestions;
   const storageKey = chatStorageKey(pathname);
 
@@ -320,24 +323,72 @@ function DefaultCopilotPanel({ demoModeEnabled }: { demoModeEnabled: boolean }) 
     messagesEndRef.current?.scrollIntoView({ block: "end" });
   }, [messages]);
 
-  function submitQuestion(question: string) {
+  async function submitQuestion(question: string) {
     const normalizedQuestion = question.trim();
-    if (!normalizedQuestion) {
+    if (!normalizedQuestion || isStreaming) {
       return;
     }
 
+    const userMessageId = `user-${Date.now()}`;
+    const assistantMessageId = `assistant-${Date.now()}`;
     const userMessage: ChatMessage = {
-      id: `user-${Date.now()}`,
+      id: userMessageId,
       role: "user",
       content: normalizedQuestion
     };
-    const assistantMessage = buildOverviewAssistantReply(normalizedQuestion);
+    const assistantMessage: ChatMessage = {
+      id: assistantMessageId,
+      role: "assistant",
+      content: ""
+    };
     setMessages((current) => [...current, userMessage, assistantMessage]);
     setInput("");
+    setChatError(null);
+    setIsStreaming(true);
+
+    const abortController = new AbortController();
+    try {
+      await streamCopilotSystemChat(
+        {
+          question: normalizedQuestion,
+          scope: { page: pathname, data_range: demoModeEnabled ? "demo_and_real" : "real" },
+          sessionId,
+          includeDemo: demoModeEnabled
+        },
+        {
+          onMessageDelta: (delta) => {
+            setMessages((current) =>
+              current.map((message) =>
+                message.id === assistantMessageId
+                  ? { ...message, content: message.content ? `${message.content}\n\n${delta}` : delta }
+                  : message
+              )
+            );
+          },
+          onDone: (data) => {
+            if (typeof data.session_id === "string") {
+              setSessionId(data.session_id);
+            }
+          }
+        },
+        abortController.signal
+      );
+    } catch {
+      setChatError("诊断助手暂时无法连接后端流式接口，请稍后重试。");
+      setMessages((current) =>
+        current.map((message) =>
+          message.id === assistantMessageId ? { ...message, content: "诊断助手暂时无法生成回答，请稍后重试。" } : message
+        )
+      );
+    } finally {
+      setIsStreaming(false);
+    }
   }
 
   function clearMessages() {
     setMessages(defaultOverviewMessages);
+    setSessionId(null);
+    setChatError(null);
     window.localStorage.removeItem(storageKey);
   }
 
@@ -372,6 +423,7 @@ function DefaultCopilotPanel({ demoModeEnabled }: { demoModeEnabled: boolean }) 
             key={question}
             type="button"
             onClick={() => submitQuestion(question)}
+            disabled={isStreaming}
             className="rounded-md border border-line bg-slate-50 px-3 py-2 text-xs font-medium text-ink transition hover:border-accent/50 hover:text-accent"
           >
             {question}
@@ -390,7 +442,9 @@ function DefaultCopilotPanel({ demoModeEnabled }: { demoModeEnabled: boolean }) 
             }
           >
             <p className="text-xs font-semibold text-muted">{message.role === "assistant" ? "诊断助手" : "你"}</p>
-            <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-ink">{message.content}</p>
+            <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-ink">
+              {message.content || (message.role === "assistant" && isStreaming ? "正在分析系统数据..." : "")}
+            </p>
             {message.actions?.length ? (
               <div className="mt-3 flex flex-wrap gap-2">
                 {message.actions.map((action) => (
@@ -406,6 +460,7 @@ function DefaultCopilotPanel({ demoModeEnabled }: { demoModeEnabled: boolean }) 
             ) : null}
           </article>
         ))}
+        {chatError ? <p className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-danger">{chatError}</p> : null}
         <div ref={messagesEndRef} data-chat-scroll-anchor="true" />
       </div>
 
@@ -436,8 +491,8 @@ function DefaultCopilotPanel({ demoModeEnabled }: { demoModeEnabled: boolean }) 
         </label>
         <div className="flex flex-wrap items-center gap-2">
           <button type="submit" className="inline-flex items-center gap-2 rounded-md bg-ink px-3 py-2 text-xs font-semibold text-white transition hover:bg-ink/90">
-            <Send className="h-3.5 w-3.5" />
-            发送
+            {isStreaming ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
+            {isStreaming ? "生成中" : "发送"}
           </button>
           <button
             type="button"

@@ -68,7 +68,7 @@ export function AgentsPage({
                   </div>
                   <div className="mt-4 grid grid-cols-4 gap-2 text-xs">
                     <MiniStat label="当前版本" value={agent.current_version?.version ?? "-"} />
-                    <MiniStat label="平均分" value={String(agent.health.average_score)} />
+                    <MiniStat label="平均分" value={formatScore(agent.health.average_score)} />
                     <MiniStat label="成功率" value={`${agent.health.success_rate}%`} />
                     <MiniStat label="高风险" value={String(agent.health.high_risk_runs)} />
                   </div>
@@ -165,6 +165,10 @@ function MiniStat({ label, value }: { label: string; value: string }) {
       </p>
     </div>
   );
+}
+
+function formatScore(score: number | null) {
+  return score === null ? "未评估" : String(score);
 }
 
 function Badge({ children }: { children: ReactNode }) {

@@ -24,6 +24,7 @@ from app.modules.copilot.schemas import (
     RunDiagnosisResponse,
     SuggestedAction,
 )
+from app.modules.dashboard.service import dashboard_overview_response
 from app.modules.evaluations.models import Dataset, DatasetCase
 from app.modules.runs import repository as runs_repository
 from app.modules.runs.models import Run, Span
@@ -230,6 +231,47 @@ def get_session_stream_payload(session: Session, session_id: str) -> dict | None
     }
 
 
+def build_system_chat_stream_payload(
+    session: Session,
+    *,
+    question: str,
+    scope: dict,
+    include_demo: bool,
+    session_id: str | None = None,
+) -> dict:
+    session_record = _get_or_create_system_chat_session(session, question, scope, session_id)
+    user_message = CopilotMessage(
+        id=_new_id("message"),
+        session_id=session_record.id,
+        role="user",
+        content=question,
+        scope=scope,
+        evidence_refs=[],
+        action_refs=[],
+    )
+    assistant_message = CopilotMessage(
+        id=_new_id("message"),
+        session_id=session_record.id,
+        role="assistant",
+        content=_system_chat_answer(session, question=question, include_demo=include_demo),
+        scope=scope,
+        evidence_refs=[],
+        action_refs=[],
+    )
+    session_record.updated_at = utc_now()
+    session.add_all([user_message, assistant_message])
+    session.commit()
+    session.refresh(session_record)
+    session.refresh(assistant_message)
+    return {
+        "session_id": session_record.id,
+        "message_id": assistant_message.id,
+        "content": assistant_message.content,
+        "evidence_refs": [],
+        "actions": [],
+    }
+
+
 def _session_summary(session: Session, session_record: CopilotSession) -> CopilotSessionSummary:
     messages = list(
         session.scalars(
@@ -259,6 +301,69 @@ def _session_summary(session: Session, session_record: CopilotSession) -> Copilo
         last_message_preview=_preview(last_message.content) if last_message else None,
         created_at=session_record.created_at.isoformat(),
         updated_at=session_record.updated_at.isoformat(),
+    )
+
+
+def _get_or_create_system_chat_session(
+    session: Session,
+    question: str,
+    scope: dict,
+    session_id: str | None,
+) -> CopilotSession:
+    if session_id:
+        existing = session.get(CopilotSession, session_id)
+        if existing is not None:
+            return existing
+    session_record = CopilotSession(
+        id=_new_id("session"),
+        title=f"系统问答：{_preview(question, 40)}",
+        scope=scope,
+    )
+    session.add(session_record)
+    session.flush()
+    return session_record
+
+
+def _system_chat_answer(session: Session, *, question: str, include_demo: bool) -> str:
+    overview = dashboard_overview_response(session, include_demo=include_demo)
+    metrics = overview.metrics
+    scope_label = "Demo + 真实接入范围" if include_demo else "当前真实接入范围"
+    score_text = f"{metrics.average_score}" if metrics.average_score is not None else "未评估"
+    trend_text = "、".join(
+        f"{item.risk_level} {item.run_count} 次，平均分 {item.average_score if item.average_score is not None else '未评估'}"
+        for item in overview.risk_trends
+    ) or "暂无运行趋势"
+    top_agents = "、".join(
+        f"{item.agent.name}：运行 {item.total_runs} 次，高风险 {item.high_risk_runs}，待处理告警 {item.open_alerts}"
+        for item in overview.agent_risk_ranking[:3]
+    ) or "暂无 Agent 数据"
+
+    normalized = question.lower()
+    base = (
+        f"{scope_label}下，总运行数 {metrics.total_runs}，成功率 {metrics.success_rate}%，"
+        f"平均分 {score_text}，高风险运行 {metrics.high_risk_runs}，待处理告警 {metrics.open_alerts}，"
+        f"Token {metrics.total_tokens}，估算成本 ${metrics.estimated_cost}。"
+    )
+    if "token" in normalized or "成本" in question or "平均分" in question or "未评估" in question:
+        return (
+            f"{base}\n\n"
+            "平均分只有在 Run 已产生评测分数后才会计算；如果真实接入 Run 暂无 evaluation，就显示为未评估。"
+            "Token 和估算成本优先使用上报字段；没有上报时，系统会根据 Run 输入和 Span 输入输出摘要做保守估算，"
+            "用于总览趋势观察，不等同于云厂商账单。"
+        )
+    if "高风险" in question or "告警" in question:
+        return (
+            f"{base}\n\n"
+            "高风险运行统计来自 `risk_level=high` 的 Run；待处理告警统计来自仍处于 open 状态的 Alert。"
+            "如果这两个值为 0，表示当前筛选范围内还没有被评估或规则判定出的高风险项和待处理告警。"
+        )
+    if "趋势" in question or "排行" in question:
+        return f"{base}\n\n风险趋势：{trend_text}。\n\nAgent 排行：{top_agents}。"
+    return (
+        f"{base}\n\n"
+        f"风险趋势：{trend_text}。\n\n"
+        f"Agent 排行：{top_agents}。\n\n"
+        "你可以继续追问某个指标、某个 Agent、某条运行或某类告警，我会基于本系统当前数据继续回答。"
     )
 
 

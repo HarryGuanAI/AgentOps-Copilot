@@ -20,7 +20,7 @@ class AgentHealthResponse(BaseModel):
     agent_id: str
     total_runs: int
     success_rate: float
-    average_score: float
+    average_score: float | None
     high_risk_runs: int
     open_alerts: int
     average_latency_ms: int
