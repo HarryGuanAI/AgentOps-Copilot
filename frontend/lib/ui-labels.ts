@@ -88,7 +88,10 @@ const objectTypeLabels: Record<string, string> = {
 const sourceLabels: Record<string, string> = {
   custom: "手动维护",
   from_run: "来自运行",
-  manual: "手动创建"
+  manual: "手动创建",
+  test: "测试数据",
+  api: "API 创建",
+  copilot: "诊断助手"
 };
 
 const actionTypeLabels: Record<string, string> = {
