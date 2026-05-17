@@ -40,6 +40,7 @@ AgentOps Copilot 是一个面向企业 AI Agent 的可观测、自动评测与�
 - [开发里程碑](docs/roadmap.md)
 - [部署指南](docs/deployment-guide.md)
 - [SDK 接入指南](docs/sdk-integration-guide.md)
+- [真实 Agent 接入协调指南](docs/real-agent-integration-guide.md)
 - [Demo 演示脚本](docs/demo-script.md)
 
 已创建的工程骨架：
