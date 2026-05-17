@@ -597,6 +597,19 @@ function buildOverviewAssistantReply(question: string): ChatMessage {
     };
   }
 
+  if (normalizedQuestion.includes("规则") || normalizedQuestion.includes("阈值") || normalizedQuestion.includes("启用规则")) {
+    return {
+      id: baseId,
+      role: "assistant",
+      content:
+        "启用规则就是系统正在值班的告警条件。规则设置在告警中心下方的「规则阈值」区域：那里能看到每条规则监控什么指标、看多长时间窗口、超过什么阈值会触发、触发后是什么严重级别。当前页面先提供查看和解释，修改规则走后端 PATCH /api/v1/alert-rules/{rule_id}；如果真实视图启用规则是 0，就说明真实范围还没有正在运行的告警规则，可以先打开演示功能看内置规则样例。",
+      actions: [
+        { href: "/alerts", label: "查看规则阈值" },
+        { href: "/copilot", label: "继续问规则配置" }
+      ]
+    };
+  }
+
   if (normalizedQuestion.includes("诊断会话") || normalizedQuestion.includes("动作待确认") || normalizedQuestion.includes("下一步动作")) {
     return {
       id: baseId,
@@ -628,7 +641,7 @@ function buildOverviewAssistantReply(question: string): ChatMessage {
       id: baseId,
       role: "assistant",
       content:
-        "高风险运行集中在知识库问答案例，核心问题是回答给出了 650 元等具体金额，但证据中没有上海住宿上限。你可以进入运行追踪查看运行轨迹、证据与引用、评测结果。",
+        "高风险次数要看占比和集中度，不是只看数字本身。少量高风险如果集中在同一个 Agent、同一类问题或同一条流程规则上，就应该优先处理；如果分散且没有 open 告警，可以先作为质量改进项跟踪。建议进入运行追踪筛选高风险运行，确认是 RAG 证据缺失、引用不足，还是 Workflow 审批/工具调用问题，再把可复现样本加入回归测试集。",
       actions: [
         { href: "/runs?run_id=demo_run_rag_shanghai_travel_hallucination", label: "打开核心高风险运行" },
         { href: "/evaluations", label: "查看评测中心" }

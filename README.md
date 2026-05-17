@@ -290,6 +290,8 @@ docker compose exec backend python scripts/seed_demo_data.py --reset-demo
 - `/overview` 和 `/agents` 中高风险为 0 的 Agent 使用“无高风险运行”的中性表达，不再用绿色 `高风险 0`，避免把“无风险项”误解为一个绿色风险标签。
 - Copilot 规则诊断器已按 Agent 类型区分诊断口径：RAG 关注 retrieval、citation 和 evidence，Workflow 关注 workflow_node、tool_call、approval 和 checkpoint。
 - 告警中心中的“待处理告警”表示 `status=open` 的处理事项，“紧急告警”表示 `severity=critical` 的事项，“启用规则”表示当前正在运行的告警规则。告警不是高风险本身，而是由高风险、失败率、延迟、成本或引用缺失等规则条件触发的治理队列。
+- 告警规则在 `/alerts` 页面下方“规则阈值”区域查看；当前后端可通过 `PATCH /api/v1/alert-rules/{rule_id}` 调整 `enabled`、`thresholds`、`window_minutes` 和 `severity`。真实接入视图中“启用规则”为 0 表示当前筛选范围没有正在生效的规则，并不表示高风险检测失效。
 - 诊断助手工作区中的会话是历史诊断会话，可点击切换；提示词库是可复用问题模板；证据与动作面板记录助手回答引用的依据和需要人工确认的操作。
+- 诊断助手的系统问答不只复述指标，会按 Agent 管理员视角解释风险水平、数据占比、是否需要立刻处理，以及下一步应查看的页面和处理动作。
 
 新窗口接手时可直接阅读 [交接提示词](docs/handoff-next-window.md)，其中包含当前状态、验证命令和后续优化方向。

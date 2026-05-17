@@ -137,13 +137,13 @@ Alerts 页包含 Alerts 和 Rules 两个 Tab，分别用于查看异常告警事
 
 Alerts Tab 展示标题、严重级别、状态、触发时间、关联 Agent、关联 Run、规则类型、证据摘要、负责人和建议动作。
 
-Rules Tab 支持查看内置规则、启用或禁用规则、调整阈值、调整时间窗口和设置默认严重级别。第一版不做完整规则条件编辑器。
+Rules Tab 支持查看内置规则、启用或禁用规则、调整阈值、调整时间窗口和设置默认严重级别。前端页面对应“规则阈值”区域，当前可视化编辑入口仍在规划中；后端修改入口为 `PATCH /api/v1/alert-rules/{rule_id}`，可调整 `enabled`、`thresholds`、`window_minutes` 和 `severity`。第一版不做完整规则条件编辑器。
 
 告警状态支持 open、acknowledged 和 resolved。第一版支持确认告警和标记解决，负责人分配和评论后续再做。
 
 页面指标口径为：待处理告警表示 `status=open`，紧急告警表示 `severity=critical`，启用规则表示当前正在运行的告警规则。
 
-Alerts 页 Copilot 根据当前 Tab 提供告警解释、处理建议和规则优化问题。
+Alerts 页 Copilot 根据当前 Tab 提供告警解释、处理建议和规则优化问题。对于“高风险次数是什么水平”“启用规则在哪里设置”这类系统问题，回答应采用 Agent 管理员口吻：解释指标含义、当前占比、是否需要处理、建议查看的页面，以及规则设置入口。
 
 ## Copilot 全屏诊断页
 

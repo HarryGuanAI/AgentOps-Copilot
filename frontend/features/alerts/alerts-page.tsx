@@ -79,6 +79,20 @@ export function AlertsPage({
         </p>
       </div>
 
+      <div
+        className="explainable-card rounded-lg border border-line bg-white p-4 text-sm leading-6 shadow-soft"
+        data-hint="这里说明告警规则的设置位置，以及当前版本可通过页面查看、通过 API 修改规则。"
+      >
+        <p className="font-semibold text-ink">规则在哪里设置？</p>
+        <p className="mt-1 text-muted">
+          告警规则在本页下方的「规则阈值」区域查看。每张规则卡片会展示监控指标、时间窗口、阈值、严重级别和适用范围。
+        </p>
+        <p className="mt-1 text-muted">
+          修改规则入口当前是后端 API：<span className="font-mono text-ink">PATCH /api/v1/alert-rules/{"{rule_id}"}</span>，
+          可调整 enabled、thresholds、window_minutes 和 severity。真实接入视图如果显示启用规则为 0，表示当前真实范围还没有正在运行的告警规则。
+        </p>
+      </div>
+
       <div className="grid grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] gap-5">
         <section className="space-y-4">
           <PanelTitle icon={<BellRing className="h-4 w-4" />} title="告警处理队列" />
@@ -116,6 +130,15 @@ export function AlertsPage({
 
           <PanelTitle icon={<SlidersHorizontal className="h-4 w-4" />} title="规则阈值" />
           <div className="grid gap-3">
+            {rules.length === 0 ? (
+              <div className="rounded-lg border border-line bg-white p-4 text-sm leading-6 text-muted shadow-soft">
+                <p className="font-semibold text-ink">当前没有可展示的告警规则。</p>
+                <p className="mt-1">
+                  真实接入视图会隐藏 Demo 和测试规则；如果需要先看规则样例，可以打开演示功能。生产规则可通过 Alert Rules API
+                  创建或调整，后续可在这里补充可视化编辑入口。
+                </p>
+              </div>
+            ) : null}
             {rules.map((rule) => (
               <article
                 key={rule.id}

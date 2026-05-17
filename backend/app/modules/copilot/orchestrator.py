@@ -348,6 +348,19 @@ def _system_chat_answer(session: Session, *, question: str, include_demo: bool) 
         f"平均分 {score_text}，高风险运行 {metrics.high_risk_runs}，待处理告警 {metrics.open_alerts}，"
         f"Token {metrics.total_tokens}，估算成本 ${metrics.estimated_cost}。"
     )
+    high_risk_ratio = (metrics.high_risk_runs / metrics.total_runs * 100) if metrics.total_runs else 0
+    high_risk_ratio_text = f"{high_risk_ratio:.1f}".rstrip("0").rstrip(".")
+
+    if "规则" in question or "阈值" in question or "启用规则" in question:
+        return (
+            f"{base}\n\n"
+            "启用规则可以理解成系统正在值班的告警条件：例如高风险运行比例、失败率、延迟、成本、引用缺失或幻觉风险超过阈值时，"
+            "Worker 会按这些规则生成 Alert。\n\n"
+            "规则设置入口在「告警中心」页面下方的「规则阈值」区域。那里会列出每条规则的监控指标、时间窗口、阈值、严重级别和适用 Agent。"
+            "如果当前真实接入视图里启用规则是 0，表示真实范围内还没有可生效的规则；打开演示功能可以看到内置规则样例。\n\n"
+            "目前页面主要负责展示规则和解释阈值；需要修改规则时，后端入口是 `PATCH /api/v1/alert-rules/{rule_id}`，"
+            "可调整 `enabled`、`thresholds`、`window_minutes` 和 `severity`。下一步更适合补一个可视化编辑表单，让管理员不用手写 API。"
+        )
     if "token" in normalized or "成本" in question or "平均分" in question or "未评估" in question:
         return (
             f"{base}\n\n"
@@ -358,8 +371,12 @@ def _system_chat_answer(session: Session, *, question: str, include_demo: bool) 
     if "高风险" in question or "告警" in question:
         return (
             f"{base}\n\n"
-            "高风险运行统计来自 `risk_level=high` 的 Run；待处理告警统计来自仍处于 open 状态的 Alert。"
-            "如果这两个值为 0，表示当前筛选范围内还没有被评估或规则判定出的高风险项和待处理告警。"
+            f"高风险 {metrics.high_risk_runs} 次不是单纯的数字，它表示这些 Run 已被评测打上 `risk_level=high`。"
+            f"按当前总运行数看，占比约 {high_risk_ratio_text}%。这个水平不一定说明系统整体不可用，但已经值得排查："
+            "如果集中在同一个 Agent、同一类问题或同一条业务规则上，就说明那里可能有稳定缺口。\n\n"
+            "下一步我会按管理员视角这样处理：第一步去「运行追踪」筛选高风险运行，确认它们是 RAG 的证据缺失，还是 Workflow 的审批/工具链问题；"
+            "第二步看是否已有 open 告警，如果告警为 0，说明规则没有把这些高风险升级成待处理事项；"
+            "第三步把可复现的问题加入回归测试集，避免后续版本继续放过同类问题。"
         )
     if "趋势" in question or "排行" in question:
         return f"{base}\n\n风险趋势：{trend_text}。\n\nAgent 排行：{top_agents}。"

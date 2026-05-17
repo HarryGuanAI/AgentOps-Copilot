@@ -14,6 +14,18 @@ from scripts.seed_demo_data import CORE_RAG_RUN_ID, seed_demo_data
 CORE_WORKFLOW_RUN_ID = "demo_run_workflow_discount_skip_approval"
 
 
+def _stream_delta_text(body: str) -> str:
+    chunks: list[str] = []
+    for line in body.splitlines():
+        if not line.startswith("data: "):
+            continue
+
+        payload = json.loads(line.removeprefix("data: "))
+        if isinstance(payload, dict) and isinstance(payload.get("delta"), str):
+            chunks.append(payload["delta"])
+    return "".join(chunks)
+
+
 def test_run_diagnosis_returns_evidence_grounded_static_diagnosis() -> None:
     seed_demo_data(reset_demo=True)
     client = TestClient(app)
@@ -350,6 +362,41 @@ def test_system_chat_stream_sends_small_visible_deltas() -> None:
     assert response.status_code == 200
     assert len(deltas) >= 8
     assert any(len(delta) <= 48 for delta in deltas)
+
+
+def test_system_chat_stream_answers_like_agent_admin_for_risk_and_rules() -> None:
+    seed_demo_data(reset_demo=True)
+    client = TestClient(app)
+
+    with client.stream(
+        "POST",
+        "/api/v1/copilot/messages:stream",
+        json={"question": "高风险 4 次是什么水平？", "scope": {"page": "copilot"}, "include_demo": False},
+    ) as response:
+        risk_body = response.read().decode("utf-8")
+
+    assert response.status_code == 200
+    risk_text = _stream_delta_text(risk_body)
+    assert "不是单纯的数字" in risk_text
+    assert "约" in risk_text
+    assert "下一步" in risk_text
+    assert "运行追踪" in risk_text
+
+    with client.stream(
+        "POST",
+        "/api/v1/copilot/messages:stream",
+        json={"question": "启用规则在哪里设置？", "scope": {"page": "alerts"}, "include_demo": False},
+    ) as response:
+        rules_body = response.read().decode("utf-8")
+
+    assert response.status_code == 200
+    rules_text = _stream_delta_text(rules_body)
+    assert "告警中心" in rules_text
+    assert "规则阈值" in rules_text
+    assert "PATCH" in rules_text
+    assert "/api/v1/alert-rules/{rule_id}" in rules_text
+    assert "真实接入视图" in rules_text
+
 
 def test_confirm_add_to_regression_dataset_creates_case_and_is_idempotent() -> None:
     seed_demo_data(reset_demo=True)

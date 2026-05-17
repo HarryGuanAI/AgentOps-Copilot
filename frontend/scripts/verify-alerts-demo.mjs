@@ -42,6 +42,9 @@ assert(pageHtml.includes("告警是规则触发后的处理事项"), "Alerts 页
 assert(pageHtml.includes("状态为 open"), "Alerts 页面缺少待处理告警状态解释");
 assert(pageHtml.includes("严重级别为 critical"), "Alerts 页面缺少紧急告警级别解释");
 assert(pageHtml.includes("当前正在运行的告警规则"), "Alerts 页面缺少启用规则解释");
+assert(pageHtml.includes("规则在哪里设置"), "Alerts 页面缺少规则设置位置说明");
+assert(pageHtml.includes("修改规则入口"), "Alerts 页面缺少规则修改入口说明");
+assert(pageHtml.includes("PATCH /api/v1/alert-rules/{rule_id}"), "Alerts 页面缺少规则 API 修改路径");
 assert(pageHtml.includes("告警处理队列"), "Alerts 页面缺少告警处理队列");
 assert(pageHtml.includes("规则阈值"), "Alerts 页面缺少规则阈值区域");
 assert(pageHtml.includes("RAG 高幻觉风险比例升高"), "Alerts 页面缺少核心告警");
