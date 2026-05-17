@@ -29,7 +29,7 @@ AgentOps Copilot 是一个面向企业 AI Agent 的可观测、自动评测与�
 - Python SDK 第一版接入能力，可用 `AgentOpsClient.from_env()`、`AgentOpsClient.trace()`、`trace.span()` 和 `AgentOpsLangGraphCallback` 采集 RAG / Workflow Agent 运行，并可配置常见敏感字段脱敏和超长字符串截断。
 - Phase 4 评测闭环，可在 Trace 上报后触发 `run_evaluation_pipeline`，默认使用规则评测，也可通过 `EVALUATOR_MODE=model_real` 接入真实 DeepSeek 评测模型，并提供 Dataset、Evaluation Job、样本级结果 API 与前端评测中心页面。
 - Phase 6 控制台闭环，提供 Dashboard、Agents、Alerts、Alert Rules 和 Reports API，并将 `/overview`、`/agents`、`/alerts` 和报告区域升级为真实数据页面。
-- Phase 7 成品化收尾，提供 `/copilot` 全屏诊断工作区、中文化工作台导航、局部滚动浏览体验、部署指南、SDK 接入指南、Demo 演示脚本和页面级验证脚本。
+- Phase 7 成品化收尾，提供 `/copilot` 全屏诊断工作区、中文化工作台导航、总览指标悬停说明、待处理事项跳转入口、局部滚动浏览体验、部署指南、SDK 接入指南、Demo 演示脚本和页面级验证脚本。
 
 已完成的设计文档：
 
@@ -131,7 +131,7 @@ POST  /api/v1/reports
 - Alerts API：支持按状态和严重级别查询，返回关联 Agent、Run 和规则摘要。
 - Alert Rules API：支持查看规则，并调整启用状态、阈值、时间窗口和默认严重级别。
 - Reports API：支持报告列表、Markdown 报告详情读取和报告保存。
-- 前端 `/overview` 页面：展示核心指标、风险趋势、Agent 风险排行和最近异常。
+- 前端 `/overview` 页面：展示核心指标、风险趋势、Agent 风险排行和最近异常；指标、趋势和排行支持悬停查看含义，最近异常可跳转到对应运行或告警处理页面。
 - 前端 `/agents` 页面：展示 Agent 健康矩阵、接入状态、当前版本、版本列表和健康摘要。
 - 前端 `/alerts` 页面：展示告警处理队列、规则阈值、处理摘要和关联报告。
 - 前端 Reports 区域：在 `/evaluations` 中展示评测、异常诊断和版本对比 Markdown 报告。

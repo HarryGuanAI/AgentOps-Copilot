@@ -1,4 +1,5 @@
 import { Activity, AlertTriangle, BarChart3, Bot, Clock3, Gauge, WalletCards, Zap } from "lucide-react";
+import Link from "next/link";
 import type { ReactNode } from "react";
 
 import type { DashboardOverview } from "@/lib/types/dashboard";
@@ -13,6 +14,17 @@ const riskTone: Record<string, string> = {
   open: "border-red-200 bg-red-50 text-danger"
 };
 
+const metricDescriptions: Record<string, string> = {
+  total_runs: "当前筛选范围内记录的运行总量，包含成功、失败和待关注运行。",
+  success_rate: "成功运行占全部运行的比例，用于快速判断整体稳定性。",
+  average_score: "已评测运行的平均质量分，分数越高代表证据支撑和任务完成度越好。",
+  high_risk_runs: "被系统判定为高风险的运行数量，需要优先排查。",
+  open_alerts: "尚未确认或解决的告警数量，通常代表需要跟进的事项。",
+  average_latency_ms: "运行从开始到结束的平均耗时，用于观察响应性能。",
+  total_tokens: "当前范围内模型输入和输出消耗的 Token 总量。",
+  estimated_cost: "按 Demo 计费口径估算的模型调用成本，仅用于趋势观察。"
+};
+
 export function OverviewPage({ overview }: { overview: DashboardOverview }) {
   const metrics = overview.metrics;
   return (
@@ -22,21 +34,25 @@ export function OverviewPage({ overview }: { overview: DashboardOverview }) {
           <h1 className="text-2xl font-semibold tracking-normal">运行健康总览</h1>
           <p className="mt-2 text-sm text-muted">汇总 Demo 工作区的运行质量、风险事件和 Agent 健康状态。</p>
         </div>
-        <div className="rounded-lg border border-line bg-white px-4 py-3 text-right shadow-soft">
-          <p className="text-xs text-muted">Phase 6 状态</p>
-          <p className="mt-1 text-sm font-semibold">完整控制台入口</p>
+        <div
+          className="rounded-lg border border-line bg-white px-4 py-3 text-right shadow-soft"
+          title="控制台状态用于说明当前页面已接入真实 Demo 数据与页面验证，不是可点击按钮。"
+        >
+          <p className="text-xs text-muted">控制台状态</p>
+          <p className="mt-1 text-sm font-semibold">总览已接入</p>
         </div>
       </header>
+      <p className="text-xs text-muted">鼠标悬停可查看指标含义；待处理事项可点击进入对应页面。</p>
 
       <div className="grid grid-cols-4 gap-3">
-        <Metric label="总运行数" value={String(metrics.total_runs)} icon={<Activity className="h-4 w-4" />} />
-        <Metric label="成功率" value={`${metrics.success_rate}%`} icon={<Gauge className="h-4 w-4" />} />
-        <Metric label="平均分" value={String(metrics.average_score)} icon={<BarChart3 className="h-4 w-4" />} />
-        <Metric label="高风险运行" value={String(metrics.high_risk_runs)} icon={<AlertTriangle className="h-4 w-4" />} />
-        <Metric label="待处理告警" value={String(metrics.open_alerts)} icon={<Zap className="h-4 w-4" />} />
-        <Metric label="平均延迟" value={`${metrics.average_latency_ms}ms`} icon={<Clock3 className="h-4 w-4" />} />
-        <Metric label="Token" value={String(metrics.total_tokens)} icon={<Bot className="h-4 w-4" />} />
-        <Metric label="估算成本" value={`$${metrics.estimated_cost}`} icon={<WalletCards className="h-4 w-4" />} />
+        <Metric label="总运行数" value={String(metrics.total_runs)} icon={<Activity className="h-4 w-4" />} description={metricDescriptions.total_runs} />
+        <Metric label="成功率" value={`${metrics.success_rate}%`} icon={<Gauge className="h-4 w-4" />} description={metricDescriptions.success_rate} />
+        <Metric label="平均分" value={String(metrics.average_score)} icon={<BarChart3 className="h-4 w-4" />} description={metricDescriptions.average_score} />
+        <Metric label="高风险运行" value={String(metrics.high_risk_runs)} icon={<AlertTriangle className="h-4 w-4" />} description={metricDescriptions.high_risk_runs} />
+        <Metric label="待处理告警" value={String(metrics.open_alerts)} icon={<Zap className="h-4 w-4" />} description={metricDescriptions.open_alerts} />
+        <Metric label="平均延迟" value={`${metrics.average_latency_ms}ms`} icon={<Clock3 className="h-4 w-4" />} description={metricDescriptions.average_latency_ms} />
+        <Metric label="Token" value={String(metrics.total_tokens)} icon={<Bot className="h-4 w-4" />} description={metricDescriptions.total_tokens} />
+        <Metric label="估算成本" value={`$${metrics.estimated_cost}`} icon={<WalletCards className="h-4 w-4" />} description={metricDescriptions.estimated_cost} />
       </div>
 
       <div className="grid grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] gap-5">
@@ -45,7 +61,11 @@ export function OverviewPage({ overview }: { overview: DashboardOverview }) {
           <div className="rounded-lg border border-line bg-white p-4 shadow-soft">
             <div className="space-y-3">
               {overview.risk_trends.map((item) => (
-                <div key={item.risk_level}>
+                <div
+                  key={item.risk_level}
+                  className="rounded-md px-2 py-2 transition duration-150 hover:-translate-y-0.5 hover:bg-slate-50 hover:shadow-soft"
+                  title={`${riskLabel(item.risk_level)}：该风险等级下的运行数量和平均分，用于判断风险分布是否集中。`}
+                >
                   <div className="mb-2 flex items-center justify-between text-xs">
                     <span className="font-medium">{riskLabel(item.risk_level)}</span>
                     <span className="text-muted">
@@ -66,7 +86,11 @@ export function OverviewPage({ overview }: { overview: DashboardOverview }) {
           <PanelTitle icon={<Bot className="h-4 w-4" />} title="Agent 风险排行" />
           <div className="rounded-lg border border-line bg-white shadow-soft">
             {overview.agent_risk_ranking.map((item) => (
-              <article key={item.agent.id} className="border-b border-line p-4 last:border-b-0">
+              <article
+                key={item.agent.id}
+                className="border-b border-line p-4 transition duration-150 last:border-b-0 hover:-translate-y-0.5 hover:bg-slate-50 hover:shadow-soft"
+                title="Agent 风险排行按高风险运行、待处理告警和平均分展示，用于定位优先治理对象。"
+              >
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <h2 className="text-sm font-semibold">{item.agent.name}</h2>
@@ -92,17 +116,23 @@ export function OverviewPage({ overview }: { overview: DashboardOverview }) {
           <PanelTitle icon={<AlertTriangle className="h-4 w-4" />} title="最近异常与待处理事项" />
           <div className="rounded-lg border border-line bg-white shadow-soft">
             {overview.recent_issues.map((issue) => (
-              <article key={`${issue.object_type}-${issue.object_id}`} className="border-b border-line p-4 last:border-b-0">
+              <Link
+                key={`${issue.object_type}-${issue.object_id}`}
+                href={issueHref(issue)}
+                className="block border-b border-line p-4 transition duration-150 last:border-b-0 hover:-translate-y-0.5 hover:bg-blue-50/60 hover:shadow-soft"
+                title="点击查看并处理该待处理事项。"
+              >
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <h2 className="text-sm font-semibold">{issue.title}</h2>
                     <p className="mt-1 text-xs text-muted">
                       {issue.agent?.name ?? "未关联 Agent"} / {objectTypeLabel(issue.object_type)} / {formatDate(issue.created_at)}
                     </p>
+                    <p className="mt-2 text-xs font-medium text-accent">查看并处理</p>
                   </div>
                   <Badge tone={riskTone[issue.severity] ?? riskTone.medium}>{statusLabel(issue.status)}</Badge>
                 </div>
-              </article>
+              </Link>
             ))}
           </div>
         </section>
@@ -111,9 +141,12 @@ export function OverviewPage({ overview }: { overview: DashboardOverview }) {
   );
 }
 
-function Metric({ label, value, icon }: { label: string; value: string; icon: ReactNode }) {
+function Metric({ label, value, icon, description }: { label: string; value: string; icon: ReactNode; description: string }) {
   return (
-    <div className="rounded-lg border border-line bg-white p-4 shadow-soft">
+    <div
+      className="rounded-lg border border-line bg-white p-4 shadow-soft transition duration-150 hover:-translate-y-1 hover:border-accent/40 hover:shadow-lg"
+      title={description}
+    >
       <div className="flex items-center gap-2 text-muted">
         {icon}
         <span className="text-xs">{label}</span>
@@ -121,6 +154,13 @@ function Metric({ label, value, icon }: { label: string; value: string; icon: Re
       <p className="mt-2 text-2xl font-semibold">{value}</p>
     </div>
   );
+}
+
+function issueHref(issue: DashboardOverview["recent_issues"][number]) {
+  if (issue.object_type === "run") {
+    return `/runs?run_id=${encodeURIComponent(issue.object_id)}`;
+  }
+  return "/alerts";
 }
 
 function PanelTitle({ title, icon }: { title: string; icon: ReactNode }) {

@@ -21,6 +21,15 @@ async function fetchText(url) {
 
 const pageHtml = (await fetchText(`${baseUrl}/overview`)).replace(/<!--.*?-->/g, "").replace(/\s+/g, " ");
 assert(pageHtml.includes("运行健康总览"), "Overview 页面缺少运行健康总览");
+assert(pageHtml.includes("当前范围（固定）"), "Overview 页面左侧缺少固定范围说明");
+assert(pageHtml.includes("当前看板使用固定 Demo 数据口径"), "Overview 页面缺少范围不可点击说明");
+assert(pageHtml.includes("控制台状态"), "Overview 页面缺少状态标签说明");
+assert(pageHtml.includes("总览已接入"), "Overview 页面缺少总览接入状态");
+assert(pageHtml.includes("鼠标悬停可查看指标含义"), "Overview 页面缺少指标提示说明");
+assert(pageHtml.includes("当前筛选范围内记录的运行总量"), "Overview 页面缺少总运行数含义提示");
+assert(pageHtml.includes("查看并处理"), "Overview 最近异常缺少处理入口提示");
+assert(pageHtml.includes("/runs?run_id=demo_run_rag_shanghai_travel_hallucination"), "Overview 高风险运行缺少跳转链接");
+assert(pageHtml.includes("打开诊断助手工作区"), "Overview 右侧诊断助手缺少全屏入口说明");
 assert(pageHtml.includes("Agent 风险排行"), "Overview 页面缺少 Agent 风险排行");
 assert(pageHtml.includes("最近异常与待处理事项"), "Overview 页面缺少最近异常区域");
 assert(pageHtml.includes("企业知识库 RAG 助手"), "Overview 页面缺少核心 RAG Agent");

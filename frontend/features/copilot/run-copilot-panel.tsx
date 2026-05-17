@@ -1,6 +1,7 @@
 "use client";
 
 import { AlertTriangle, CheckCircle2, ClipboardPlus, Loader2, MessageSquareText, Wrench } from "lucide-react";
+import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 
@@ -121,7 +122,13 @@ export function RunCopilotPanel() {
           <p className="text-sm font-semibold">诊断助手</p>
           <p className="text-xs text-muted">当前范围：选中的运行</p>
         </div>
-        {isLoading || isStreaming ? <Loader2 className="h-5 w-5 animate-spin text-accent" /> : <MessageSquareText className="h-5 w-5 text-accent" />}
+        {isLoading || isStreaming ? (
+          <Loader2 className="h-5 w-5 animate-spin text-accent" />
+        ) : (
+          <Link href="/copilot" title="打开诊断助手工作区" className="rounded-md p-1 text-accent transition hover:bg-blue-50">
+            <MessageSquareText className="h-5 w-5" />
+          </Link>
+        )}
       </div>
 
       <section className="shrink-0 space-y-2">
@@ -258,13 +265,32 @@ function DefaultCopilotPanel() {
           <p className="text-sm font-semibold">诊断助手</p>
           <p className="text-xs text-muted">当前范围：Demo 全量</p>
         </div>
-        <MessageSquareText className="h-5 w-5 text-accent" />
+        <Link href="/copilot" title="打开诊断助手工作区" className="rounded-md p-1 text-accent transition hover:bg-blue-50">
+          <MessageSquareText className="h-5 w-5" />
+        </Link>
       </div>
       <div className="rounded-lg border border-line bg-slate-50 p-4">
         <p className="text-sm font-medium">建议从这里开始</p>
         <p className="mt-2 text-sm leading-6 text-muted">
           选择一条高风险运行后，我会基于运行轨迹、证据引用和评测结果给出诊断结论。
         </p>
+        <p className="mt-3 text-xs leading-5 text-muted">
+          右侧面板用于展示当前页面上下文的诊断建议；它不是普通聊天输入框。需要完整会话、历史记录和证据动作面板时，请点击右上角气泡图标打开诊断助手工作区。
+        </p>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <Link
+            href="/runs"
+            className="rounded-md border border-line bg-white px-3 py-2 text-xs font-medium text-ink transition hover:border-accent/50 hover:text-accent"
+          >
+            查看高风险运行
+          </Link>
+          <Link
+            href="/copilot"
+            className="rounded-md bg-ink px-3 py-2 text-xs font-semibold text-white transition hover:bg-ink/90"
+          >
+            打开诊断助手工作区
+          </Link>
+        </div>
       </div>
     </div>
   );

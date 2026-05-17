@@ -52,10 +52,17 @@ export function WorkbenchShell({ children }: { children: React.ReactNode }) {
         </nav>
 
         <section className="mt-8 rounded-lg border border-line bg-slate-50 p-4">
-          <p className="text-xs font-semibold uppercase tracking-wide text-muted">筛选范围</p>
+          <p className="text-xs font-semibold text-muted">当前范围（固定）</p>
+          <p className="mt-2 text-xs leading-5 text-muted">当前看板使用固定 Demo 数据口径，暂不在这里触发筛选。</p>
           <div className="mt-3 space-y-2 text-sm">
-            <button className="w-full rounded-md bg-white px-3 py-2 text-left shadow-sm">Demo 数据全量</button>
-            <button className="w-full rounded-md bg-white px-3 py-2 text-left shadow-sm">全部 Agent</button>
+            <div className="rounded-md bg-white px-3 py-2 shadow-sm">
+              <p className="text-xs text-muted">数据范围</p>
+              <p className="mt-1 font-medium">Demo 数据全量</p>
+            </div>
+            <div className="rounded-md bg-white px-3 py-2 shadow-sm">
+              <p className="text-xs text-muted">Agent 范围</p>
+              <p className="mt-1 font-medium">全部 Agent</p>
+            </div>
           </div>
         </section>
       </aside>
