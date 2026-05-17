@@ -5,6 +5,7 @@ import {
   getEvaluationJob,
   getEvaluationJobs
 } from "@/lib/api/evaluations";
+import { getAgents } from "@/lib/api/agents";
 import { EvaluationsPage } from "@/features/evaluations/evaluations-page";
 import { getReports } from "@/lib/api/reports";
 import { isDemoModeEnabled } from "@/lib/server-demo-mode";
@@ -19,10 +20,11 @@ export default async function Page({
   };
 }) {
   const demoModeEnabled = isDemoModeEnabled();
-  const [datasets, jobs, reports] = await Promise.all([
+  const [datasets, jobs, reports, agents] = await Promise.all([
     getDatasets({ includeDemo: demoModeEnabled }),
     getEvaluationJobs({ includeDemo: demoModeEnabled }),
-    getReports({ includeDemo: demoModeEnabled })
+    getReports({ includeDemo: demoModeEnabled }),
+    getAgents({ includeDemo: demoModeEnabled })
   ]);
   const selectedDatasetId =
     datasets.items.find((item) => item.id === searchParams?.dataset_id)?.id ??
@@ -52,6 +54,7 @@ export default async function Page({
       caseResults={caseResults.items}
       reports={reports.items}
       selectedReport={selectedReport}
+      agents={agents.items}
     />
   );
 }

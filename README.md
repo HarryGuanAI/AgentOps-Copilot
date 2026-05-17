@@ -107,7 +107,7 @@ POST /api/v1/ingest/traces
 - Dataset API：支持创建、列表、详情、样本列表、手动添加样本，以及从 Run 生成 Dataset Case。
 - Evaluation Job API：支持创建任务、列表、详情和样本级结果分页查询。
 - `evaluate_dataset_job(job_id)`：执行规则版 Dataset 回归评测，写入 `evaluation_case_results`，并汇总 `pass_rate`、`average_score`、`failed_case_count` 和风险分布。
-- 前端 `/evaluations` 页面：展示数据集、样本库、评测任务和样本级结果。
+- 前端 `/evaluations` 页面：展示数据集、样本库、评测任务、样本级结果和报告；页面内可直接创建数据集、手动添加样本、从 Run 自动沉淀样本、创建评测任务并下载 Markdown 报告。
 
 已实现的 Phase 6 控制台能力：
 

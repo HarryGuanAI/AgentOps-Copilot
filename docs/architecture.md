@@ -277,7 +277,7 @@ POST /api/v1/evaluation-jobs
 GET  /api/v1/evaluation-jobs/{job_id}
 ```
 
-`POST /api/v1/evaluation-jobs` 创建任务后，由 Celery Worker 异步执行评测。
+`POST /api/v1/evaluation-jobs` 创建任务后，由 Celery Worker 异步执行评测。前端 `/evaluations` 页面也提供创建入口：选择数据集和 Agent 后创建任务，后端会把任务交给 Worker 执行，完成后样本级结果会写回 `evaluation_case_results` 并在页面中展示。
 
 从 Run 创建测试样本：
 
@@ -390,7 +390,7 @@ POST /api/v1/reports
 
 第一版不提供删除报告接口。
 
-当前实现已完成 `GET /api/v1/reports`、`GET /api/v1/reports/{report_id}` 和 `POST /api/v1/reports`。列表和详情返回报告 Markdown 内容以及关联 Agent、Run 和 Evaluation Job 摘要；保存接口用于接收 Copilot 或 Worker 生成的 Markdown 报告并写入 `reports` 表。报告生成任务编排仍作为后续增强。
+当前实现已完成 `GET /api/v1/reports`、`GET /api/v1/reports/{report_id}` 和 `POST /api/v1/reports`。列表和详情返回报告 Markdown 内容以及关联 Agent、Run 和 Evaluation Job 摘要；保存接口用于接收 Copilot、Worker 或评测中心页面生成的 Markdown 报告并写入 `reports` 表。前端会为选中的报告提供 Markdown 下载链接。报告生成任务编排仍作为后续增强。
 
 ## Dashboard API
 

@@ -42,6 +42,12 @@ assert(pageHtml.includes("data-role=\"report-select-link\""), "Report 卡片缺�
 assert(pageHtml.includes("data-role=\"case-source-link\""), "Dataset Case 缺少来源跳转或来源说明");
 assert(pageHtml.includes("手动创建入口"), "样本库缺少手动创建入口说明");
 assert(pageHtml.includes("自动创建入口"), "样本库缺少自动创建入口说明");
+assert(pageHtml.includes("data-role=\"dataset-create-form\""), "Evaluations 页面缺少数据集创建表单");
+assert(pageHtml.includes("data-role=\"case-create-form\""), "Evaluations 页面缺少手动样本创建表单");
+assert(pageHtml.includes("data-role=\"case-from-run-form\""), "Evaluations 页面缺少从 Run 自动创建样本表单");
+assert(pageHtml.includes("data-role=\"job-create-form\""), "Evaluations 页面缺少评测任务创建表单");
+assert(pageHtml.includes("data-role=\"report-create-form\""), "Evaluations 页面缺少报告创建表单");
+assert(pageHtml.includes("data-role=\"report-download-link\""), "Evaluations 页面缺少报告下载链接");
 assert(pageHtml.includes("差旅报销高风险问答集"), "Evaluations 页面缺少核心 Dataset");
 assert(pageHtml.includes("RAG v1 差旅报销回归评测"), "Evaluations 页面缺少核心 Evaluation Job");
 assert(pageHtml.includes("样本级结果"), "Evaluations 页面缺少样本级结果区域");
