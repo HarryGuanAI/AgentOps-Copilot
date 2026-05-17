@@ -66,7 +66,16 @@ const metricLabels: Record<string, string> = {
   step_order: "步骤顺序",
   risk_compliance: "风险合规",
   accuracy: "准确性",
-  retrieval_efficiency: "检索效率"
+  retrieval_efficiency: "检索效率",
+  latency: "响应耗时",
+  latency_ms: "响应耗时",
+  retrieval: "检索表现",
+  retrieval_quality: "检索质量",
+  retrieval_score: "检索得分",
+  checkpoint_completion: "检查点完整性",
+  accuracy_score: "准确性得分",
+  compliance_score: "合规性得分",
+  efficiency_score: "效率得分"
 };
 
 const objectTypeLabels: Record<string, string> = {

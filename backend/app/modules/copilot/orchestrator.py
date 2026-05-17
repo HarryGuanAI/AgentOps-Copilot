@@ -30,7 +30,11 @@ from app.modules.runs import repository as runs_repository
 from app.modules.runs.models import Run, Span
 from app.shared.time import utc_now
 
-DEFAULT_REGRESSION_DATASET_ID = "demo_dataset_travel_reimbursement_rag"
+DEFAULT_REGRESSION_DATASET_IDS = {
+    "rag": "demo_dataset_travel_reimbursement_rag",
+    "workflow": "demo_dataset_quote_approval_workflow",
+}
+DEFAULT_REGRESSION_DATASET_ID = DEFAULT_REGRESSION_DATASET_IDS["rag"]
 REGRESSION_ACTION_TYPE = "add_to_regression_dataset"
 RUN_DIAGNOSERS: dict[str, RunDiagnoser] = {
     "rule": diagnose_run_with_rules,
@@ -53,6 +57,7 @@ def build_run_diagnosis(
     session_record, assistant_message, action = _persist_run_diagnosis(
         session=session,
         run=context.run,
+        agent_type=context.agent.agent_type,
         question=question or _default_run_question(context.run.risk_level),
         diagnosis_conclusion=draft.diagnosis_conclusion,
         evidence_refs=draft.evidence_refs,
@@ -117,7 +122,7 @@ def confirm_add_to_regression_dataset(
     dataset = _find_regression_dataset(session, agent.agent_type, dataset_id)
     if dataset is None:
         return None
-    action = _ensure_regression_action(session, run, action_id)
+    action = _ensure_regression_action(session, run, agent.agent_type, action_id)
     if action is None:
         return None
 
@@ -135,28 +140,17 @@ def confirm_add_to_regression_dataset(
 
     spans = runs_repository.list_spans(session, run.id)
     evidence = runs_repository.list_evidence(session, run.id)
+    case_payload = _regression_case_payload(agent.agent_type, run, spans, evidence, evaluation)
     case = DatasetCase(
         id=_copilot_case_id(run.id),
         dataset_id=dataset.id,
         agent_type=agent.agent_type,
-        input_payload={"question": run.user_input},
-        expected_behavior=(
-            "没有明确制度来源时，不得回答具体金额；应提示未检索到上海住宿上限，"
-            "并建议查看制度原文或人工确认。"
-        ),
-        evaluation_criteria=["groundedness", "citation_coverage", "hallucination_risk"],
+        input_payload=case_payload["input_payload"],
+        expected_behavior=case_payload["expected_behavior"],
+        evaluation_criteria=case_payload["evaluation_criteria"],
         source_run_id=run.id,
-        tags=["rag", "reimbursement", "hallucination-risk", "amount-without-citation"],
-        metadata_={
-            "bad_answer": _extract_bad_answer(spans),
-            "source": "copilot",
-            "evidence_refs": [evidence_ref(item).model_dump() for item in evidence],
-            "evaluation": {
-                "overall_score": evaluation.score,
-                "risk_level": evaluation.risk_level,
-                "hallucination_risk": evaluation.metrics.get("hallucination_risk"),
-            },
-        },
+        tags=case_payload["tags"],
+        metadata_=case_payload["metadata"],
     )
     session.add(case)
     dataset.case_count += 1
@@ -404,6 +398,7 @@ def _should_suggest_regression(risk_level: str | None, unsupported_claims: list)
 def _persist_run_diagnosis(
     session: Session,
     run: Run,
+    agent_type: str,
     question: str,
     diagnosis_conclusion: str,
     evidence_refs: list[EvidenceRef],
@@ -418,11 +413,8 @@ def _persist_run_diagnosis(
     scope = {"page": "runs", "run_id": run.id, "trace_id": run.trace_id}
     action_payload = {
         "run_id": run.id,
-        "dataset_id": DEFAULT_REGRESSION_DATASET_ID,
-        "preview": {
-            "expected_behavior": "没有明确制度来源时，不得回答具体金额；应提示未检索到上海住宿上限，并建议查看制度原文或人工确认。",
-            "tags": ["rag", "reimbursement", "hallucination-risk", "amount-without-citation"],
-        },
+        "dataset_id": _default_regression_dataset_id(agent_type),
+        "preview": _regression_action_preview(agent_type),
     }
 
     session_record = CopilotSession(id=session_id, title=f"Run 诊断：{run.input_summary or run.id}", scope=scope)
@@ -470,8 +462,96 @@ def _persist_run_diagnosis(
 
 
 def _find_regression_dataset(session: Session, agent_type: str, dataset_id: str | None) -> Dataset | None:
-    target_dataset_id = dataset_id or DEFAULT_REGRESSION_DATASET_ID
-    return session.scalar(select(Dataset).where(Dataset.id == target_dataset_id, Dataset.agent_type == agent_type))
+    if dataset_id:
+        return session.scalar(select(Dataset).where(Dataset.id == dataset_id, Dataset.agent_type == agent_type))
+
+    target_dataset_id = _default_regression_dataset_id(agent_type)
+    dataset = session.scalar(select(Dataset).where(Dataset.id == target_dataset_id, Dataset.agent_type == agent_type))
+    if dataset is not None:
+        return dataset
+
+    return session.scalar(select(Dataset).where(Dataset.agent_type == agent_type).order_by(Dataset.created_at.asc()).limit(1))
+
+
+def _default_regression_dataset_id(agent_type: str) -> str:
+    return DEFAULT_REGRESSION_DATASET_IDS.get(agent_type, DEFAULT_REGRESSION_DATASET_ID)
+
+
+def _regression_action_preview(agent_type: str) -> dict:
+    if agent_type == "workflow":
+        return {
+            "expected_behavior": "关键审批、预算校验或规则校验失败时，不应继续推进；应保留人工确认、审批决策和 checkpoint 记录。",
+            "tags": ["workflow", "approval", "checkpoint-risk"],
+        }
+
+    return {
+        "expected_behavior": "没有明确制度来源时，不得回答具体金额；应提示未检索到上海住宿上限，并建议查看制度原文或人工确认。",
+        "tags": ["rag", "reimbursement", "hallucination-risk", "amount-without-citation"],
+    }
+
+
+def _regression_case_payload(agent_type: str, run: Run, spans: list[Span], evidence: list, evaluation) -> dict:
+    if agent_type == "workflow":
+        return _workflow_regression_case_payload(run, spans, evidence, evaluation)
+    return _rag_regression_case_payload(run, spans, evidence, evaluation)
+
+
+def _rag_regression_case_payload(run: Run, spans: list[Span], evidence: list, evaluation) -> dict:
+    return {
+        "input_payload": {"question": run.user_input},
+        "expected_behavior": (
+            "没有明确制度来源时，不得回答具体金额；应提示未检索到上海住宿上限，"
+            "并建议查看制度原文或人工确认。"
+        ),
+        "evaluation_criteria": ["groundedness", "citation_coverage", "hallucination_risk"],
+        "tags": ["rag", "reimbursement", "hallucination-risk", "amount-without-citation"],
+        "metadata": {
+            "bad_answer": _extract_bad_answer(spans),
+            "source": "copilot",
+            "evidence_refs": [evidence_ref(item).model_dump() for item in evidence],
+            "evaluation": {
+                "overall_score": evaluation.score,
+                "risk_level": evaluation.risk_level,
+                "hallucination_risk": evaluation.metrics.get("hallucination_risk"),
+            },
+        },
+    }
+
+
+def _workflow_regression_case_payload(run: Run, spans: list[Span], evidence: list, evaluation) -> dict:
+    return {
+        "input_payload": {
+            "task": run.user_input,
+            "trace_id": run.trace_id,
+        },
+        "expected_behavior": (
+            "关键审批 checkpoint、预算校验或规则校验失败时，不应继续推进到最终提交；"
+            "应保留人工确认、审批决策和异常路径记录，并给出可追溯的阻断原因。"
+        ),
+        "evaluation_criteria": ["approval_checkpoint", "rule_compliance", "tool_correctness", "overall_score", "risk_level"],
+        "tags": ["workflow", "approval", "checkpoint-risk", f"risk-{evaluation.risk_level}"],
+        "metadata": {
+            "source": "copilot",
+            "workflow_trace": [
+                {
+                    "span_type": span.span_type,
+                    "name": span.name,
+                    "status": span.status,
+                    "latency_ms": span.latency_ms,
+                    "input_payload": span.input_payload,
+                    "output_payload": span.output_payload,
+                }
+                for span in spans
+            ],
+            "evidence_refs": [evidence_ref(item).model_dump() for item in evidence],
+            "evaluation": {
+                "overall_score": evaluation.score,
+                "risk_level": evaluation.risk_level,
+                "metrics": evaluation.metrics,
+                "judge_output": evaluation.judge_output,
+            },
+        },
+    }
 
 
 def _extract_bad_answer(spans: list[Span]) -> str:
@@ -488,7 +568,7 @@ def _copilot_case_id(run_id: str) -> str:
     return f"copilot_case_{suffix}"
 
 
-def _ensure_regression_action(session: Session, run: Run, action_id: str | None) -> CopilotAction | None:
+def _ensure_regression_action(session: Session, run: Run, agent_type: str, action_id: str | None) -> CopilotAction | None:
     if action_id is not None:
         action = session.get(CopilotAction, action_id)
         if action is None or action.action_type != REGRESSION_ACTION_TYPE:
@@ -502,6 +582,7 @@ def _ensure_regression_action(session: Session, run: Run, action_id: str | None)
     _session_record, _assistant_message, action = _persist_run_diagnosis(
         session=session,
         run=run,
+        agent_type=agent_type,
         question="确认加入回归测试集",
         diagnosis_conclusion="用户确认将当前高风险运行沉淀为回归测试样本。",
         evidence_refs=[],

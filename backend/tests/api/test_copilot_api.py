@@ -8,8 +8,10 @@ from app.db.session import SessionLocal
 from app.main import app
 from app.modules.copilot import model_diagnoser
 from app.modules.copilot.models import CopilotAction, CopilotMessage, CopilotSession
-from app.modules.evaluations.models import Dataset, DatasetCase
+from app.modules.evaluations.models import Dataset, DatasetCase, Evaluation
 from scripts.seed_demo_data import CORE_RAG_RUN_ID, seed_demo_data
+
+CORE_WORKFLOW_RUN_ID = "demo_run_workflow_discount_skip_approval"
 
 
 def test_run_diagnosis_returns_evidence_grounded_static_diagnosis() -> None:
@@ -425,6 +427,60 @@ def test_confirm_add_to_regression_dataset_creates_case_and_is_idempotent() -> N
             .where(DatasetCase.dataset_id == "demo_dataset_travel_reimbursement_rag")
         )
         assert case_count_after_repeat == case_count_after_create
+
+
+def test_confirm_add_to_regression_dataset_uses_workflow_dataset_for_workflow_run() -> None:
+    seed_demo_data(reset_demo=True)
+    client = TestClient(app)
+
+    with SessionLocal() as session:
+        session.merge(
+            Evaluation(
+                id="test_eval_workflow_regression_action",
+                run_id=CORE_WORKFLOW_RUN_ID,
+                evaluation_type="workflow_run",
+                status="warning",
+                score=30,
+                risk_level="high",
+                metrics={
+                    "approval_checkpoint": 20,
+                    "tool_correctness": 60,
+                    "rule_compliance": 45,
+                },
+                judge_output={"summary": "Approval checkpoint was skipped."},
+                suggestions={"checkpoint": "Require approval checkpoint before final submission."},
+                model_name="rule-evaluator",
+            )
+        )
+        dataset = session.scalar(select(Dataset).where(Dataset.id == "demo_dataset_quote_approval_workflow"))
+        assert dataset is not None
+        existing_case = session.scalar(
+            select(DatasetCase).where(
+                DatasetCase.dataset_id == dataset.id,
+                DatasetCase.source_run_id == CORE_WORKFLOW_RUN_ID,
+            )
+        )
+        if existing_case is not None:
+            session.delete(existing_case)
+            dataset.case_count -= 1
+        session.commit()
+
+    diagnosis_response = client.post("/api/v1/copilot/run-diagnosis", json={"run_id": CORE_WORKFLOW_RUN_ID})
+    assert diagnosis_response.status_code == 200
+    action_id = diagnosis_response.json()["suggested_actions"][0]["action_id"]
+
+    response = client.post(
+        "/api/v1/copilot/actions/add-to-regression-dataset:confirm",
+        json={"run_id": CORE_WORKFLOW_RUN_ID, "action_id": action_id},
+    )
+
+    assert response.status_code == 200
+    data = response.json()
+    assert data["dataset_id"] == "demo_dataset_quote_approval_workflow"
+    assert data["dataset_case"]["source_run_id"] == CORE_WORKFLOW_RUN_ID
+    assert "workflow" in data["dataset_case"]["tags"]
+    assert "approval_checkpoint" in data["dataset_case"]["evaluation_criteria"]
+    assert "workflow_trace" in data["dataset_case"]["metadata"]
 
 
 def test_confirm_add_to_regression_dataset_returns_404_for_missing_run() -> None:

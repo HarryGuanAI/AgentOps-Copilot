@@ -788,7 +788,7 @@ function EvaluationTab({ evaluation }: { evaluation: EvaluationItem | null }) {
   }
 
   return (
-    <div className="grid gap-5 p-5 xl:grid-cols-[minmax(0,1fr)_360px]">
+    <div className="grid gap-5 p-5 2xl:grid-cols-[minmax(0,1fr)_360px]">
       <section>
         <div className="mb-4 flex items-center gap-2">
           <ShieldAlert className="h-4 w-4 text-danger" />
@@ -797,15 +797,15 @@ function EvaluationTab({ evaluation }: { evaluation: EvaluationItem | null }) {
         <p className="mb-4 text-sm leading-6 text-muted">
           下方指标是 Worker 根据运行轨迹、证据和回答生成的评测项。普通得分越高越好；“幻觉风险”是风险值，越高越需要处理。
         </p>
-        <div className="grid gap-4 lg:grid-cols-2">
+        <div className="grid gap-3" data-layout="readable-evaluation-metrics">
           {Object.entries(evaluation.metrics).map(([key, value]) => (
             <div key={key} className="rounded-md border border-line bg-slate-50 p-4">
-              <div className="mb-2 flex items-start justify-between gap-3 text-xs">
-                <div>
-                  <p className="font-medium text-ink">{metricLabel(key)}</p>
-                  <p className="mt-1 leading-5 text-muted">{metricDescription(key)}</p>
+              <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-semibold text-ink">{metricLabel(key)}</p>
+                  <p className="mt-1 text-xs leading-5 text-muted">{metricDescription(key)}</p>
                 </div>
-                <span className="shrink-0 rounded-md border border-line bg-white px-2 py-1 font-semibold">{value}/100</span>
+                <span className="shrink-0 rounded-md border border-line bg-white px-2 py-1 text-xs font-semibold">{value}/100</span>
               </div>
               <div className="h-2 rounded-full bg-white">
                 <div
@@ -842,7 +842,16 @@ function metricDescription(key: string) {
     hallucination_risk: "回答中出现无依据内容的风险。",
     approval_checkpoint: "审批节点是否完整执行。",
     rule_compliance: "流程是否符合业务规则。",
-    tool_correctness: "工具调用是否正确可靠。"
+    tool_correctness: "工具调用是否正确可靠。",
+    latency: "本次运行的响应耗时表现。",
+    latency_ms: "本次运行从开始到结束的耗时表现。",
+    retrieval: "检索步骤是否召回了有用资料。",
+    retrieval_quality: "检索结果的质量和可用性。",
+    retrieval_score: "检索步骤的综合得分。",
+    checkpoint_completion: "流程检查点是否按预期完成。",
+    accuracy_score: "本次运行输出和业务目标的匹配程度。",
+    compliance_score: "本次运行是否符合审批、规则和制度要求。",
+    efficiency_score: "本次运行在耗时、步骤和资源使用上的表现。"
   };
   return descriptions[key] ?? "该评测项用于衡量本次运行的质量表现。";
 }
