@@ -149,3 +149,22 @@ RAG 输出中可以记录 evidence/citation 的结构化摘要，但不要上报
 - 页面验证目标：`/agents`、`/runs`、`/overview`、演示功能开关。
 
 公开文档和代码注释应保持中文、专业、开源口吻，不写入私有背景信息或真实密钥。
+
+## 评测、诊断和版本口径
+
+- Evaluation 是平均分、风险等级和运行诊断报告的基础数据。Trace 上报成功后，Worker 会异步执行 `run_evaluation_pipeline`，提取 Evidence、生成 Evaluation 并检查告警规则。
+- 如果 Run 已落库但暂时没有 Evaluation，页面应显示“未评估”。这不代表 Trace 接入失败，只表示评测尚未生成或历史 Run 尚未补评。
+- Copilot 的运行诊断报告依赖 Run、Span、Evidence 和 Evaluation。缺少 Evaluation 时，诊断接口会给出友好降级；右侧诊断助手仍可围绕当前页面指标、Agent、运行和告警进行自由问答。
+- RAG Agent 的评测重点是检索命中、引用覆盖、无证据结论和生成质量；Workflow Agent 的评测重点是流程节点、工具调用、规则校验、审批 checkpoint 和人工确认链路。
+- `agent_version` 由业务 Agent 上报，表示业务侧 Agent、模型、Prompt 或关键配置的发布版本。平台不会主动替业务 Agent 升级版本，只会按上报内容创建或复用 Agent Version。
+- `prompt_hash` 可用于区分同一 `agent_version` 下的 Prompt 或配置变体。生产环境建议在 Prompt、工具配置、规则版本或模型配置变更后同步更新 `agent_version` 或 `prompt_hash`。
+- Token 和成本优先由业务 Agent 上报。若业务侧只能拿到分步骤 token，可放入 Span 的 `metadata`；平台会在 Run 级指标中汇总可识别的 token 和 estimated_cost。
+
+## 当前真实接入状态（2026-05-17）
+
+| Agent | 类型 | 环境 | 版本 | 接入方式 | 当前验证状态 |
+|---|---|---|---|---|---|
+| Enterprise RAG Assistant | rag | dev | v1 | http | 已完成真实请求、Span、Token、成本、Evaluation 和页面验证 |
+| 企业采购申请与审批 Agent | workflow | dev | v1 | http | 已完成真实请求、Span、审批 Span、Token、成本、Evaluation 和页面验证 |
+
+截至本次维护，真实接入视图关闭演示功能后只显示上述两个 Agent。后续新增 Agent 时，应先保证最小真实请求可追踪，再补齐评测、告警和诊断报告。

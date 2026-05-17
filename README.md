@@ -279,3 +279,14 @@ docker compose exec backend python scripts/seed_demo_data.py --reset-demo
 - SDK 批量缓冲、整包大小限制、真实模型 Copilot 的前端切换和生产化接入仍在后续阶段实现。
 - 当前 Copilot 默认诊断仍为规则版，不调用真实模型；`model_real` 已提供 API 开关和手动验证入口，但前端暂不暴露切换控件。诊断成功后会写入 `copilot_sessions`、`copilot_messages` 和 `copilot_actions`，并提供基于已生成诊断内容的 SSE 流式输出骨架。
 - Docker Compose 环境依赖 Docker Hub 镜像拉取，网络不稳定时可能需要重试前端镜像构建。
+
+## 最新真实接入口径（2026-05-17）
+
+- 真实接入视图已稳定区分 Demo / Test / Probe 与真实 Agent。关闭演示功能时，Agent 管理、总览和运行追踪只统计真实接入数据；打开演示功能时，Demo 与真实 Agent 同时展示。
+- 当前确认的真实 Agent 为 `Enterprise RAG Assistant`（`rag / dev / http / v1`）和 `企业采购申请与审批 Agent`（`workflow / dev / http / v1`）。
+- 平均分来自 Worker 生成的 Evaluation。没有 Evaluation 时页面显示“未评估”，Run 轨迹、Span、Token 和成本仍可查看，但运行诊断报告需要等评测结果生成后才能产出。
+- Agent 版本来自 Trace 上报的 `agent_version`，结合 `prompt_hash` 区分同一 Agent 的模型、Prompt 或配置版本；业务 Agent 升级后应随 Trace 上报新的版本。
+- `/overview` 和 `/agents` 中高风险为 0 的 Agent 使用“无高风险运行”的中性表达，不再用绿色 `高风险 0`，避免把“无风险项”误解为一个绿色风险标签。
+- Copilot 规则诊断器已按 Agent 类型区分诊断口径：RAG 关注 retrieval、citation 和 evidence，Workflow 关注 workflow_node、tool_call、approval 和 checkpoint。
+
+新窗口接手时可直接阅读 [交接提示词](docs/handoff-next-window.md)，其中包含当前状态、验证命令和后续优化方向。

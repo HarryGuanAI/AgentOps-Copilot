@@ -157,3 +157,10 @@ agentops = AgentOpsClient(
 后续阶段会继续实现：
 
 - 整包大小限制与批量缓冲
+
+## 接入口径补充（2026-05-17）
+
+- `AGENTOPS_AGENT_VERSION` 是业务 Agent 自己上报的版本。模型、Prompt、工具配置或规则配置变更后，建议同步调整版本或 `prompt_hash`。
+- Run 级 `total_tokens` 和 `estimated_cost` 可直接上报；如果只能在步骤内统计，可写入 Span metadata，由平台汇总展示。
+- 成本字段统一为美元估算值。生产环境建议保留模型名、输入 token、输出 token 和单价版本，便于审计和复算。
+- Trace 上报成功不等于评测完成。Worker 生成 Evaluation 后，控制台才会显示平均分、风险等级和运行诊断报告。

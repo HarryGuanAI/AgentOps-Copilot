@@ -1435,3 +1435,12 @@ GET /api/v1/dashboard/overview
 - `recent_issues`：最近异常与待处理事项。
 
 接口支持时间范围、Agent 类型和单个 Agent 筛选，并预留自定义 `start_time` 和 `end_time`。
+
+## 15. 当前维护口径（2026-05-17）
+
+- 真实接入视图关闭演示功能后，只展示真实 Agent、真实 Run 和真实指标；演示功能开启后，Demo 数据与真实数据并存。
+- 平均分必须来自 Evaluation。没有 Evaluation 时显示“未评估”，不得用 0 分替代未知状态。
+- 运行诊断报告依赖 Run、Span、Evidence 和 Evaluation；缺少 Evaluation 时应给出清晰降级说明。
+- Agent Version 来自业务 Agent 上报的 `agent_version`。平台负责归档、展示和对比，不负责替业务 Agent 自动发布新版本。
+- Token 和成本优先由业务 Agent 上报；平台可以汇总 Span metadata 中的 token 和 estimated_cost，但应保留估算口径说明。
+- UI 中所有高风险为 0 的状态应表达为“无高风险运行”或同等中性文案。

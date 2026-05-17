@@ -138,3 +138,10 @@ docker compose exec backend python scripts/seed_demo_data.py --reset-demo
 ## 生产化边界
 
 当前 Compose 部署面向 MVP 演示和开源体验。生产环境建议补充 HTTPS、独立密钥管理、日志采集、备份策略、访问控制、监控告警和数据库高可用。
+
+## 真实接入运维备注（2026-05-17）
+
+- 真实 Agent 写入 Trace 后，需要 `worker` 正常运行才能生成 Evidence、Evaluation、风险等级和告警。
+- 如果重建 `backend` 或 `frontend` 后浏览器访问 `http://localhost` 出现 502，可执行 `docker compose restart nginx` 让 Nginx 重新连接最新容器。
+- 外部业务服务运行在 Docker 容器内时，`AGENTOPS_ENDPOINT` 应使用 `http://host.docker.internal/api/v1/ingest/traces`，避免容器内 `localhost` 指向自身。
+- 生产环境应把 token、成本、模型名和版本信息作为可审计字段上报，但不能上报真实密钥、Authorization、Cookie 或完整敏感文档。

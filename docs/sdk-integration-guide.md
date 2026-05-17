@@ -137,3 +137,12 @@ python scripts/verify_sdk_ingest.py
 ## 当前边界
 
 第一版 SDK 以同步上报和清晰失败降级为主。批量缓冲、整包大小限制、异步后台上报和更细粒度采样策略属于后续生产化增强。
+
+## 版本、Token 和成本口径
+
+- `AGENTOPS_AGENT_VERSION` 表示业务 Agent 自己声明的版本。模型、Prompt、工具配置、审批规则或检索策略发生会影响运行质量的变更时，建议业务侧同步升级该值。
+- `prompt_hash` 可放入 Run 或 Agent Version 相关 metadata，用于区分同一版本下的 Prompt 或配置变体。
+- Run 级 `total_tokens` 和 `estimated_cost` 优先由业务系统直接上报；如果只能在分步骤中拿到 token 或成本，可写入 `generation`、`tool_call` 等 Span 的 `metadata`，平台会尽量汇总。
+- 成本单位统一使用美元估算值。接入方应在 metadata 中保留模型名、输入 token、输出 token、单价版本等可审计字段，便于后续替换为正式计费表。
+- Trace 上报成功后，Worker 会异步生成 Evaluation。没有 Evaluation 时控制台显示“未评估”，不影响 Run、Span、Token 和成本查看。
+- 运行诊断报告依赖 Evaluation；如果历史 Run 没有评测结果，可通过维护脚本或重新触发评测补齐后再生成诊断报告。

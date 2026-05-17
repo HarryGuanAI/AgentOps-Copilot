@@ -698,3 +698,11 @@ Phase 7 已复用 `copilot_sessions`、`copilot_messages` 和 `copilot_actions` 
 - 报告删除和归档状态。
 
 这些能力可以后续在不推翻核心模型的基础上扩展。
+
+## 当前实现备注（2026-05-17）
+
+- `agents` 的真实身份口径为 `agent_name + agent_type + environment`。关闭演示功能时，查询层会过滤 Demo、测试、探针和 SDK 验证数据。
+- `agent_versions` 记录业务 Agent 上报的 `agent_version`，并可结合 `model_name`、`prompt_hash` 和配置摘要表达模型、Prompt 或规则配置变更。
+- `runs.overall_score` 和 `runs.risk_level` 由 Evaluation 流水线回写。缺少 Evaluation 时，前端应展示“未评估”，而不是把空值当作 0 分。
+- `runs.total_tokens` 和 `runs.estimated_cost` 可由 Run 直接上报，也可从 Span metadata 汇总。成本字段统一表达美元估算值。
+- Copilot 运行诊断依赖 `runs`、`spans`、`run_evidence` 和 `evaluations`；缺少评测记录时，诊断接口应返回可理解的降级信息。

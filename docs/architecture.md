@@ -2068,3 +2068,12 @@ seed 后必须满足：
 - 至少 4 个 Dataset。
 - 至少 4 个 Evaluation Job。
 - Overview API 返回非空 metrics、trends、rankings、recent_issues。
+
+## 真实接入数据口径（2026-05-17）
+
+- Agent 身份由 `agent_name`、`agent_type` 和 `environment` 共同确定；同名 Agent 在不同环境中会被视为不同接入对象。
+- Agent Version 由 `agent_id`、`agent_version`、`model_name` 和 `prompt_hash` 等字段共同描述。`agent_version` 来自业务 Agent 上报，平台负责归档和展示，不主动替业务侧生成发布版本。
+- Trace Ingestion 落库后会异步触发 Worker 评测流水线。`runs.overall_score`、`runs.risk_level`、`evaluations` 和告警均来自该流水线，而不是 Trace 接口同步计算。
+- 没有 Evaluation 的真实 Run 应显示“未评估”。这类 Run 仍可用于查看 Trace、Span、Token 和成本，但运行诊断报告需要 Evaluation 作为输入。
+- Copilot 规则诊断器按 Agent 类型选择说明口径：RAG 使用检索、证据和引用覆盖语言；Workflow 使用节点、工具调用、审批 checkpoint 和规则校验语言。
+- 总览和 Agent 健康矩阵中，高风险数为 0 表示当前筛选范围内没有 `risk_level=high` 的运行。页面使用“无高风险运行”的中性表达，避免将 0 个高风险项展示成绿色风险标签。
