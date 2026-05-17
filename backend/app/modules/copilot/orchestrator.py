@@ -330,7 +330,7 @@ def _system_chat_answer(session: Session, *, question: str, include_demo: bool) 
     scope_label = "Demo + 真实接入范围" if include_demo else "当前真实接入范围"
     score_text = f"{metrics.average_score}" if metrics.average_score is not None else "未评估"
     trend_text = "、".join(
-        f"{item.risk_level} {item.run_count} 次，平均分 {item.average_score if item.average_score is not None else '未评估'}"
+        f"{_risk_level_text(item.risk_level)} {item.run_count} 次，平均分 {item.average_score if item.average_score is not None else '未评估'}"
         for item in overview.risk_trends
     ) or "暂无运行趋势"
     top_agents = "、".join(
@@ -365,6 +365,16 @@ def _system_chat_answer(session: Session, *, question: str, include_demo: bool) 
         f"Agent 排行：{top_agents}。\n\n"
         "你可以继续追问某个指标、某个 Agent、某条运行或某类告警，我会基于本系统当前数据继续回答。"
     )
+
+
+def _risk_level_text(value: str | None) -> str:
+    return {
+        "critical": "紧急风险",
+        "high": "高风险",
+        "medium": "中风险",
+        "low": "低风险",
+        "unknown": "未评估",
+    }.get(value or "", value or "未评估")
 
 
 def _persist_run_diagnosis(

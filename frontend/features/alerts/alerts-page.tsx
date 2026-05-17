@@ -50,7 +50,7 @@ export function AlertsPage({
           <p className="mt-2 text-sm text-muted">跟踪高风险事件、规则阈值和报告化处理线索。</p>
         </div>
         <div className="rounded-lg border border-line bg-white px-4 py-3 text-right shadow-soft">
-          <p className="text-xs text-muted">Phase 6 状态</p>
+          <p className="text-xs text-muted">当前页面状态</p>
           <p className="mt-1 text-sm font-semibold">告警处理闭环</p>
         </div>
       </header>

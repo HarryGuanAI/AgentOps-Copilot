@@ -360,7 +360,7 @@ function DefaultCopilotPanel({ demoModeEnabled }: { demoModeEnabled: boolean }) 
             setMessages((current) =>
               current.map((message) =>
                 message.id === assistantMessageId
-                  ? { ...message, content: message.content ? `${message.content}\n\n${delta}` : delta }
+                  ? { ...message, content: `${message.content}${delta}` }
                   : message
               )
             );

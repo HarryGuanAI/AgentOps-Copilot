@@ -1,4 +1,5 @@
 import json
+import time
 from collections.abc import Iterator
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -28,6 +29,7 @@ from app.modules.copilot.model_diagnoser import ModelDiagnosisError
 from app.modules.runs import repository as runs_repository
 
 router = APIRouter(prefix="/copilot", tags=["copilot"])
+STREAM_CHUNK_DELAY_SECONDS = 0.03
 
 
 @router.get("/sessions", response_model=CopilotSessionListResponse)
@@ -106,6 +108,7 @@ def _sse_events(payload: dict) -> Iterator[str]:
     content = payload.get("content") or ""
     for chunk in _message_chunks(content):
         yield _sse_event("message_delta", {"delta": chunk, "message_id": payload.get("message_id")})
+        time.sleep(STREAM_CHUNK_DELAY_SECONDS)
     yield _sse_event("evidence_refs", {"items": payload.get("evidence_refs", [])})
     for action in payload.get("actions", []):
         yield _sse_event("action_created", action.model_dump() if hasattr(action, "model_dump") else action)
@@ -113,8 +116,22 @@ def _sse_events(payload: dict) -> Iterator[str]:
 
 
 def _message_chunks(content: str) -> list[str]:
-    chunks = [part.strip() for part in content.split("\n\n") if part.strip()]
-    return chunks or [""]
+    if not content:
+        return [""]
+
+    chunks: list[str] = []
+    current = ""
+    for char in content:
+        current += char
+        should_break = (
+            len(current) >= 8 and char in {"，", "。", "；", "？", "！", "、", "\n"}
+        ) or len(current) >= 18
+        if should_break:
+            chunks.append(current)
+            current = ""
+    if current:
+        chunks.append(current)
+    return chunks
 
 
 def _sse_event(event: str, data: dict) -> str:

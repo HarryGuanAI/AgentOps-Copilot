@@ -25,20 +25,23 @@ export function AgentsPage({
         <div>
           <h1 className="text-2xl font-semibold tracking-normal">Agent 健康矩阵</h1>
           <p className="mt-2 text-sm text-muted">
-            {demoModeEnabled ? "查看 Demo 与真实接入 Agent 的接入状态、版本信息和运行健康。" : "只查看真实接入 Agent 的配置、版本信息和运行健康。"}
+            {demoModeEnabled
+              ? "查看 Demo 与真实接入 Agent 的接入状态、版本信息和运行健康。"
+              : "只查看真实接入 Agent 的配置、版本信息和运行健康。"}
           </p>
         </div>
         <div className="rounded-lg border border-line bg-white px-4 py-3 text-right shadow-soft">
-          <p className="text-xs text-muted">Phase 6 状态</p>
-          <p className="mt-1 text-sm font-semibold">{demoModeEnabled ? "Agent 管理视图" : "真实接入配置"}</p>
+          <p className="text-xs text-muted">当前数据范围</p>
+          <p className="mt-1 text-sm font-semibold">{demoModeEnabled ? "Demo + 真实 Agent" : "仅真实接入 Agent"}</p>
         </div>
       </header>
 
       {!demoModeEnabled ? (
         <section className="rounded-lg border border-blue-200 bg-blue-50 p-4">
-          <p className="text-sm font-semibold text-accent">真实接入配置</p>
+          <p className="text-sm font-semibold text-accent">真实接入视图</p>
           <p className="mt-2 text-sm leading-6 text-muted">
-            演示功能已关闭。当前页面隐藏 Demo Agent，只保留通过 SDK / Ingestion 接入的真实 Agent、版本和运行摘要。
+            演示功能已关闭。当前页面隐藏 Demo Agent，只保留通过 SDK 或 Trace Ingestion API 接入的真实 Agent、
+            版本和运行摘要。
           </p>
         </section>
       ) : null}
@@ -61,13 +64,13 @@ export function AgentsPage({
                     <div>
                       <h2 className="text-sm font-semibold">{agent.name}</h2>
                       <p className="mt-1 text-xs text-muted">
-                        {agentTypeLabel(agent.agent_type)} / {agent.environment} / {agent.integration_type}
+                        {agentTypeLabel(agent.agent_type)} / 环境：{agent.environment} / 接入方式：{agent.integration_type}
                       </p>
                     </div>
                     <Badge>{statusLabel(agent.status)}</Badge>
                   </div>
                   <div className="mt-4 grid grid-cols-4 gap-2 text-xs">
-                    <MiniStat label="当前版本" value={agent.current_version?.version ?? "-"} />
+                    <MiniStat label="当前版本" value={agent.current_version?.version ?? "未上报"} />
                     <MiniStat label="平均分" value={formatScore(agent.health.average_score)} />
                     <MiniStat label="成功率" value={`${agent.health.success_rate}%`} />
                     <MiniStat label="高风险" value={String(agent.health.high_risk_runs)} />
@@ -89,10 +92,11 @@ export function AgentsPage({
             {selectedAgent ? (
               <div>
                 <div className="flex items-start justify-between gap-3">
-                  <div>
+                  <div className="min-w-0">
                     <h2 className="text-sm font-semibold">{selectedAgent.name}</h2>
-                    <p className="mt-1 text-xs text-muted">
-                      {selectedAgent.owner ?? "未设置负责人"} / {selectedAgent.id}
+                    <p className="mt-1 text-xs text-muted">{ownerText(selectedAgent.owner)}</p>
+                    <p className="mt-1 truncate text-xs text-muted" title={selectedAgent.id}>
+                      Agent ID：{selectedAgent.id}
                     </p>
                   </div>
                   <CheckCircle2 className="h-4 w-4 text-success" />
@@ -101,7 +105,9 @@ export function AgentsPage({
                   <MiniStat label="运行次数" value={String(selectedAgent.health.total_runs)} />
                   <MiniStat label="待处理告警" value={String(selectedAgent.health.open_alerts)} />
                   <MiniStat label="平均延迟" value={`${selectedAgent.health.average_latency_ms}ms`} />
-                  <MiniStat label="成本" value={`$${selectedAgent.health.estimated_cost}`} />
+                  <MiniStat label="估算成本" value={`$${selectedAgent.health.estimated_cost}`} />
+                  <MiniStat label="Token" value={String(selectedAgent.health.total_tokens)} />
+                  <MiniStat label="平均分" value={formatScore(selectedAgent.health.average_score)} />
                 </div>
               </div>
             ) : (
@@ -111,23 +117,28 @@ export function AgentsPage({
 
           <PanelTitle icon={<GitBranch className="h-4 w-4" />} title="版本列表" />
           <div className="rounded-lg border border-line bg-white shadow-soft">
-            {versions.map((version) => (
-              <article key={version.id} className="border-b border-line p-4 last:border-b-0">
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <h2 className="text-sm font-semibold">
-                      {version.id} / {version.version}
-                    </h2>
-                    <p className="mt-1 text-xs text-muted">{version.release_notes ?? "暂无版本说明"}</p>
+            {versions.length > 0 ? (
+              versions.map((version) => (
+                <article key={version.id} className="border-b border-line p-4 last:border-b-0">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <h2 className="text-sm font-semibold">版本 {version.version}</h2>
+                      <p className="mt-1 truncate text-xs text-muted" title={version.id}>
+                        版本 ID：{version.id}
+                      </p>
+                      <p className="mt-1 text-xs text-muted">{version.release_notes ?? "暂无版本说明"}</p>
+                    </div>
+                    <Badge>{version.is_active ? "当前启用" : "历史版本"}</Badge>
                   </div>
-                  <Badge>{version.is_active ? statusLabel("active") : statusLabel("inactive")}</Badge>
-                </div>
-                <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
-                  <MiniStat label="模型" value={version.model_name ?? "-"} />
-                  <MiniStat label="Prompt 指纹" value={version.prompt_hash ?? "-"} />
-                </div>
-              </article>
-            ))}
+                  <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
+                    <MiniStat label="模型名称" value={version.model_name ?? "未上报"} />
+                    <MiniStat label="Prompt 指纹（可选）" value={version.prompt_hash ?? "未上报"} />
+                  </div>
+                </article>
+              ))
+            ) : (
+              <p className="p-4 text-sm text-muted">该 Agent 暂无版本记录。</p>
+            )}
           </div>
         </section>
       </div>
@@ -169,6 +180,10 @@ function MiniStat({ label, value }: { label: string; value: string }) {
 
 function formatScore(score: number | null) {
   return score === null ? "未评估" : String(score);
+}
+
+function ownerText(owner?: string | null) {
+  return owner ? `负责人：${owner}` : "负责人：暂未配置（该 Agent 接入时未上报 owner 字段）";
 }
 
 function Badge({ children }: { children: ReactNode }) {

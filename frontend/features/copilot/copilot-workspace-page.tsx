@@ -31,8 +31,8 @@ export function CopilotWorkspacePage({
           <p className="mt-2 text-sm text-muted">跨运行、评测、告警和报告汇总上下文，查看证据引用和待确认动作。</p>
         </div>
         <div className="rounded-lg border border-line bg-white px-4 py-3 text-right shadow-soft">
-          <p className="text-xs text-muted">Phase 7 状态</p>
-          <p className="mt-1 text-sm font-semibold">可演示成品页</p>
+          <p className="text-xs text-muted">当前页面状态</p>
+          <p className="mt-1 text-sm font-semibold">诊断助手工作区</p>
         </div>
       </header>
 

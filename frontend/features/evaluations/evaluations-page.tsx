@@ -65,7 +65,7 @@ export function EvaluationsPage({
           <p className="mt-2 text-sm text-muted">管理数据集、评测任务和样本级结果。</p>
         </div>
         <div className="rounded-lg border border-line bg-white px-4 py-3 text-right shadow-soft">
-          <p className="text-xs text-muted">Phase 4 状态</p>
+          <p className="text-xs text-muted">当前页面状态</p>
           <p className="mt-1 text-sm font-semibold">运行与数据集评测闭环</p>
         </div>
       </header>

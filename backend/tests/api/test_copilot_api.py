@@ -1,3 +1,5 @@
+import json
+
 from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 from uuid import uuid4
@@ -326,6 +328,26 @@ def test_system_chat_stream_returns_context_grounded_answer() -> None:
         )
         assert [message.role for message in messages] == ["user"]
 
+
+def test_system_chat_stream_sends_small_visible_deltas() -> None:
+    seed_demo_data(reset_demo=True)
+    client = TestClient(app)
+
+    with client.stream(
+        "POST",
+        "/api/v1/copilot/messages:stream",
+        json={"question": "请总结当前系统状态", "scope": {"page": "overview"}, "include_demo": False},
+    ) as response:
+        body = response.read().decode("utf-8")
+
+    deltas = [
+        json.loads(line.removeprefix("data: "))["delta"]
+        for line in body.splitlines()
+        if line.startswith("data: ") and '"delta"' in line
+    ]
+    assert response.status_code == 200
+    assert len(deltas) >= 8
+    assert any(len(delta) <= 48 for delta in deltas)
 
 def test_confirm_add_to_regression_dataset_creates_case_and_is_idempotent() -> None:
     seed_demo_data(reset_demo=True)
