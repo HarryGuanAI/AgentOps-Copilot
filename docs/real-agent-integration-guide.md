@@ -179,10 +179,19 @@ RAG 输出中可以记录 evidence/citation 的结构化摘要，但不要上报
 - Evaluation 是平均分、风险等级和运行诊断报告的基础数据。Trace 上报成功后，Worker 会异步执行 `run_evaluation_pipeline`，提取 Evidence、生成 Evaluation 并检查告警规则。
 - 如果 Run 已落库但暂时没有 Evaluation，页面应显示“未评估”。这不代表 Trace 接入失败，只表示评测尚未生成或历史 Run 尚未补评。
 - Copilot 的运行诊断报告依赖 Run、Span、Evidence 和 Evaluation。缺少 Evaluation 时，诊断接口会给出友好降级；右侧诊断助手仍可围绕当前页面指标、Agent、运行和告警进行自由问答。
+- 诊断助手回答系统状态、风险水平和规则位置时，应采用 Agent 管理员口吻：先说明指标含义和当前占比，再判断是否需要处理，最后给出可执行入口，例如运行追踪、高风险筛选、告警中心规则阈值和回归测试集。
 - RAG Agent 的评测重点是检索命中、引用覆盖、无证据结论和生成质量；Workflow Agent 的评测重点是流程节点、工具调用、规则校验、审批 checkpoint 和人工确认链路。
 - `agent_version` 由业务 Agent 上报，表示业务侧 Agent、模型、Prompt 或关键配置的发布版本。平台不会主动替业务 Agent 升级版本，只会按上报内容创建或复用 Agent Version。
 - `prompt_hash` 可用于区分同一 `agent_version` 下的 Prompt 或配置变体。生产环境建议在 Prompt、工具配置、规则版本或模型配置变更后同步更新 `agent_version` 或 `prompt_hash`。
 - Token 和成本优先由业务 Agent 上报。若业务侧只能拿到分步骤 token，可放入 Span 的 `metadata`；平台会在 Run 级指标中汇总可识别的 token 和 estimated_cost。
+
+## 告警规则口径
+
+- 告警不是高风险本身。高风险来自 Evaluation 的 `risk_level=high`；告警是规则命中后生成的待处理事项。
+- `待处理告警` 表示 `status=open`，`紧急告警` 表示 `severity=critical`，`启用规则` 表示当前真实视图中正在参与检测的告警规则。
+- 告警规则在 AgentOps Copilot `/alerts` 页面下方“规则阈值”区域查看。当前后端修改入口为 `PATCH /api/v1/alert-rules/{rule_id}`，可调整 `enabled`、`thresholds`、`window_minutes` 和 `severity`。
+- 真实接入视图会过滤 Demo、历史测试、探针和 Phase/WorkerDataset 测试规则。如果真实视图中启用规则为 0，表示当前筛选范围暂无生效规则，不表示 Trace、Evaluation 或高风险检测失效。
+- 后续补可视化规则编辑入口前，公开文档应明确页面负责查看与解释，规则修改由 Alert Rules API 完成。
 
 ## 当前真实接入状态（2026-05-17）
 
