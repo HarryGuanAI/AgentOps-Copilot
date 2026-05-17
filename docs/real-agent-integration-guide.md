@@ -150,6 +150,30 @@ RAG 输出中可以记录 evidence/citation 的结构化摘要，但不要上报
 
 公开文档和代码注释应保持中文、专业、开源口吻，不写入私有背景信息或真实密钥。
 
+## 跨项目文档维护规则
+
+三个项目的公开文档应保持同一套接入口径：
+
+- AgentOps Copilot：维护统一指南、SDK / Ingestion API、评测与诊断机制、真实接入视图和页面验证方式。
+- Enterprise RAG Assistant：维护本项目视角的 `docs/agentops-copilot-integration.md`，说明 RAG 链路、Span、Token / 成本、Docker endpoint 和业务验证方式。
+- 企业采购申请与审批 Agent：维护本项目视角的 `docs/agentops-copilot-integration.md`，说明 Workflow 节点、工具调用、审批 checkpoint、Token / 成本和业务验证方式。
+
+当任一项目修改以下内容时，需要同步检查另外两个项目的相关文档：
+
+- 环境变量名称、默认 endpoint 或 Docker 网络写法。
+- `agent_name`、`agent_type`、`agent_version`、`environment` 和 `integration_type`。
+- Run / Span 字段、Span 类型和 token / estimated_cost 汇总规则。
+- Evaluation、Evidence、告警和诊断助手的展示口径。
+- `/agents`、`/runs`、`/overview`、`/evaluations` 的真实接入验证步骤。
+
+私人进度、复盘和交接提示词只写入各项目被 `.gitignore` 忽略的本地笔记目录或规划文件：
+
+- AgentOps Copilot：`task_plan.md`、`findings.md`、`progress.md`、`.private/`。
+- Enterprise RAG Assistant：`private_notes/`。
+- 企业采购申请与审批 Agent：`task_plan.md`、`findings.md`、`progress.md`、`private_notes/`。
+
+公开文档不得包含真实密钥、真实账号密码、个人背景材料、个人复盘或仅面向本地演示的敏感说明。需要给后续窗口的接手提示词，应优先写入私人笔记；公开文档只保留可复用、专业、开源口吻的技术说明。
+
 ## 评测、诊断和版本口径
 
 - Evaluation 是平均分、风险等级和运行诊断报告的基础数据。Trace 上报成功后，Worker 会异步执行 `run_evaluation_pipeline`，提取 Evidence、生成 Evaluation 并检查告警规则。
