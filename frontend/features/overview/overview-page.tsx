@@ -27,6 +27,15 @@ const metricDescriptions: Record<string, string> = {
 
 export function OverviewPage({ overview }: { overview: DashboardOverview }) {
   const metrics = overview.metrics;
+  const maxRiskTrend = overview.risk_trends.reduce(
+    (currentMax, item) => (item.run_count > currentMax.run_count ? item : currentMax),
+    overview.risk_trends[0] ?? { risk_level: "unknown", run_count: 0, average_score: 0 }
+  );
+  const exampleTrend =
+    overview.risk_trends.find((item) => item.risk_level === "medium") ??
+    overview.risk_trends.find((item) => item.run_count > 0 && item.run_count < maxRiskTrend.run_count) ??
+    maxRiskTrend;
+
   return (
     <section className="space-y-5">
       <header className="flex items-start justify-between gap-4">
@@ -59,6 +68,11 @@ export function OverviewPage({ overview }: { overview: DashboardOverview }) {
         <section className="space-y-4">
           <PanelTitle icon={<BarChart3 className="h-4 w-4" />} title="风险趋势" />
           <div className="rounded-lg border border-line bg-white p-4 shadow-soft">
+            <p className="mb-4 text-xs leading-5 text-muted">
+              进度条表示该风险等级的运行次数占当前最高分组运行次数的比例；最高分组为 {maxRiskTrend.run_count} 次
+              {riskLabel(maxRiskTrend.risk_level)}运行。例如{riskLabel(exampleTrend.risk_level)} {exampleTrend.run_count} 次运行，进度约为{" "}
+              {exampleTrend.run_count} / {Math.max(maxRiskTrend.run_count, 1)}。
+            </p>
             <div className="space-y-3">
               {overview.risk_trends.map((item) => (
                 <div
@@ -75,7 +89,7 @@ export function OverviewPage({ overview }: { overview: DashboardOverview }) {
                   <div className="h-2 rounded-full bg-slate-100">
                     <div
                       className="h-2 rounded-full bg-accent"
-                      style={{ width: `${Math.min(100, item.run_count * 8)}%` }}
+                      style={{ width: `${Math.min(100, (item.run_count / Math.max(maxRiskTrend.run_count, 1)) * 100)}%` }}
                     />
                   </div>
                 </div>

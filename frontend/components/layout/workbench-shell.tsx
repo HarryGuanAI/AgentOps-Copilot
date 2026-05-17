@@ -1,3 +1,5 @@
+"use client";
+
 import {
   Activity,
   AlertTriangle,
@@ -9,6 +11,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
+import { useEffect, useState } from "react";
 
 import { RunCopilotPanel } from "@/features/copilot/run-copilot-panel";
 
@@ -22,8 +25,40 @@ const navigation = [
 ];
 
 export function WorkbenchShell({ children }: { children: React.ReactNode }) {
+  const [assistantWidth, setAssistantWidth] = useState(340);
+
+  useEffect(() => {
+    const savedWidth = window.localStorage.getItem("agentops-assistant-width");
+    if (savedWidth) {
+      setAssistantWidth(clampAssistantWidth(Number(savedWidth)));
+    }
+  }, []);
+
+  function startResize(event: React.PointerEvent<HTMLDivElement>) {
+    event.preventDefault();
+    const startX = event.clientX;
+    const startWidth = assistantWidth;
+
+    function handleMove(moveEvent: PointerEvent) {
+      const nextWidth = clampAssistantWidth(startWidth + startX - moveEvent.clientX);
+      setAssistantWidth(nextWidth);
+      window.localStorage.setItem("agentops-assistant-width", String(nextWidth));
+    }
+
+    function handleUp() {
+      window.removeEventListener("pointermove", handleMove);
+      window.removeEventListener("pointerup", handleUp);
+    }
+
+    window.addEventListener("pointermove", handleMove);
+    window.addEventListener("pointerup", handleUp);
+  }
+
   return (
-    <main className="grid h-screen grid-cols-[220px_minmax(0,1fr)_300px] overflow-hidden bg-canvas text-ink 2xl:grid-cols-[260px_minmax(0,1fr)_360px]">
+    <main
+      className="grid h-screen overflow-hidden bg-canvas text-ink transition-[grid-template-columns] duration-200 ease-out"
+      style={{ gridTemplateColumns: `220px minmax(0, 1fr) ${assistantWidth}px` }}
+    >
       <aside className="h-screen overflow-y-auto border-r border-line bg-white px-4 py-6">
         <div className="mb-8 flex items-center gap-3">
           <div className="grid h-10 w-10 place-items-center rounded-lg bg-ink text-white">
@@ -69,13 +104,28 @@ export function WorkbenchShell({ children }: { children: React.ReactNode }) {
 
       <section className="min-h-0 min-w-0 overflow-y-auto px-5 py-7">{children}</section>
 
-      <aside className="h-screen min-h-0 overflow-hidden border-l border-line bg-white px-4 py-6">
+      <aside className="relative h-screen min-h-0 overflow-hidden border-l border-line bg-white px-4 py-6 transition-[width] duration-200 ease-out">
+        <div
+          aria-label="拖动左侧边缘可调整宽度"
+          title="拖动左侧边缘可调整宽度"
+          role="separator"
+          tabIndex={0}
+          onPointerDown={startResize}
+          className="absolute left-0 top-0 h-full w-2 cursor-col-resize bg-transparent transition hover:bg-accent/10"
+        />
         <Suspense fallback={<CopilotFallback />}>
           <RunCopilotPanel />
         </Suspense>
       </aside>
     </main>
   );
+}
+
+function clampAssistantWidth(value: number) {
+  if (!Number.isFinite(value)) {
+    return 340;
+  }
+  return Math.min(560, Math.max(300, Math.round(value)));
 }
 
 function CopilotFallback() {

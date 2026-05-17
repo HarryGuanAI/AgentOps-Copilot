@@ -10,12 +10,35 @@ import type { CopilotActionConfirmResult, RunDiagnosis } from "@/lib/types/copil
 import { evidenceTypeLabel, statusLabel } from "@/lib/ui-labels";
 
 const coreRunId = "demo_run_rag_shanghai_travel_hallucination";
+const overviewChatStorageKey = "agentops-overview-assistant-chat";
 
 const quickQuestions = [
   "这次运行为什么高风险？",
   "哪些结论没有证据支持？",
   "如何修复这个问题？"
 ];
+
+type ChatMessage = {
+  id: string;
+  role: "assistant" | "user";
+  content: string;
+  actions?: Array<{ href: string; label: string }>;
+};
+
+const defaultOverviewMessages: ChatMessage[] = [
+  {
+    id: "welcome",
+    role: "assistant",
+    content:
+      "我是诊断助手，可以连续回答你关于系统整体状态、风险趋势、待处理告警、评测结果和功能入口的问题。聊天记录保存在当前浏览器。",
+    actions: [
+      { href: "/runs", label: "查看高风险运行" },
+      { href: "/copilot", label: "打开诊断助手工作区" }
+    ]
+  }
+];
+
+const overviewQuickQuestions = ["总结当前系统状态", "我应该先处理什么？", "怎么查看高风险运行？"];
 
 export function RunCopilotPanel() {
   const pathname = usePathname();
@@ -258,9 +281,46 @@ function PanelList({ title, items, icon }: { title: string; items: string[]; ico
 }
 
 function DefaultCopilotPanel() {
+  const [messages, setMessages] = useState<ChatMessage[]>(defaultOverviewMessages);
+  const [input, setInput] = useState("");
+
+  useEffect(() => {
+    const savedMessages = window.localStorage.getItem(overviewChatStorageKey);
+    if (savedMessages) {
+      try {
+        const parsedMessages = JSON.parse(savedMessages) as ChatMessage[];
+        if (Array.isArray(parsedMessages) && parsedMessages.length > 0) {
+          setMessages(parsedMessages);
+        }
+      } catch {
+        window.localStorage.removeItem(overviewChatStorageKey);
+      }
+    }
+  }, []);
+
+  useEffect(() => {
+    window.localStorage.setItem(overviewChatStorageKey, JSON.stringify(messages));
+  }, [messages]);
+
+  function submitQuestion(question: string) {
+    const normalizedQuestion = question.trim();
+    if (!normalizedQuestion) {
+      return;
+    }
+
+    const userMessage: ChatMessage = {
+      id: `user-${Date.now()}`,
+      role: "user",
+      content: normalizedQuestion
+    };
+    const assistantMessage = buildOverviewAssistantReply(normalizedQuestion);
+    setMessages((current) => [...current, userMessage, assistantMessage]);
+    setInput("");
+  }
+
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="mb-4 flex items-center justify-between">
+      <div className="mb-3 flex shrink-0 items-center justify-between">
         <div>
           <p className="text-sm font-semibold">诊断助手</p>
           <p className="text-xs text-muted">当前范围：Demo 全量</p>
@@ -269,15 +329,72 @@ function DefaultCopilotPanel() {
           <MessageSquareText className="h-5 w-5" />
         </Link>
       </div>
-      <div className="rounded-lg border border-line bg-slate-50 p-4">
-        <p className="text-sm font-medium">建议从这里开始</p>
-        <p className="mt-2 text-sm leading-6 text-muted">
-          选择一条高风险运行后，我会基于运行轨迹、证据引用和评测结果给出诊断结论。
-        </p>
-        <p className="mt-3 text-xs leading-5 text-muted">
-          右侧面板用于展示当前页面上下文的诊断建议；它不是普通聊天输入框。需要完整会话、历史记录和证据动作面板时，请点击右上角气泡图标打开诊断助手工作区。
-        </p>
-        <div className="mt-3 flex flex-wrap gap-2">
+
+      <p className="mb-3 shrink-0 text-xs leading-5 text-muted">拖动左侧边缘可调整宽度。这里支持围绕系统状态和主要功能连续对话。</p>
+
+      <div className="mb-3 flex shrink-0 flex-wrap gap-2">
+        {overviewQuickQuestions.map((question) => (
+          <button
+            key={question}
+            type="button"
+            onClick={() => submitQuestion(question)}
+            className="rounded-md border border-line bg-slate-50 px-3 py-2 text-xs font-medium text-ink transition hover:border-accent/50 hover:text-accent"
+          >
+            {question}
+          </button>
+        ))}
+      </div>
+
+      <div className="min-h-0 flex-1 space-y-3 overflow-y-auto rounded-lg border border-line bg-slate-50 p-3">
+        {messages.map((message) => (
+          <article
+            key={message.id}
+            className={
+              message.role === "assistant"
+                ? "rounded-lg border border-line bg-white p-3"
+                : "ml-6 rounded-lg border border-blue-200 bg-blue-50 p-3"
+            }
+          >
+            <p className="text-xs font-semibold text-muted">{message.role === "assistant" ? "诊断助手" : "你"}</p>
+            <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-ink">{message.content}</p>
+            {message.actions?.length ? (
+              <div className="mt-3 flex flex-wrap gap-2">
+                {message.actions.map((action) => (
+                  <Link
+                    key={`${message.id}-${action.href}`}
+                    href={action.href}
+                    className="rounded-md border border-line bg-slate-50 px-3 py-2 text-xs font-medium text-ink transition hover:border-accent/50 hover:text-accent"
+                  >
+                    {action.label}
+                  </Link>
+                ))}
+              </div>
+            ) : null}
+          </article>
+        ))}
+      </div>
+
+      <form
+        className="mt-3 shrink-0 space-y-3"
+        onSubmit={(event) => {
+          event.preventDefault();
+          submitQuestion(input);
+        }}
+      >
+        <label className="block">
+          <span className="sr-only">输入你想了解的问题</span>
+          <textarea
+            value={input}
+            onChange={(event) => setInput(event.target.value)}
+            placeholder="输入你想了解的问题"
+            rows={3}
+            className="w-full resize-none rounded-md border border-line bg-white px-3 py-2 text-sm leading-6 outline-none transition focus:border-accent"
+          />
+        </label>
+        <div className="flex flex-wrap items-center gap-2">
+          <button type="submit" className="rounded-md bg-ink px-3 py-2 text-xs font-semibold text-white transition hover:bg-ink/90">
+            发送
+          </button>
           <Link
             href="/runs"
             className="rounded-md border border-line bg-white px-3 py-2 text-xs font-medium text-ink transition hover:border-accent/50 hover:text-accent"
@@ -291,7 +408,63 @@ function DefaultCopilotPanel() {
             打开诊断助手工作区
           </Link>
         </div>
-      </div>
+      </form>
     </div>
   );
+}
+
+function buildOverviewAssistantReply(question: string): ChatMessage {
+  const normalizedQuestion = question.toLowerCase();
+  const baseId = `assistant-${Date.now()}`;
+
+  if (normalizedQuestion.includes("先处理") || normalizedQuestion.includes("待处理") || normalizedQuestion.includes("告警")) {
+    return {
+      id: baseId,
+      role: "assistant",
+      content:
+        "建议先处理待处理告警和高风险运行：优先看金额类回答缺少引用、引用覆盖率低于阈值和高幻觉风险比例升高的问题。这些事项通常会影响费用审核、合规判断和用户信任。",
+      actions: [
+        { href: "/alerts", label: "进入告警中心" },
+        { href: "/runs", label: "查看高风险运行" }
+      ]
+    };
+  }
+
+  if (normalizedQuestion.includes("高风险") || normalizedQuestion.includes("运行")) {
+    return {
+      id: baseId,
+      role: "assistant",
+      content:
+        "高风险运行集中在知识库问答案例，核心问题是回答给出了 650 元等具体金额，但证据中没有上海住宿上限。你可以进入运行追踪查看运行轨迹、证据与引用、评测结果。",
+      actions: [
+        { href: "/runs?run_id=demo_run_rag_shanghai_travel_hallucination", label: "打开核心高风险运行" },
+        { href: "/evaluations", label: "查看评测中心" }
+      ]
+    };
+  }
+
+  if (normalizedQuestion.includes("功能") || normalizedQuestion.includes("页面") || normalizedQuestion.includes("怎么")) {
+    return {
+      id: baseId,
+      role: "assistant",
+      content:
+        "主要功能入口包括：总览查看整体健康，运行追踪查看单次运行证据链，评测中心管理回归数据集和评测任务，告警中心处理风险事件，诊断助手工作区查看连续诊断会话。",
+      actions: [
+        { href: "/overview", label: "回到总览" },
+        { href: "/copilot", label: "打开诊断助手工作区" }
+      ]
+    };
+  }
+
+  return {
+    id: baseId,
+    role: "assistant",
+    content:
+      "当前系统整体已接入 Demo 数据：总览显示运行质量、风险分布、Agent 排行和最近异常。建议从待处理告警和高风险运行开始排查，再把关键失败样本沉淀到回归测试集中。",
+    actions: [
+      { href: "/alerts", label: "处理告警" },
+      { href: "/runs", label: "查看高风险运行" },
+      { href: "/copilot", label: "打开诊断助手工作区" }
+    ]
+  };
 }
