@@ -4,6 +4,13 @@ import type { ReactNode } from "react";
 import type { AgentItem, AgentVersionItem } from "@/lib/types/agents";
 import { agentTypeLabel, statusLabel } from "@/lib/ui-labels";
 
+const metricDescriptions = {
+  agents: "当前范围内可见的 Agent 数量。关闭演示功能时，只统计真实接入 Agent。",
+  runs: "当前范围内这些 Agent 已上报到平台的运行总次数。",
+  highRisk: "当前范围内被评测或规则判定为高风险的运行数量。",
+  alerts: "当前范围内仍处于待处理状态的告警数量。"
+};
+
 export function AgentsPage({
   agents,
   selectedAgent,
@@ -30,14 +37,20 @@ export function AgentsPage({
               : "只查看真实接入 Agent 的配置、版本信息和运行健康。"}
           </p>
         </div>
-        <div className="rounded-lg border border-line bg-white px-4 py-3 text-right shadow-soft">
+        <div
+          className="explainable-card rounded-lg border border-line bg-white px-4 py-3 text-right shadow-soft"
+          data-hint="这里说明 Agent 健康矩阵当前使用的数据范围，方便区分真实接入数据和 Demo 数据。"
+        >
           <p className="text-xs text-muted">当前数据范围</p>
           <p className="mt-1 text-sm font-semibold">{demoModeEnabled ? "Demo + 真实 Agent" : "仅真实接入 Agent"}</p>
         </div>
       </header>
 
       {!demoModeEnabled ? (
-        <section className="rounded-lg border border-blue-200 bg-blue-50 p-4">
+        <section
+          className="explainable-card rounded-lg border border-blue-200 bg-blue-50 p-4"
+          data-hint="真实接入视图会隐藏演示数据，只保留外部 Agent 通过 SDK 或 Ingestion API 上报的数据。"
+        >
           <p className="text-sm font-semibold text-accent">真实接入视图</p>
           <p className="mt-2 text-sm leading-6 text-muted">
             演示功能已关闭。当前页面隐藏 Demo Agent，只保留通过 SDK 或 Trace Ingestion API 接入的真实 Agent、
@@ -47,19 +60,24 @@ export function AgentsPage({
       ) : null}
 
       <div className="grid grid-cols-4 gap-3">
-        <Metric label="Agent 数量" value={String(agents.length)} icon={<Bot className="h-4 w-4" />} />
-        <Metric label="运行次数" value={String(totalRuns)} icon={<Activity className="h-4 w-4" />} />
-        <Metric label="高风险运行" value={String(highRiskRuns)} icon={<AlertTriangle className="h-4 w-4" />} />
-        <Metric label="待处理告警" value={String(openAlerts)} icon={<RadioTower className="h-4 w-4" />} />
+        <Metric label="Agent 数量" value={String(agents.length)} icon={<Bot className="h-4 w-4" />} description={metricDescriptions.agents} />
+        <Metric label="运行次数" value={String(totalRuns)} icon={<Activity className="h-4 w-4" />} description={metricDescriptions.runs} />
+        <Metric label="高风险运行" value={String(highRiskRuns)} icon={<AlertTriangle className="h-4 w-4" />} description={metricDescriptions.highRisk} />
+        <Metric label="待处理告警" value={String(openAlerts)} icon={<RadioTower className="h-4 w-4" />} description={metricDescriptions.alerts} />
       </div>
 
       <div className="grid grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] gap-5">
         <section className="space-y-4">
           <PanelTitle icon={<Bot className="h-4 w-4" />} title="Agent 列表" />
+          <p className="text-xs leading-5 text-muted">这里展示当前范围内的 Agent。每张卡片说明 Agent 类型、环境、接入方式、版本和健康概况。</p>
           <div className="max-h-[720px] space-y-3 overflow-y-auto pr-1">
             {agents.length > 0 ? (
               agents.map((agent) => (
-                <article key={agent.id} className="rounded-lg border border-line bg-white p-4 shadow-soft">
+                <article
+                  key={agent.id}
+                  className="explainable-card rounded-lg border border-line bg-white p-4 shadow-soft"
+                  data-hint="Agent 卡片用于快速确认这个 Agent 是否启用、属于哪类业务、运行是否稳定以及是否存在高风险。"
+                >
                   <div className="flex items-start justify-between gap-3">
                     <div>
                       <h2 className="text-sm font-semibold">{agent.name}</h2>
@@ -78,7 +96,10 @@ export function AgentsPage({
                 </article>
               ))
             ) : (
-              <div className="rounded-lg border border-line bg-white p-4 shadow-soft">
+              <div
+                className="explainable-card rounded-lg border border-line bg-white p-4 shadow-soft"
+                data-hint="没有 Agent 时，说明当前范围还没有收到真实运行上报。"
+              >
                 <p className="text-sm font-semibold">尚未接入真实 Agent</p>
                 <p className="mt-2 text-sm leading-6 text-muted">请先使用 SDK 或 Trace Ingestion API 上报运行，再回到这里查看真实接入配置。</p>
               </div>
@@ -88,7 +109,10 @@ export function AgentsPage({
 
         <section className="space-y-4">
           <PanelTitle icon={<ShieldCheck className="h-4 w-4" />} title="健康摘要" />
-          <div className="rounded-lg border border-line bg-white p-4 shadow-soft">
+          <div
+            className="explainable-card rounded-lg border border-line bg-white p-4 shadow-soft"
+            data-hint="健康摘要聚合当前选中 Agent 的运行次数、告警、延迟、Token 和成本，用于判断这个 Agent 的运行状态。"
+          >
             {selectedAgent ? (
               <div>
                 <div className="flex items-start justify-between gap-3">
@@ -116,10 +140,20 @@ export function AgentsPage({
           </div>
 
           <PanelTitle icon={<GitBranch className="h-4 w-4" />} title="版本列表" />
-          <div className="rounded-lg border border-line bg-white shadow-soft">
+          <p className="text-xs leading-5 text-muted">
+            版本列表展示该 Agent 通过 Trace 上报过的版本。版本卡片体现版本治理能力：当前启用版本、模型名称、Prompt 指纹和版本说明会一起保留，方便对比上线前后的运行效果。
+          </p>
+          <div
+            className="explainable-card rounded-lg border border-line bg-white shadow-soft"
+            data-hint="版本列表用于追踪同一个 Agent 的不同版本，帮助定位某次模型、Prompt 或配置变更是否影响运行质量。"
+          >
             {versions.length > 0 ? (
               versions.map((version) => (
-                <article key={version.id} className="border-b border-line p-4 last:border-b-0">
+                <article
+                  key={version.id}
+                  className="explainable-card border-b border-line p-4 last:border-b-0"
+                  data-hint="版本卡片展示一次可识别的 Agent 版本。当前启用代表最近运行正在使用该版本；模型名称和 Prompt 指纹用于追踪模型与提示词配置。"
+                >
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <h2 className="text-sm font-semibold">版本 {version.version}</h2>
@@ -146,9 +180,9 @@ export function AgentsPage({
   );
 }
 
-function Metric({ label, value, icon }: { label: string; value: string; icon: ReactNode }) {
+function Metric({ label, value, icon, description }: { label: string; value: string; icon: ReactNode; description: string }) {
   return (
-    <div className="rounded-lg border border-line bg-white p-4 shadow-soft">
+    <div className="explainable-card rounded-lg border border-line bg-white p-4 shadow-soft" data-hint={description} title={description}>
       <div className="flex items-center gap-2 text-muted">
         {icon}
         <span className="text-xs">{label}</span>
@@ -169,7 +203,7 @@ function PanelTitle({ title, icon }: { title: string; icon: ReactNode }) {
 
 function MiniStat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="min-w-0 rounded border border-line bg-slate-50 px-3 py-2">
+    <div className="explainable-card min-w-0 rounded border border-line bg-slate-50 px-3 py-2" data-hint={`${label}：${value}`}>
       <p className="text-muted">{label}</p>
       <p className="mt-1 truncate font-semibold" title={value}>
         {value}

@@ -26,3 +26,74 @@ button {
   font: inherit;
 }
 
+.explainable-card {
+  position: relative;
+  transition:
+    transform 160ms ease,
+    box-shadow 160ms ease,
+    border-color 160ms ease,
+    background-color 160ms ease;
+}
+
+.shadow-soft {
+  transition:
+    transform 160ms ease,
+    box-shadow 160ms ease,
+    border-color 160ms ease,
+    background-color 160ms ease;
+}
+
+.shadow-soft:hover {
+  border-color: rgba(37, 99, 235, 0.24);
+  box-shadow: 0 14px 30px rgba(15, 23, 42, 0.09);
+}
+
+.explainable-card:hover,
+.explainable-card:focus-within {
+  transform: translateY(-3px);
+  border-color: rgba(37, 99, 235, 0.35);
+  background-color: #ffffff;
+  box-shadow: 0 18px 38px rgba(15, 23, 42, 0.12);
+}
+
+.explainable-card[data-hint]::after {
+  content: attr(data-hint);
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: calc(100% + 10px);
+  z-index: 30;
+  max-width: min(360px, calc(100vw - 48px));
+  border: 1px solid #d7dfeb;
+  border-radius: 8px;
+  background: #0f172a;
+  color: #f8fafc;
+  font-size: 12px;
+  line-height: 1.65;
+  padding: 10px 12px;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(6px);
+  transition:
+    opacity 160ms ease,
+    transform 160ms ease;
+  white-space: normal;
+}
+
+.explainable-card[data-hint]:hover::after,
+.explainable-card[data-hint]:focus-within::after {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .explainable-card,
+  .explainable-card[data-hint]::after {
+    transition: none;
+  }
+
+  .explainable-card:hover,
+  .explainable-card:focus-within {
+    transform: none;
+  }
+}

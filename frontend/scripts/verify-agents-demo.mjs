@@ -33,6 +33,9 @@ assert(pageHtml.includes("Agent 健康矩阵"), "Agents 页面缺少健康矩阵
 assert(pageHtml.includes("当前数据范围"), "Agents 页面缺少明确的数据范围说明");
 assert(pageHtml.includes("负责人："), "Agents 页面缺少负责人字段解释");
 assert(pageHtml.includes("版本 ID："), "Agents 页面缺少版本 ID 解释");
+assert(pageHtml.includes("版本列表展示该 Agent 通过 Trace 上报过的版本"), "Agents 页面缺少版本列表解释");
+assert(pageHtml.includes("explainable-card"), "Agents 页面缺少统一悬浮说明卡片样式");
+assert(pageHtml.includes("data-hint="), "Agents 页面缺少悬浮解释内容");
 assert(!pageHtml.includes("Phase "), "Agents 页面不应展示开发阶段代号");
 assert(!pageHtml.includes("未设置负责人"), "Agents 页面不应展示含义不清的负责人占位文案");
 assert(pageHtml.includes("企业知识库 RAG 助手"), "Agents 页面缺少 RAG Agent");

@@ -29,6 +29,7 @@ const pageHtml = (
 )
   .replace(/<!--.*?-->/g, "")
   .replace(/\s+/g, " ");
+const realPageHtml = (await fetchText(`${baseUrl}/overview`)).replace(/<!--.*?-->/g, "").replace(/\s+/g, " ");
 const overview = await fetchJson(`${apiBaseUrl}/dashboard/overview`);
 const maxRiskTrend = overview.risk_trends.reduce(
   (currentMax, item) => (item.run_count > currentMax.run_count ? item : currentMax),
@@ -51,6 +52,9 @@ assert(pageHtml.includes("控制台状态"), "Overview 页面缺少状态标签�
 assert(pageHtml.includes("演示与真实已接入"), "Overview 页面缺少总览接入状态");
 assert(pageHtml.includes("鼠标悬停可查看指标含义"), "Overview 页面缺少指标提示说明");
 assert(pageHtml.includes("当前筛选范围内记录的运行总量"), "Overview 页面缺少总运行数含义提示");
+assert(pageHtml.includes("explainable-card"), "Overview 页面缺少统一悬浮说明卡片样式");
+assert(pageHtml.includes("data-hint="), "Overview 页面缺少悬浮解释内容");
+assert(realPageHtml.includes("无最近异常与待处理"), "Overview 真实视图缺少最近异常空态卡片");
 assert(pageHtml.includes('data-layout="responsive-overview-metrics"'), "Overview 指标卡缺少自适应布局标记");
 assert(pageHtml.includes('data-layout="adaptive-overview-panels"'), "Overview 主内容缺少自适应分栏布局标记");
 assert(pageHtml.includes("进度条表示该风险等级的运行次数占当前最高分组运行次数的比例"), "Overview 风险趋势缺少进度条算法说明");

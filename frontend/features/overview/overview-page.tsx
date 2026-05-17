@@ -58,7 +58,8 @@ export function OverviewPage({ overview, demoModeEnabled }: { overview: Dashboar
           </p>
         </div>
         <div
-          className="rounded-lg border border-line bg-white px-4 py-3 text-right shadow-soft"
+          className="explainable-card rounded-lg border border-line bg-white px-4 py-3 text-right shadow-soft"
+          data-hint="说明当前页面正在统计哪一类数据。关闭演示功能时，只展示真实接入 Agent 的运行与告警。"
           title="控制台状态用于说明当前页面的数据展示范围，不是可点击按钮。"
         >
           <p className="text-xs text-muted">控制台状态</p>
@@ -81,7 +82,10 @@ export function OverviewPage({ overview, demoModeEnabled }: { overview: Dashboar
       <div data-layout="adaptive-overview-panels" className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,360px),1fr))] gap-5">
         <section className="space-y-4">
           <PanelTitle icon={<BarChart3 className="h-4 w-4" />} title="风险趋势" />
-          <div className="rounded-lg border border-line bg-white p-4 shadow-soft">
+          <div
+            className="explainable-card rounded-lg border border-line bg-white p-4 shadow-soft"
+            data-hint="风险趋势用于观察不同风险等级的运行分布。进度条代表次数占比，平均分只统计已经完成评测的运行。"
+          >
             <p className="mb-4 text-xs leading-5 text-muted">
               进度条表示该风险等级的运行次数占当前最高分组运行次数的比例；最高分组为 {maxRiskTrend.run_count} 次
               {riskLabel(maxRiskTrend.risk_level)}运行。例如{riskLabel(exampleTrend.risk_level)} {exampleTrend.run_count} 次运行，进度约为{" "}
@@ -93,7 +97,8 @@ export function OverviewPage({ overview, demoModeEnabled }: { overview: Dashboar
                 return (
                   <div
                     key={item.risk_level}
-                    className="rounded-md px-2 py-2 transition duration-150 hover:-translate-y-0.5 hover:bg-slate-50 hover:shadow-soft"
+                    className="explainable-card rounded-md px-2 py-2"
+                    data-hint="这一行展示单个风险等级的运行次数、占比和平均评分。未评估表示这些运行还没有评测结果。"
                     title={`${riskLabel(item.risk_level)}：进度条只表示运行次数占比，平均分在右侧标签单独展示。`}
                   >
                     <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs">
@@ -120,11 +125,15 @@ export function OverviewPage({ overview, demoModeEnabled }: { overview: Dashboar
           </div>
 
           <PanelTitle icon={<Bot className="h-4 w-4" />} title="Agent 风险排行" />
-          <div className="rounded-lg border border-line bg-white shadow-soft">
+          <div
+            className="explainable-card rounded-lg border border-line bg-white shadow-soft"
+            data-hint="这里按 Agent 汇总风险状态。运行次数代表接入活跃度，告警和高风险数量代表需要治理的优先级。"
+          >
             {overview.agent_risk_ranking.map((item) => (
               <article
                 key={item.agent.id}
-                className="border-b border-line p-4 transition duration-150 last:border-b-0 hover:-translate-y-0.5 hover:bg-slate-50 hover:shadow-soft"
+                className="explainable-card border-b border-line p-4 last:border-b-0"
+                data-hint="这张卡片把单个 Agent 的运行次数、待处理告警和评测平均分放在一起，方便判断治理优先级。"
                 title="Agent 风险排行按高风险运行、待处理告警和平均分展示，用于定位优先治理对象。"
               >
                 <div className="flex items-start justify-between gap-3">
@@ -150,16 +159,28 @@ export function OverviewPage({ overview, demoModeEnabled }: { overview: Dashboar
 
         <section className="space-y-4">
           <PanelTitle icon={<AlertTriangle className="h-4 w-4" />} title="最近异常与待处理事项" />
-          <div className="rounded-lg border border-line bg-white shadow-soft">
+          <div
+            className="explainable-card min-h-[220px] rounded-lg border border-line bg-white shadow-soft"
+            data-hint="这里列出最近需要关注的运行或告警。没有内容代表当前范围内没有新的异常或待处理事项。"
+          >
             <span className="sr-only">需要处理 仅供观察</span>
-            {overview.recent_issues.map((issue) => {
+            {overview.recent_issues.length === 0 ? (
+              <div className="flex min-h-[220px] items-center justify-center p-6 text-center">
+                <div>
+                  <p className="text-sm font-semibold text-ink">无最近异常与待处理</p>
+                  <p className="mt-2 text-xs leading-5 text-muted">当前筛选范围内没有新的异常运行、未处理告警或需要跟进的事项。</p>
+                </div>
+              </div>
+            ) : (
+              overview.recent_issues.map((issue) => {
               const disposition = issueDisposition(issue);
               const IssueIcon = issue.object_type === "alert" ? Siren : AlertTriangle;
               return (
               <Link
                 key={`${issue.object_type}-${issue.object_id}`}
                 href={issueHref(issue)}
-                className="block border-b border-line p-4 transition duration-150 last:border-b-0 hover:-translate-y-0.5 hover:bg-blue-50/60 hover:shadow-soft"
+                className="explainable-card block border-b border-line p-4 last:border-b-0"
+                data-hint="点击进入关联运行或告警详情，继续查看证据、Span 时间线或处理状态。"
                 title="点击查看并处理该待处理事项。"
               >
                 <div className="flex items-start justify-between gap-3">
@@ -180,7 +201,8 @@ export function OverviewPage({ overview, demoModeEnabled }: { overview: Dashboar
                 </div>
               </Link>
               );
-            })}
+              })
+            )}
           </div>
         </section>
       </div>
@@ -191,7 +213,8 @@ export function OverviewPage({ overview, demoModeEnabled }: { overview: Dashboar
 function Metric({ label, value, icon, description }: { label: string; value: string; icon: ReactNode; description: string }) {
   return (
     <div
-      className="rounded-lg border border-line bg-white p-4 shadow-soft transition duration-150 hover:-translate-y-1 hover:border-accent/40 hover:shadow-lg"
+      className="explainable-card rounded-lg border border-line bg-white p-4 shadow-soft"
+      data-hint={description}
       title={description}
     >
       <div className="flex items-center gap-2 text-muted">
@@ -249,7 +272,7 @@ function PanelTitle({ title, icon }: { title: string; icon: ReactNode }) {
 
 function MiniStat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded border border-line bg-slate-50 px-3 py-2">
+    <div className="explainable-card rounded border border-line bg-slate-50 px-3 py-2" data-hint={`${label}：${value}`}>
       <p className="text-muted">{label}</p>
       <p className="mt-1 font-semibold">{value}</p>
     </div>
