@@ -64,11 +64,13 @@ assert(runsPageHtml.includes("原始数据"), "Runs 页面缺少中文 Raw JSON 
 assert(runsPageHtml.includes("轨迹时间线"), "Runs 页面缺少轨迹时间线");
 assert(runsPageHtml.includes("6 个步骤"), "Runs 页面缺少 6 个轨迹步骤提示");
 assert(runsPageHtml.includes("步骤详情"), "Runs 页面缺少步骤详情面板");
+assert(runsPageHtml.includes("Run 是什么？"), "Runs 页面缺少 Run 角色说明");
+assert(runsPageHtml.includes("Worker 如何工作？"), "Runs 页面缺少 Worker 机制说明");
 assert(runsPageHtml.includes("总分") && runsPageHtml.includes("62"), "Runs 页面缺少总分 62");
 assert(runsPageHtml.includes("高风险"), "Runs 页面缺少中文风险等级");
-assert(runsPageHtml.includes("这次运行为什么高风险？"), "Runs 页面 Copilot 面板缺少高风险快捷问题");
-assert(runsPageHtml.includes("哪些结论没有证据支持？"), "Runs 页面 Copilot 面板缺少证据快捷问题");
-assert(runsPageHtml.includes("如何修复这个问题？"), "Runs 页面 Copilot 面板缺少修复快捷问题");
+assert(runsPageHtml.includes("这次运行的评测结论是什么？"), "Runs 页面 Copilot 面板缺少中性评测快捷问题");
+assert(runsPageHtml.includes("有哪些证据支持或不支持？"), "Runs 页面 Copilot 面板缺少中性证据快捷问题");
+assert(runsPageHtml.includes("后续还需要优化什么？"), "Runs 页面 Copilot 面板缺少中性优化快捷问题");
 
 const externalRunId = process.env.AGENTOPS_VERIFY_EXTERNAL_RUN_ID;
 if (externalRunId) {

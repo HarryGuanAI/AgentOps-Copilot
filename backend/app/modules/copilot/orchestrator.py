@@ -39,7 +39,12 @@ RUN_DIAGNOSERS: dict[str, RunDiagnoser] = {
 }
 
 
-def build_run_diagnosis(session: Session, run_id: str, diagnoser: str | None = None) -> RunDiagnosisResponse | None:
+def build_run_diagnosis(
+    session: Session,
+    run_id: str,
+    diagnoser: str | None = None,
+    question: str | None = None,
+) -> RunDiagnosisResponse | None:
     context = build_run_diagnosis_context(session, run_id)
     if context is None:
         return None
@@ -48,12 +53,25 @@ def build_run_diagnosis(session: Session, run_id: str, diagnoser: str | None = N
     session_record, assistant_message, action = _persist_run_diagnosis(
         session=session,
         run=context.run,
-        question="这次运行为什么高风险？",
+        question=question or _default_run_question(context.run.risk_level),
         diagnosis_conclusion=draft.diagnosis_conclusion,
         evidence_refs=draft.evidence_refs,
         business_risks=draft.business_risks,
         optimization_suggestions=draft.optimization_suggestions,
+        create_regression_action=_should_suggest_regression(context.evaluation.risk_level, context.unsupported_claims),
     )
+
+    suggested_actions = []
+    if action is not None:
+        suggested_actions.append(
+            SuggestedAction(
+                action_type=REGRESSION_ACTION_TYPE,
+                action_id=action.id,
+                status="pending",
+                title="加入回归测试集",
+                description="将当前问题、错误回答、证据摘要和期望行为保存为回归测试样本，等待用户确认后执行。",
+            )
+        )
 
     return RunDiagnosisResponse(
         session_id=session_record.id,
@@ -64,15 +82,7 @@ def build_run_diagnosis(session: Session, run_id: str, diagnoser: str | None = N
         evidence_refs=draft.evidence_refs,
         business_risks=draft.business_risks,
         optimization_suggestions=draft.optimization_suggestions,
-        suggested_actions=[
-            SuggestedAction(
-                action_type=REGRESSION_ACTION_TYPE,
-                action_id=action.id,
-                status="pending",
-                title="加入回归测试集",
-                description="将当前问题、错误回答、证据摘要和期望行为保存为回归测试样本，等待用户确认后执行。",
-            )
-        ],
+        suggested_actions=suggested_actions,
     )
 
 
@@ -377,6 +387,20 @@ def _risk_level_text(value: str | None) -> str:
     }.get(value or "", value or "未评估")
 
 
+def _default_run_question(risk_level: str | None) -> str:
+    if risk_level == "high":
+        return "这次运行为什么高风险？"
+    if risk_level == "medium":
+        return "这次运行为什么需要关注？"
+    if risk_level == "low":
+        return "这次运行为什么是低风险？"
+    return "这次运行的评测结论是什么？"
+
+
+def _should_suggest_regression(risk_level: str | None, unsupported_claims: list) -> bool:
+    return risk_level == "high" or bool(unsupported_claims)
+
+
 def _persist_run_diagnosis(
     session: Session,
     run: Run,
@@ -385,7 +409,8 @@ def _persist_run_diagnosis(
     evidence_refs: list[EvidenceRef],
     business_risks: list[str],
     optimization_suggestions: list[str],
-) -> tuple[CopilotSession, CopilotMessage, CopilotAction]:
+    create_regression_action: bool = True,
+) -> tuple[CopilotSession, CopilotMessage, CopilotAction | None]:
     session_id = _new_id("session")
     user_message_id = _new_id("message")
     assistant_message_id = _new_id("message")
@@ -417,27 +442,30 @@ def _persist_run_diagnosis(
         content=_diagnosis_message_content(diagnosis_conclusion, business_risks, optimization_suggestions),
         scope=scope,
         evidence_refs=[item.model_dump() for item in evidence_refs],
-        action_refs=[action_id],
-    )
-    action = CopilotAction(
-        id=action_id,
-        session_id=session_id,
-        message_id=assistant_message_id,
-        action_type=REGRESSION_ACTION_TYPE,
-        status="pending",
-        summary="加入回归测试集",
-        payload=action_payload,
-        result_payload=None,
+        action_refs=[action_id] if create_regression_action else [],
     )
     session.add(session_record)
     session.flush()
     session.add_all([user_message, assistant_message])
     session.flush()
-    session.add(action)
+    action = None
+    if create_regression_action:
+        action = CopilotAction(
+            id=action_id,
+            session_id=session_id,
+            message_id=assistant_message_id,
+            action_type=REGRESSION_ACTION_TYPE,
+            status="pending",
+            summary="加入回归测试集",
+            payload=action_payload,
+            result_payload=None,
+        )
+        session.add(action)
     session.commit()
     session.refresh(session_record)
     session.refresh(assistant_message)
-    session.refresh(action)
+    if action is not None:
+        session.refresh(action)
     return session_record, assistant_message, action
 
 

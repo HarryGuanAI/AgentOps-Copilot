@@ -1,5 +1,6 @@
 from app.db.session import SessionLocal
 from app.modules.copilot.context_builder import build_run_diagnosis_context
+from app.modules.copilot.context_builder import RunDiagnosisContext
 from app.modules.copilot.model_diagnoser import (
     CopilotModelClient,
     ModelDiagnosisError,
@@ -8,8 +9,11 @@ from app.modules.copilot.model_diagnoser import (
     diagnose_run_with_fake_model,
     diagnose_run_with_model_client,
 )
+from app.modules.agents.models import Agent, AgentVersion
 from app.modules.copilot.rule_diagnoser import diagnose_run_with_rules
 from app.modules.evaluations.models import Evaluation
+from app.modules.runs.models import Run, RunEvidence
+from app.shared.time import utc_now
 from scripts.seed_demo_data import CORE_RAG_RUN_ID, seed_demo_data
 
 CORE_WORKFLOW_RUN_ID = "demo_run_workflow_discount_skip_approval"
@@ -49,6 +53,83 @@ def test_rule_diagnoser_builds_structured_diagnosis_from_context() -> None:
     assert any(ref.evidence_type == "evaluation_metric" and "hallucination_risk=88" in ref.summary for ref in diagnosis.evidence_refs)
     assert any("报销金额" in risk for risk in diagnosis.business_risks)
     assert any("引用校验" in suggestion for suggestion in diagnosis.optimization_suggestions)
+
+
+def test_rule_diagnoser_keeps_low_risk_rag_diagnosis_consistent() -> None:
+    context = RunDiagnosisContext(
+        run=Run(
+            id="test_run_low_risk_rag",
+            trace_id="test-trace-low-risk-rag",
+            agent_id="test_agent_rag",
+            agent_version_id="test_version_rag_v1",
+            source="test",
+            user_input="查一下采购流程",
+            status="success",
+            risk_level="low",
+            overall_score=70,
+            failure_reason=None,
+            started_at=utc_now(),
+            alert_count=0,
+        ),
+        agent=Agent(
+            id="test_agent_rag",
+            name="Enterprise RAG Assistant",
+            agent_type="rag",
+            environment="dev",
+        ),
+        version=AgentVersion(
+            id="test_version_rag_v1",
+            agent_id="test_agent_rag",
+            version="v1",
+            model_name="local-refusal-policy",
+        ),
+        spans=[],
+        evidence=[
+            RunEvidence(
+                id="test_evidence_retrieved_procurement",
+                run_id="test_run_low_risk_rag",
+                evidence_type="retrieved_doc",
+                title="采购流程制度",
+                summary="检索到采购流程相关制度片段。",
+                payload={},
+            )
+        ],
+        evaluation=Evaluation(
+            id="test_eval_low_risk_rag",
+            run_id="test_run_low_risk_rag",
+            evaluation_type="assistant_response",
+            status="success",
+            score=70,
+            risk_level="low",
+            metrics={
+                "response_accuracy": 100,
+                "retrieval_relevance": 50,
+                "refusal_appropriateness": 90,
+            },
+            judge_output={"summary": "系统正确触发严格拒答机制，风险较低。"},
+            suggestions={"retrieval_improvement": "继续提升采购流程文档召回。"},
+            model_name="rule-evaluator",
+        ),
+        unsupported_claims=[],
+        retrieved_docs=[
+            RunEvidence(
+                id="test_evidence_retrieved_procurement",
+                run_id="test_run_low_risk_rag",
+                evidence_type="retrieved_doc",
+                title="采购流程制度",
+                summary="检索到采购流程相关制度片段。",
+                payload={},
+            )
+        ],
+        generation_answer="",
+    )
+
+    diagnosis = diagnose_run_with_rules(context)
+
+    assert "低风险" in diagnosis.diagnosis_conclusion
+    assert "判定为高风险" not in diagnosis.diagnosis_conclusion
+    assert not any("报销金额" in risk for risk in diagnosis.business_risks)
+    assert any("检索" in suggestion or "证据" in suggestion for suggestion in diagnosis.optimization_suggestions)
 
 
 def test_rule_diagnoser_uses_workflow_specific_language_for_workflow_runs() -> None:

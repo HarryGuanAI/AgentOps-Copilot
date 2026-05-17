@@ -43,7 +43,7 @@ def diagnose_run(payload: RunDiagnosisRequest, db: Session = Depends(get_db)) ->
         raise HTTPException(status_code=404, detail="Run 不存在")
 
     try:
-        diagnosis = build_run_diagnosis(db, payload.run_id, payload.diagnoser)
+        diagnosis = build_run_diagnosis(db, payload.run_id, payload.diagnoser, payload.question)
     except ModelDiagnosisError as exc:
         raise HTTPException(status_code=503, detail=f"Copilot 模型不可用：{exc}") from exc
     if diagnosis is None:

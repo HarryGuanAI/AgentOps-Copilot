@@ -184,7 +184,7 @@ export function RunsWorkbench({
         <Metric label="平均延迟" value={summary.averageLatency ? `${summary.averageLatency} ms` : "-"} description="当前筛选结果的平均响应耗时，用于观察性能是否异常。" />
       </div>
 
-      <div className="grid grid-cols-[340px_minmax(0,1fr)] gap-5">
+      <div className="grid gap-5 2xl:grid-cols-[320px_minmax(0,1fr)]">
         <aside className="space-y-4">
           <FilterPanel filters={filters} onFilterChange={updateFilter} />
           <RunList
@@ -466,6 +466,21 @@ function TraceDetail({
           <Info label="追踪编号" value={run.trace_id} />
           <Info label="告警" value={`${run.alert_count} 条`} />
         </div>
+
+        <div className="mt-4 grid gap-3 text-sm lg:grid-cols-2">
+          <section className="rounded-md border border-blue-100 bg-blue-50 p-3">
+            <p className="font-semibold text-ink">Run 是什么？</p>
+            <p className="mt-2 leading-6 text-muted">
+              Run 表示一次完整的 Agent 执行记录：从用户输入开始，到检索、工具调用、生成回答和最终状态结束。它是排查单次问题、计算分数和生成诊断的基本对象。
+            </p>
+          </section>
+          <section className="rounded-md border border-blue-100 bg-blue-50 p-3">
+            <p className="font-semibold text-ink">Worker 如何工作？</p>
+            <p className="mt-2 leading-6 text-muted">
+              Worker 是后台任务进程。Trace 接入保存 Run 后会自动把评测任务投递给 Worker，由它提取 Evidence、生成 Evaluation、回写分数和风险等级；通常不需要手动操作。
+            </p>
+          </section>
+        </div>
       </section>
 
       {error ? <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-danger">{error}</div> : null}
@@ -532,15 +547,14 @@ function TraceTab({ spans }: { spans: SpanItem[] }) {
   const selectedSpan = spans.find((span) => span.id === selectedSpanId) ?? spans[0];
 
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)_320px] gap-5 p-5">
+    <div className="grid gap-5 p-5 2xl:grid-cols-[230px_minmax(0,1fr)]">
       <div className="min-w-0">
         <div className="mb-4 flex items-center gap-2">
           <Clock className="h-4 w-4 text-accent" />
           <h3 className="text-base font-semibold">轨迹时间线</h3>
           <span className="rounded-md border border-line px-2 py-1 text-xs text-muted">{spans.length} 个步骤</span>
         </div>
-        <div className="overflow-x-auto pb-2">
-          <div className="flex min-w-max gap-3">
+        <div className="max-h-[620px] space-y-3 overflow-y-auto pr-1">
             {spans.map((span, index) => (
               <button
                 key={span.id}
@@ -548,8 +562,8 @@ function TraceTab({ spans }: { spans: SpanItem[] }) {
                 onClick={() => setSelectedSpanId(span.id)}
                 className={
                   span.id === selectedSpan?.id
-                    ? "w-56 shrink-0 rounded-md border border-accent bg-blue-50 px-3 py-3 text-left"
-                    : "w-56 shrink-0 rounded-md border border-line bg-slate-50 px-3 py-3 text-left transition hover:border-accent/60 hover:bg-blue-50/50"
+                    ? "w-full rounded-md border border-accent bg-blue-50 px-3 py-3 text-left"
+                    : "w-full rounded-md border border-line bg-slate-50 px-3 py-3 text-left transition hover:border-accent/60 hover:bg-blue-50/50"
                 }
               >
                 <div className="flex items-center justify-between gap-2">
@@ -570,7 +584,6 @@ function TraceTab({ spans }: { spans: SpanItem[] }) {
                 </div>
               </button>
             ))}
-          </div>
         </div>
       </div>
 
@@ -691,7 +704,18 @@ function EvidenceTab({ evidence }: { evidence: EvidenceItem[] }) {
   const hasEvidence = evidence.length > 0;
 
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)_280px] gap-5 p-5">
+    <div className="space-y-5 p-5">
+      <section className="rounded-md border border-blue-100 bg-blue-50 p-4">
+        <p className="text-sm font-semibold text-ink">“无证据结论”是什么意思？</p>
+        <p className="mt-2 text-sm leading-6 text-muted">
+          它指的是回答里出现了某个明确结论，但当前检索证据和引用映射里找不到能支撑它的文档片段。要让它变成“有证据结论”，需要检索命中相关文档，并在回答中把该结论绑定到对应引用。
+        </p>
+        <p className="mt-2 text-sm leading-6 text-muted">
+          形成原因通常有三类：知识库没有相关文档、检索没有召回正确片段，或生成阶段说出了证据里没有的内容。
+        </p>
+      </section>
+
+      <div className="grid gap-5 2xl:grid-cols-[minmax(0,1fr)_320px]">
       <section>
         <div className="mb-4 flex items-center gap-2">
           <AlertTriangle className="h-4 w-4 text-warning" />
@@ -713,21 +737,33 @@ function EvidenceTab({ evidence }: { evidence: EvidenceItem[] }) {
         </div>
       </section>
 
-      <section className="max-h-[560px] overflow-y-auto rounded-md border border-red-200 bg-red-50 p-4">
-        <p className="text-sm font-semibold text-danger">无证据结论</p>
+      <section
+        className={
+          unsupportedClaims.length > 0
+            ? "max-h-[560px] overflow-y-auto rounded-md border border-red-200 bg-red-50 p-4"
+            : "max-h-[560px] overflow-y-auto rounded-md border border-emerald-200 bg-emerald-50 p-4"
+        }
+      >
+        <p className={unsupportedClaims.length > 0 ? "text-sm font-semibold text-danger" : "text-sm font-semibold text-emerald-800"}>
+          {unsupportedClaims.length > 0 ? "发现无证据结论" : "未发现无证据结论"}
+        </p>
         <div className="mt-3 space-y-3">
           {unsupportedClaims.length > 0 ? (
             unsupportedClaims.map((item) => (
               <div key={item.id} className="rounded-md border border-red-200 bg-white p-3">
                 <p className="text-sm font-semibold">{item.title}</p>
                 <p className="mt-2 text-sm leading-6 text-muted">{item.summary}</p>
+                <p className="mt-2 text-xs leading-5 text-muted">原因：该结论没有匹配到可引用的检索片段，或引用校验没有找到足够支撑。</p>
               </div>
             ))
           ) : (
-            <p className="text-sm leading-6 text-muted">暂无无证据结论。</p>
+            <p className="text-sm leading-6 text-emerald-900">
+              当前评测没有发现回答中存在缺少证据支撑的关键结论。可以继续查看左侧检索证据，确认命中文档是否足够覆盖用户问题。
+            </p>
           )}
         </div>
       </section>
+      </div>
     </div>
   );
 }
@@ -752,18 +788,24 @@ function EvaluationTab({ evaluation }: { evaluation: EvaluationItem | null }) {
   }
 
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)_280px] gap-5 p-5">
+    <div className="grid gap-5 p-5 2xl:grid-cols-[minmax(0,1fr)_360px]">
       <section>
         <div className="mb-4 flex items-center gap-2">
           <ShieldAlert className="h-4 w-4 text-danger" />
           <h3 className="text-base font-semibold">评测结果</h3>
         </div>
-        <div className="grid grid-cols-2 gap-4">
+        <p className="mb-4 text-sm leading-6 text-muted">
+          下方指标是 Worker 根据运行轨迹、证据和回答生成的评测项。普通得分越高越好；“幻觉风险”是风险值，越高越需要处理。
+        </p>
+        <div className="grid gap-4 lg:grid-cols-2">
           {Object.entries(evaluation.metrics).map(([key, value]) => (
             <div key={key} className="rounded-md border border-line bg-slate-50 p-4">
-              <div className="mb-2 flex items-center justify-between text-xs">
-                <span className="text-muted">{metricLabel(key)}</span>
-                <span className="font-semibold">{value}</span>
+              <div className="mb-2 flex items-start justify-between gap-3 text-xs">
+                <div>
+                  <p className="font-medium text-ink">{metricLabel(key)}</p>
+                  <p className="mt-1 leading-5 text-muted">{metricDescription(key)}</p>
+                </div>
+                <span className="shrink-0 rounded-md border border-line bg-white px-2 py-1 font-semibold">{value}/100</span>
               </div>
               <div className="h-2 rounded-full bg-white">
                 <div
@@ -771,6 +813,7 @@ function EvaluationTab({ evaluation }: { evaluation: EvaluationItem | null }) {
                   style={{ width: `${Math.min(value, 100)}%` }}
                 />
               </div>
+              <p className="mt-2 text-xs text-muted">{key === "hallucination_risk" ? "红色条表示风险值占比，越长风险越高。" : "蓝色条表示该项得分占比，越长表现越好。"}</p>
             </div>
           ))}
         </div>
@@ -782,12 +825,73 @@ function EvaluationTab({ evaluation }: { evaluation: EvaluationItem | null }) {
           <span className="rounded-md border border-line bg-white px-2 py-1 text-xs font-medium">总分 {evaluation.score}</span>
           <RiskBadge value={evaluation.risk_level} />
         </div>
-        <pre className="mt-3 max-h-64 overflow-auto whitespace-pre-wrap rounded-md bg-white p-3 text-xs leading-5 text-muted">
-          {JSON.stringify(evaluation.judge_output, null, 2)}
-        </pre>
+        <StructuredObjectView value={evaluation.judge_output} />
       </section>
     </div>
   );
+}
+
+function metricDescription(key: string) {
+  const descriptions: Record<string, string> = {
+    response_accuracy: "回答是否准确符合问题和证据。",
+    retrieval_relevance: "检索结果与用户问题的相关程度。",
+    refusal_appropriateness: "证据不足时是否合理拒答或提示人工确认。",
+    answer_relevance: "回答是否紧扣用户问题。",
+    groundedness: "回答是否受到检索证据支撑。",
+    citation_coverage: "关键结论是否覆盖引用。",
+    hallucination_risk: "回答中出现无依据内容的风险。",
+    approval_checkpoint: "审批节点是否完整执行。",
+    rule_compliance: "流程是否符合业务规则。",
+    tool_correctness: "工具调用是否正确可靠。"
+  };
+  return descriptions[key] ?? "该评测项用于衡量本次运行的质量表现。";
+}
+
+function StructuredObjectView({ value }: { value: unknown }) {
+  if (!value || typeof value !== "object") {
+    return <p className="mt-3 rounded-md bg-white p-3 text-sm leading-6 text-muted">{String(value ?? "暂无裁判结论。")}</p>;
+  }
+
+  return (
+    <div className="mt-3 space-y-3">
+      {Object.entries(value as Record<string, unknown>).map(([key, item]) => (
+        <div key={key} className="rounded-md border border-line bg-white p-3">
+          <p className="text-xs font-medium text-muted">{judgeFieldLabel(key)}</p>
+          {Array.isArray(item) ? (
+            <ul className="mt-2 list-disc space-y-1 pl-5 text-sm leading-6 text-muted">
+              {item.map((entry, index) => (
+                <li key={index}>{stringifyPayloadValue(entry)}</li>
+              ))}
+            </ul>
+          ) : item && typeof item === "object" ? (
+            <div className="mt-2 space-y-2">
+              {Object.entries(item as Record<string, unknown>).map(([childKey, childValue]) => (
+                <p key={childKey} className="text-sm leading-6 text-muted">
+                  <span className="font-medium text-ink">{judgeFieldLabel(childKey)}：</span>
+                  {stringifyPayloadValue(childValue)}
+                </p>
+              ))}
+            </div>
+          ) : (
+            <p className="mt-2 text-sm leading-6 text-muted">{stringifyPayloadValue(item)}</p>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function judgeFieldLabel(key: string) {
+  const labels: Record<string, string> = {
+    summary: "裁判摘要",
+    unsupported_claims: "无证据结论",
+    threshold_tuning: "阈值建议",
+    retrieval_improvement: "检索优化建议",
+    prompt: "Prompt 建议",
+    retrieval: "检索建议",
+    regression: "回归建议"
+  };
+  return labels[key] ?? metricLabel(key);
 }
 
 function EmptyState({ title, description }: { title: string; description: string }) {

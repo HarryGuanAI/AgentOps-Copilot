@@ -6,6 +6,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 import { confirmAddToRegressionDataset, diagnoseRun, streamCopilotSessionMessages, streamCopilotSystemChat } from "@/lib/api/copilot";
+import { getRunDetail } from "@/lib/api/runs";
 import type { CopilotActionConfirmResult, RunDiagnosis } from "@/lib/types/copilot";
 import { evidenceTypeLabel, statusLabel } from "@/lib/ui-labels";
 
@@ -13,9 +14,9 @@ const coreRunId = "demo_run_rag_shanghai_travel_hallucination";
 const overviewChatStorageKey = "agentops-overview-assistant-chat";
 
 const quickQuestions = [
-  "这次运行为什么高风险？",
-  "哪些结论没有证据支持？",
-  "如何修复这个问题？"
+  "这次运行的评测结论是什么？",
+  "有哪些证据支持或不支持？",
+  "后续还需要优化什么？"
 ];
 
 type ChatMessage = {
@@ -52,6 +53,7 @@ export function RunCopilotPanel({ demoModeEnabled }: { demoModeEnabled: boolean 
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const runId = pathname === "/runs" ? searchParams.get("run_id") ?? (demoModeEnabled ? coreRunId : null) : null;
+  const [runRiskLevel, setRunRiskLevel] = useState<string | null>(null);
   const [diagnosis, setDiagnosis] = useState<RunDiagnosis | null>(null);
   const [activeQuestion, setActiveQuestion] = useState(quickQuestions[0]);
   const [isLoading, setIsLoading] = useState(false);
@@ -61,6 +63,36 @@ export function RunCopilotPanel({ demoModeEnabled }: { demoModeEnabled: boolean 
   const [actionResult, setActionResult] = useState<CopilotActionConfirmResult | null>(null);
   const [isConfirmingAction, setIsConfirmingAction] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
+  const runQuickQuestions = questionsForRunRisk(runRiskLevel);
+
+  useEffect(() => {
+    if (!runId) {
+      setRunRiskLevel(null);
+      setActiveQuestion(quickQuestions[0]);
+      return;
+    }
+
+    let cancelled = false;
+    getRunDetail(runId)
+      .then((detail) => {
+        if (cancelled) {
+          return;
+        }
+        const risk = detail.risk_level ?? null;
+        setRunRiskLevel(risk);
+        setActiveQuestion(questionsForRunRisk(risk)[0]);
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setRunRiskLevel(null);
+          setActiveQuestion(quickQuestions[0]);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [runId]);
 
   useEffect(() => {
     if (!runId) {
@@ -163,7 +195,7 @@ export function RunCopilotPanel({ demoModeEnabled }: { demoModeEnabled: boolean 
       </div>
 
       <section className="shrink-0 space-y-2">
-        {quickQuestions.map((question) => (
+        {runQuickQuestions.map((question) => (
           <button
             key={question}
             type="button"
@@ -214,6 +246,7 @@ export function RunCopilotPanel({ demoModeEnabled }: { demoModeEnabled: boolean 
           <PanelList title="业务风险" items={diagnosis.business_risks} icon={<AlertTriangle className="h-4 w-4 text-danger" />} />
           <PanelList title="优化建议" items={diagnosis.optimization_suggestions} icon={<Wrench className="h-4 w-4 text-accent" />} />
 
+          {diagnosis.suggested_actions.length > 0 ? (
           <section className="rounded-lg border border-amber-200 bg-amber-50 p-4">
             <div className="mb-2 flex items-center gap-2">
               <ClipboardPlus className="h-4 w-4 text-warning" />
@@ -260,14 +293,28 @@ export function RunCopilotPanel({ demoModeEnabled }: { demoModeEnabled: boolean 
               </div>
             ))}
           </section>
+          ) : null}
         </div>
       ) : (
         <div className="mt-4 rounded-lg border border-line bg-slate-50 p-4 text-sm leading-6 text-muted">
-          选择一条高风险运行后，诊断助手会基于运行轨迹、证据引用和评测结果生成诊断。
+          选择一条已评测运行后，诊断助手会基于运行轨迹、证据引用和评测结果生成诊断。
         </div>
       )}
     </div>
   );
+}
+
+function questionsForRunRisk(riskLevel?: string | null) {
+  if (riskLevel === "high") {
+    return ["这次运行为什么高风险？", "哪些结论没有证据支持？", "如何修复这个问题？"];
+  }
+  if (riskLevel === "medium") {
+    return ["这次运行为什么需要关注？", "哪些证据还不充分？", "后续怎么优化？"];
+  }
+  if (riskLevel === "low") {
+    return ["这次运行为什么是低风险？", "有哪些证据支持？", "还需要优化什么？"];
+  }
+  return quickQuestions;
 }
 
 function PanelList({ title, items, icon }: { title: string; items: string[]; icon: React.ReactNode }) {

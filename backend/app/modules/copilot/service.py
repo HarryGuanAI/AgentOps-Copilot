@@ -16,8 +16,13 @@ from app.modules.copilot.schemas import (
 )
 
 
-def build_run_diagnosis(session: Session, run_id: str, diagnoser: str | None = None) -> RunDiagnosisResponse | None:
-    return orchestrate_run_diagnosis(session, run_id, diagnoser)
+def build_run_diagnosis(
+    session: Session,
+    run_id: str,
+    diagnoser: str | None = None,
+    question: str | None = None,
+) -> RunDiagnosisResponse | None:
+    return orchestrate_run_diagnosis(session, run_id, diagnoser, question)
 
 
 def list_sessions(session: Session, limit: int = 20) -> CopilotSessionListResponse:
