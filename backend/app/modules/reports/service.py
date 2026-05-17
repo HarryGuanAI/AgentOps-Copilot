@@ -10,6 +10,7 @@ from app.modules.evaluations.models import EvaluationJob
 from app.modules.reports.models import Report
 from app.modules.reports.schemas import AgentSummary, EvaluationJobSummary, ReportCreateRequest, ReportResponse, RunSummary
 from app.modules.runs.models import Run
+from app.shared.demo_scope import exclude_demo_records
 
 
 def list_reports(
@@ -18,8 +19,11 @@ def list_reports(
     report_type: str | None,
     page: int,
     page_size: int,
+    include_demo: bool = True,
 ) -> tuple[list[Report], int]:
     statement = select(Report)
+    if not include_demo:
+        statement = statement.where(exclude_demo_records(Report))
     if report_type:
         statement = statement.where(Report.report_type == report_type)
 

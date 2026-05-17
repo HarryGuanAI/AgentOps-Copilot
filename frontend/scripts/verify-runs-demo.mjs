@@ -1,6 +1,7 @@
 const baseUrl = process.env.AGENTOPS_VERIFY_BASE_URL ?? "http://localhost";
 const apiBaseUrl = process.env.AGENTOPS_VERIFY_API_BASE_URL ?? `${baseUrl}/api/v1`;
 const coreRunId = "demo_run_rag_shanghai_travel_hallucination";
+const demoCookie = "agentops-demo-mode=on";
 
 function assert(condition, message) {
   if (!condition) {
@@ -20,8 +21,8 @@ async function fetchJson(url, init) {
   return response.json();
 }
 
-async function fetchText(url) {
-  const response = await fetch(url);
+async function fetchText(url, init) {
+  const response = await fetch(url, init);
   assert(response.ok, `请求失败：${url} -> ${response.status}`);
   return response.text();
 }
@@ -40,7 +41,15 @@ async function fetchSseText(url, init) {
   return response.text();
 }
 
-const runsPageHtml = (await fetchText(`${baseUrl}/runs`)).replace(/<!--.*?-->/g, "").replace(/\s+/g, " ");
+const runsPageHtml = (
+  await fetchText(`${baseUrl}/runs`, {
+    headers: {
+      Cookie: demoCookie
+    }
+  })
+)
+  .replace(/<!--.*?-->/g, "")
+  .replace(/\s+/g, " ");
 assert(
   runsPageHtml.includes("员工去上海出差，住宿费每天最多能报销多少钱？需要哪些凭证？"),
   "Runs 页面缺少上海差旅住宿报销核心问题"
@@ -58,6 +67,33 @@ assert(runsPageHtml.includes("高风险"), "Runs 页面缺少中文风险等级"
 assert(runsPageHtml.includes("这次运行为什么高风险？"), "Runs 页面 Copilot 面板缺少高风险快捷问题");
 assert(runsPageHtml.includes("哪些结论没有证据支持？"), "Runs 页面 Copilot 面板缺少证据快捷问题");
 assert(runsPageHtml.includes("如何修复这个问题？"), "Runs 页面 Copilot 面板缺少修复快捷问题");
+
+const externalRunId = process.env.AGENTOPS_VERIFY_EXTERNAL_RUN_ID;
+if (externalRunId) {
+  const externalRun = await fetchJson(`${apiBaseUrl}/runs/${externalRunId}`);
+  const externalRunsPageHtml = (
+    await fetchText(`${baseUrl}/runs?run_id=${encodeURIComponent(externalRunId)}`, {
+      headers: {
+        Cookie: demoCookie
+      }
+    })
+  )
+    .replace(/<!--.*?-->/g, "")
+    .replace(/\s+/g, " ");
+  assert(
+    externalRunsPageHtml.includes(externalRun.user_input),
+    `Runs 页面未按 URL run_id 加载外部接入 Run：${externalRunId}`
+  );
+  assert(
+    externalRunsPageHtml.includes(`"initialBundle":{"detail":{"id":"${externalRunId}"`) ||
+      externalRunsPageHtml.includes(`\\"initialBundle\\":{\\"detail\\":{\\"id\\":\\"${externalRunId}\\"`),
+    `Runs 页面 initialBundle 未按 URL run_id 选中外部接入 Run：${externalRunId}`
+  );
+  assert(
+    !externalRunsPageHtml.includes("Run 详情加载失败，请稍后重试。"),
+    `Runs 页面加载外部接入 Run 详情失败：${externalRunId}`
+  );
+}
 
 const runs = await fetchJson(`${apiBaseUrl}/runs?agent_type=rag&risk_level=high&page_size=5`);
 assert(Array.isArray(runs.items), "Runs API 返回格式不正确");

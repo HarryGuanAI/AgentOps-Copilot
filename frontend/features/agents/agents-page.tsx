@@ -7,11 +7,13 @@ import { agentTypeLabel, statusLabel } from "@/lib/ui-labels";
 export function AgentsPage({
   agents,
   selectedAgent,
-  versions
+  versions,
+  demoModeEnabled
 }: {
   agents: AgentItem[];
   selectedAgent: AgentItem | null;
   versions: AgentVersionItem[];
+  demoModeEnabled: boolean;
 }) {
   const totalRuns = agents.reduce((sum, agent) => sum + agent.health.total_runs, 0);
   const highRiskRuns = agents.reduce((sum, agent) => sum + agent.health.high_risk_runs, 0);
@@ -22,13 +24,24 @@ export function AgentsPage({
       <header className="flex items-start justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold tracking-normal">Agent 健康矩阵</h1>
-          <p className="mt-2 text-sm text-muted">查看接入状态、版本信息、运行健康和最近高风险记录。</p>
+          <p className="mt-2 text-sm text-muted">
+            {demoModeEnabled ? "查看 Demo 与真实接入 Agent 的接入状态、版本信息和运行健康。" : "只查看真实接入 Agent 的配置、版本信息和运行健康。"}
+          </p>
         </div>
         <div className="rounded-lg border border-line bg-white px-4 py-3 text-right shadow-soft">
           <p className="text-xs text-muted">Phase 6 状态</p>
-          <p className="mt-1 text-sm font-semibold">Agent 管理视图</p>
+          <p className="mt-1 text-sm font-semibold">{demoModeEnabled ? "Agent 管理视图" : "真实接入配置"}</p>
         </div>
       </header>
+
+      {!demoModeEnabled ? (
+        <section className="rounded-lg border border-blue-200 bg-blue-50 p-4">
+          <p className="text-sm font-semibold text-accent">真实接入配置</p>
+          <p className="mt-2 text-sm leading-6 text-muted">
+            演示功能已关闭。当前页面隐藏 Demo Agent，只保留通过 SDK / Ingestion 接入的真实 Agent、版本和运行摘要。
+          </p>
+        </section>
+      ) : null}
 
       <div className="grid grid-cols-4 gap-3">
         <Metric label="Agent 数量" value={String(agents.length)} icon={<Bot className="h-4 w-4" />} />
@@ -41,25 +54,32 @@ export function AgentsPage({
         <section className="space-y-4">
           <PanelTitle icon={<Bot className="h-4 w-4" />} title="Agent 列表" />
           <div className="max-h-[720px] space-y-3 overflow-y-auto pr-1">
-            {agents.map((agent) => (
-              <article key={agent.id} className="rounded-lg border border-line bg-white p-4 shadow-soft">
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <h2 className="text-sm font-semibold">{agent.name}</h2>
-                    <p className="mt-1 text-xs text-muted">
-                      {agentTypeLabel(agent.agent_type)} / {agent.environment} / {agent.integration_type}
-                    </p>
+            {agents.length > 0 ? (
+              agents.map((agent) => (
+                <article key={agent.id} className="rounded-lg border border-line bg-white p-4 shadow-soft">
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <h2 className="text-sm font-semibold">{agent.name}</h2>
+                      <p className="mt-1 text-xs text-muted">
+                        {agentTypeLabel(agent.agent_type)} / {agent.environment} / {agent.integration_type}
+                      </p>
+                    </div>
+                    <Badge>{statusLabel(agent.status)}</Badge>
                   </div>
-                  <Badge>{statusLabel(agent.status)}</Badge>
-                </div>
-                <div className="mt-4 grid grid-cols-4 gap-2 text-xs">
-                  <MiniStat label="当前版本" value={agent.current_version?.version ?? "-"} />
-                  <MiniStat label="平均分" value={String(agent.health.average_score)} />
-                  <MiniStat label="成功率" value={`${agent.health.success_rate}%`} />
-                  <MiniStat label="高风险" value={String(agent.health.high_risk_runs)} />
-                </div>
-              </article>
-            ))}
+                  <div className="mt-4 grid grid-cols-4 gap-2 text-xs">
+                    <MiniStat label="当前版本" value={agent.current_version?.version ?? "-"} />
+                    <MiniStat label="平均分" value={String(agent.health.average_score)} />
+                    <MiniStat label="成功率" value={`${agent.health.success_rate}%`} />
+                    <MiniStat label="高风险" value={String(agent.health.high_risk_runs)} />
+                  </div>
+                </article>
+              ))
+            ) : (
+              <div className="rounded-lg border border-line bg-white p-4 shadow-soft">
+                <p className="text-sm font-semibold">尚未接入真实 Agent</p>
+                <p className="mt-2 text-sm leading-6 text-muted">请先使用 SDK 或 Trace Ingestion API 上报运行，再回到这里查看真实接入配置。</p>
+              </div>
+            )}
           </div>
         </section>
 

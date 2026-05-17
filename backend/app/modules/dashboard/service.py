@@ -16,15 +16,21 @@ from app.modules.dashboard.schemas import (
     RiskTrendItem,
 )
 from app.modules.runs.models import Run
+from app.shared.demo_scope import exclude_demo_agents, exclude_demo_records
 
 
-def dashboard_overview_response(session: Session) -> DashboardOverviewResponse:
-    runs = list(session.scalars(select(Run).order_by(Run.started_at.desc())))
-    alerts = list(session.scalars(select(Alert).order_by(Alert.created_at.desc())))
+def dashboard_overview_response(session: Session, *, include_demo: bool = True) -> DashboardOverviewResponse:
+    run_statement = select(Run).join(Agent, Agent.id == Run.agent_id)
+    alert_statement = select(Alert)
+    if not include_demo:
+        run_statement = run_statement.where(exclude_demo_records(Run), Run.source != "demo", exclude_demo_agents(Agent))
+        alert_statement = alert_statement.where(exclude_demo_records(Alert))
+    runs = list(session.scalars(run_statement.order_by(Run.started_at.desc())))
+    alerts = list(session.scalars(alert_statement.order_by(Alert.created_at.desc())))
     return DashboardOverviewResponse(
         metrics=_metrics(runs, alerts),
         risk_trends=_risk_trends(runs),
-        agent_risk_ranking=_agent_risk_ranking(session),
+        agent_risk_ranking=_agent_risk_ranking(session, include_demo=include_demo),
         recent_issues=_recent_issues(session, runs, alerts),
     )
 
@@ -68,8 +74,11 @@ def _risk_trends(runs: list[Run]) -> list[RiskTrendItem]:
     return items
 
 
-def _agent_risk_ranking(session: Session) -> list[AgentRiskRankingItem]:
-    agents = list(session.scalars(select(Agent).order_by(Agent.name.asc())))
+def _agent_risk_ranking(session: Session, *, include_demo: bool) -> list[AgentRiskRankingItem]:
+    agent_statement = select(Agent)
+    if not include_demo:
+        agent_statement = agent_statement.where(exclude_demo_agents(Agent))
+    agents = list(session.scalars(agent_statement.order_by(Agent.name.asc())))
     ranking: list[AgentRiskRankingItem] = []
     for agent in agents:
         runs = list(session.scalars(select(Run).where(Run.agent_id == agent.id)))

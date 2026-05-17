@@ -15,7 +15,7 @@ import {
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, useTransition } from "react";
 
-import { getRunDetail, getRunEvaluation, getRunEvidence, getRunSpans } from "@/lib/api/runs";
+import { getRunDetail, getRunEvaluationOrNull, getRunEvidenceOrEmpty, getRunSpans } from "@/lib/api/runs";
 import type { EvaluationItem, EvidenceItem, RunDetail, RunListItem, SpanItem } from "@/lib/types/runs";
 import { agentTypeLabel, evidenceTypeLabel, metricLabel, riskLabel, spanTypeLabel, statusLabel } from "@/lib/ui-labels";
 
@@ -23,7 +23,7 @@ type RunBundle = {
   detail: RunDetail;
   spans: SpanItem[];
   evidence: EvidenceItem[];
-  evaluation: EvaluationItem;
+  evaluation: EvaluationItem | null;
 };
 
 type FilterState = {
@@ -72,7 +72,7 @@ export function RunsWorkbench({
   initialBundle: RunBundle | null;
 }) {
   const router = useRouter();
-  const [filters, setFilters] = useState<FilterState>(initialFilters);
+  const [filters, setFilters] = useState<FilterState>(() => initialFilterState(initialBundle));
   const [selectedRunId, setSelectedRunId] = useState<string | undefined>(initialBundle?.detail.id ?? runs[0]?.id);
   const [bundle, setBundle] = useState<RunBundle | null>(initialBundle);
   const [error, setError] = useState<string | null>(null);
@@ -118,7 +118,9 @@ export function RunsWorkbench({
     };
   }, [filteredRuns]);
 
-  const selectedRun = filteredRuns.find((run) => run.id === selectedRunId) ?? filteredRuns[0];
+  const selectedRun =
+    filteredRuns.find((run) => run.id === selectedRunId) ??
+    (bundle && bundle.detail.id === selectedRunId ? runListItemFromDetail(bundle.detail) : filteredRuns[0]);
 
   useEffect(() => {
     if (filteredRuns.length === 0) {
@@ -148,8 +150,8 @@ export function RunsWorkbench({
         const [detail, spans, evidence, evaluation] = await Promise.all([
           getRunDetail(runId),
           getRunSpans(runId),
-          getRunEvidence(runId),
-          getRunEvaluation(runId)
+          getRunEvidenceOrEmpty(runId),
+          getRunEvaluationOrNull(runId)
         ]);
         setBundle({ detail, spans, evidence, evaluation });
       } catch {
@@ -204,6 +206,46 @@ export function RunsWorkbench({
       </div>
     </section>
   );
+}
+
+function initialFilterState(initialBundle: RunBundle | null): FilterState {
+  if (!initialBundle) {
+    return initialFilters;
+  }
+
+  const riskLevel = initialBundle.detail.risk_level;
+  return {
+    ...initialFilters,
+    agentType: initialBundle.detail.agent.agent_type === "workflow" ? "workflow" : "rag",
+    riskLevel: riskLevel === "high" || riskLevel === "medium" || riskLevel === "low" ? riskLevel : "all",
+    status:
+      initialBundle.detail.status === "success" ||
+      initialBundle.detail.status === "warning" ||
+      initialBundle.detail.status === "failed" ||
+      initialBundle.detail.status === "pending"
+        ? initialBundle.detail.status
+        : "all"
+  };
+}
+
+function runListItemFromDetail(detail: RunDetail): RunListItem {
+  return {
+    id: detail.id,
+    trace_id: detail.trace_id,
+    user_input: detail.user_input,
+    input_summary: detail.input_summary,
+    status: detail.status,
+    risk_level: detail.risk_level,
+    overall_score: detail.overall_score,
+    failure_reason: detail.failure_reason,
+    started_at: detail.started_at,
+    latency_ms: detail.latency_ms,
+    total_tokens: detail.total_tokens,
+    estimated_cost: detail.estimated_cost,
+    alert_count: detail.alert_count,
+    agent: detail.agent,
+    agent_version: detail.agent_version
+  };
 }
 
 function FilterPanel({
@@ -631,6 +673,7 @@ function EvidenceTab({ evidence }: { evidence: EvidenceItem[] }) {
   const retrievedDocs = evidence.filter((item) => item.evidence_type === "retrieved_doc");
   const mappings = evidence.filter((item) => item.evidence_type === "citation_mapping");
   const unsupportedClaims = evidence.filter((item) => item.evidence_type === "unsupported_claim");
+  const hasEvidence = evidence.length > 0;
 
   return (
     <div className="grid grid-cols-[minmax(0,1fr)_280px] gap-5 p-5">
@@ -640,24 +683,34 @@ function EvidenceTab({ evidence }: { evidence: EvidenceItem[] }) {
           <h3 className="text-base font-semibold">证据与引用</h3>
         </div>
         <div className="max-h-[560px] space-y-3 overflow-y-auto pr-1">
-          {retrievedDocs.map((item) => (
-            <EvidenceCard key={item.id} item={item} />
-          ))}
-          {mappings.map((item) => (
-            <EvidenceCard key={item.id} item={item} />
-          ))}
+          {hasEvidence ? (
+            <>
+              {retrievedDocs.map((item) => (
+                <EvidenceCard key={item.id} item={item} />
+              ))}
+              {mappings.map((item) => (
+                <EvidenceCard key={item.id} item={item} />
+              ))}
+            </>
+          ) : (
+            <EmptyState title="暂无证据数据" description="这条运行还没有生成 Evidence，可先查看运行轨迹和原始数据。" />
+          )}
         </div>
       </section>
 
       <section className="max-h-[560px] overflow-y-auto rounded-md border border-red-200 bg-red-50 p-4">
         <p className="text-sm font-semibold text-danger">无证据结论</p>
         <div className="mt-3 space-y-3">
-          {unsupportedClaims.map((item) => (
-            <div key={item.id} className="rounded-md border border-red-200 bg-white p-3">
-              <p className="text-sm font-semibold">{item.title}</p>
-              <p className="mt-2 text-sm leading-6 text-muted">{item.summary}</p>
-            </div>
-          ))}
+          {unsupportedClaims.length > 0 ? (
+            unsupportedClaims.map((item) => (
+              <div key={item.id} className="rounded-md border border-red-200 bg-white p-3">
+                <p className="text-sm font-semibold">{item.title}</p>
+                <p className="mt-2 text-sm leading-6 text-muted">{item.summary}</p>
+              </div>
+            ))
+          ) : (
+            <p className="text-sm leading-6 text-muted">暂无无证据结论。</p>
+          )}
         </div>
       </section>
     </div>
@@ -674,7 +727,15 @@ function EvidenceCard({ item }: { item: EvidenceItem }) {
   );
 }
 
-function EvaluationTab({ evaluation }: { evaluation: EvaluationItem }) {
+function EvaluationTab({ evaluation }: { evaluation: EvaluationItem | null }) {
+  if (!evaluation) {
+    return (
+      <div className="p-5">
+        <EmptyState title="暂无评测结果" description="这条运行已经接入 Trace，但还没有生成自动评测结果。" />
+      </div>
+    );
+  }
+
   return (
     <div className="grid grid-cols-[minmax(0,1fr)_280px] gap-5 p-5">
       <section>
@@ -710,6 +771,15 @@ function EvaluationTab({ evaluation }: { evaluation: EvaluationItem }) {
           {JSON.stringify(evaluation.judge_output, null, 2)}
         </pre>
       </section>
+    </div>
+  );
+}
+
+function EmptyState({ title, description }: { title: string; description: string }) {
+  return (
+    <div className="rounded-md border border-line bg-slate-50 p-4">
+      <p className="text-sm font-semibold">{title}</p>
+      <p className="mt-2 text-sm leading-6 text-muted">{description}</p>
     </div>
   );
 }

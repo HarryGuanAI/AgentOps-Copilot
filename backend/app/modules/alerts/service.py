@@ -16,6 +16,7 @@ from app.modules.alerts.schemas import (
 )
 from app.modules.runs.models import Run
 from app.shared.time import utc_now
+from app.shared.demo_scope import exclude_demo_records
 
 
 ALERT_STATUSES = {"open", "acknowledged", "resolved"}
@@ -29,8 +30,11 @@ def list_alerts(
     severity: str | None,
     page: int,
     page_size: int,
+    include_demo: bool = True,
 ) -> tuple[list[Alert], int]:
     statement = select(Alert)
+    if not include_demo:
+        statement = statement.where(exclude_demo_records(Alert))
     if status:
         statement = statement.where(Alert.status == status)
     if severity:
@@ -68,9 +72,12 @@ def update_alert(session: Session, alert: Alert, payload: AlertUpdateRequest) ->
     return alert
 
 
-def list_alert_rules(session: Session, *, page: int, page_size: int) -> tuple[list[AlertRule], int]:
-    statement = select(AlertRule).order_by(AlertRule.rule_type.asc())
-    total = session.scalar(select(func.count()).select_from(AlertRule)) or 0
+def list_alert_rules(session: Session, *, page: int, page_size: int, include_demo: bool = True) -> tuple[list[AlertRule], int]:
+    base = select(AlertRule)
+    if not include_demo:
+        base = base.where(exclude_demo_records(AlertRule))
+    statement = base.order_by(AlertRule.rule_type.asc(), AlertRule.id.asc())
+    total = session.scalar(select(func.count()).select_from(base.subquery())) or 0
     items = list(session.scalars(statement.offset((page - 1) * page_size).limit(page_size)))
     return items, total
 

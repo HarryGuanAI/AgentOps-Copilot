@@ -1,5 +1,6 @@
 const baseUrl = process.env.AGENTOPS_VERIFY_BASE_URL ?? "http://localhost";
 const apiBaseUrl = process.env.AGENTOPS_VERIFY_API_BASE_URL ?? `${baseUrl}/api/v1`;
+const demoCookie = "agentops-demo-mode=on";
 
 function assert(condition, message) {
   if (!condition) {
@@ -13,13 +14,21 @@ async function fetchJson(url) {
   return response.json();
 }
 
-async function fetchText(url) {
-  const response = await fetch(url);
+async function fetchText(url, init) {
+  const response = await fetch(url, init);
   assert(response.ok, `请求失败：${url} -> ${response.status}`);
   return response.text();
 }
 
-const pageHtml = (await fetchText(`${baseUrl}/agents`)).replace(/<!--.*?-->/g, "").replace(/\s+/g, " ");
+const pageHtml = (
+  await fetchText(`${baseUrl}/agents`, {
+    headers: {
+      Cookie: demoCookie
+    }
+  })
+)
+  .replace(/<!--.*?-->/g, "")
+  .replace(/\s+/g, " ");
 assert(pageHtml.includes("Agent 健康矩阵"), "Agents 页面缺少健康矩阵");
 assert(pageHtml.includes("企业知识库 RAG 助手"), "Agents 页面缺少 RAG Agent");
 assert(pageHtml.includes("企业业务流程 Agent"), "Agents 页面缺少 Workflow Agent");

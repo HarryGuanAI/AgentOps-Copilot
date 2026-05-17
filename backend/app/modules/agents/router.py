@@ -14,8 +14,13 @@ router = APIRouter(tags=["agents"])
 
 
 @router.get("/agents", response_model=AgentListResponse)
-def list_agents(page: int = 1, page_size: int = 20, db: Session = Depends(get_db)) -> AgentListResponse:
-    items, total = service.list_agents(db, page=page, page_size=page_size)
+def list_agents(
+    page: int = 1,
+    page_size: int = 20,
+    include_demo: bool = True,
+    db: Session = Depends(get_db),
+) -> AgentListResponse:
+    items, total = service.list_agents(db, page=page, page_size=page_size, include_demo=include_demo)
     return AgentListResponse(
         items=[service.agent_response(db, item) for item in items],
         total=total,

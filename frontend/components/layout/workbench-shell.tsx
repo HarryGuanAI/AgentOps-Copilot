@@ -10,10 +10,12 @@ import {
   MessageSquareText
 } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Suspense } from "react";
 import { useEffect, useState } from "react";
 
 import { RunCopilotPanel } from "@/features/copilot/run-copilot-panel";
+import { demoModeCookieName } from "@/lib/demo-mode";
 
 const navigation = [
   { label: "总览", href: "/overview", icon: BarChart3 },
@@ -24,8 +26,10 @@ const navigation = [
   { label: "诊断助手", href: "/copilot", icon: MessageSquareText }
 ];
 
-export function WorkbenchShell({ children }: { children: React.ReactNode }) {
+export function WorkbenchShell({ children, demoModeEnabled }: { children: React.ReactNode; demoModeEnabled: boolean }) {
+  const router = useRouter();
   const [assistantWidth, setAssistantWidth] = useState(340);
+  const [isDemoModeEnabled, setIsDemoModeEnabled] = useState(demoModeEnabled);
 
   useEffect(() => {
     const savedWidth = window.localStorage.getItem("agentops-assistant-width");
@@ -54,6 +58,13 @@ export function WorkbenchShell({ children }: { children: React.ReactNode }) {
     window.addEventListener("pointerup", handleUp);
   }
 
+  function toggleDemoMode() {
+    const nextMode = !isDemoModeEnabled;
+    setIsDemoModeEnabled(nextMode);
+    document.cookie = `${demoModeCookieName}=${nextMode ? "on" : "off"}; path=/; max-age=31536000; SameSite=Lax`;
+    router.refresh();
+  }
+
   return (
     <main
       className="grid h-screen overflow-hidden bg-canvas text-ink transition-[grid-template-columns] duration-200 ease-out"
@@ -66,7 +77,7 @@ export function WorkbenchShell({ children }: { children: React.ReactNode }) {
           </div>
           <div>
             <p className="text-sm font-semibold">AgentOps Copilot</p>
-            <p className="text-xs text-muted">演示工作区</p>
+            <p className="text-xs text-muted">{isDemoModeEnabled ? "演示与真实混合工作区" : "真实接入工作区"}</p>
           </div>
         </div>
 
@@ -87,16 +98,28 @@ export function WorkbenchShell({ children }: { children: React.ReactNode }) {
         </nav>
 
         <section className="mt-8 rounded-lg border border-line bg-slate-50 p-4">
-          <p className="text-xs font-semibold text-muted">当前范围（固定）</p>
-          <p className="mt-2 text-xs leading-5 text-muted">当前看板使用固定 Demo 数据口径，暂不在这里触发筛选。</p>
+          <p className="text-xs font-semibold text-muted">演示功能开关</p>
+          <p className="mt-2 text-sm font-semibold">{isDemoModeEnabled ? "演示功能已打开" : "演示功能已关闭"}</p>
+          <p className="mt-2 text-xs leading-5 text-muted">
+            {isDemoModeEnabled
+              ? "当前显示 Demo 数据，同时保留真实接入的 Agent 和运行。"
+              : "当前只显示真实接入配置和真实 Agent 数据，Demo 数据暂不展示。"}
+          </p>
+          <button
+            type="button"
+            onClick={toggleDemoMode}
+            className="mt-3 w-full rounded-md bg-ink px-3 py-2 text-xs font-semibold text-white transition hover:bg-ink/90"
+          >
+            {isDemoModeEnabled ? "关闭演示功能" : "打开演示功能"}
+          </button>
           <div className="mt-3 space-y-2 text-sm">
             <div className="rounded-md bg-white px-3 py-2 shadow-sm">
               <p className="text-xs text-muted">数据范围</p>
-              <p className="mt-1 font-medium">Demo 数据全量</p>
+              <p className="mt-1 font-medium">{isDemoModeEnabled ? "Demo + 真实接入" : "真实接入配置"}</p>
             </div>
             <div className="rounded-md bg-white px-3 py-2 shadow-sm">
               <p className="text-xs text-muted">Agent 范围</p>
-              <p className="mt-1 font-medium">全部 Agent</p>
+              <p className="mt-1 font-medium">{isDemoModeEnabled ? "全部 Agent" : "真实接入 Agent"}</p>
             </div>
           </div>
         </section>
@@ -114,7 +137,7 @@ export function WorkbenchShell({ children }: { children: React.ReactNode }) {
           className="absolute left-0 top-0 h-full w-2 cursor-col-resize bg-transparent transition hover:bg-accent/10"
         />
         <Suspense fallback={<CopilotFallback />}>
-          <RunCopilotPanel />
+          <RunCopilotPanel demoModeEnabled={isDemoModeEnabled} />
         </Suspense>
       </aside>
     </main>

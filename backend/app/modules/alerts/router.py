@@ -21,9 +21,10 @@ def list_alerts(
     severity: str | None = None,
     page: int = 1,
     page_size: int = 20,
+    include_demo: bool = True,
     db: Session = Depends(get_db),
 ) -> AlertListResponse:
-    items, total = service.list_alerts(db, status=status, severity=severity, page=page, page_size=page_size)
+    items, total = service.list_alerts(db, status=status, severity=severity, page=page, page_size=page_size, include_demo=include_demo)
     return AlertListResponse(
         items=[service.alert_response(db, item) for item in items],
         total=total,
@@ -52,8 +53,13 @@ def update_alert(alert_id: str, payload: AlertUpdateRequest, db: Session = Depen
 
 
 @router.get("/alert-rules", response_model=AlertRuleListResponse)
-def list_alert_rules(page: int = 1, page_size: int = 20, db: Session = Depends(get_db)) -> AlertRuleListResponse:
-    items, total = service.list_alert_rules(db, page=page, page_size=page_size)
+def list_alert_rules(
+    page: int = 1,
+    page_size: int = 20,
+    include_demo: bool = True,
+    db: Session = Depends(get_db),
+) -> AlertRuleListResponse:
+    items, total = service.list_alert_rules(db, page=page, page_size=page_size, include_demo=include_demo)
     return AlertRuleListResponse(
         items=[service.alert_rule_response(db, item) for item in items],
         total=total,

@@ -62,6 +62,7 @@ def list_runs(
     status: str | None = None,
     risk_level: str | None = None,
     search: str | None = None,
+    include_demo: bool = True,
     db: Session = Depends(get_db),
 ) -> RunListResponse:
     filters = repository.RunFilters(
@@ -72,6 +73,7 @@ def list_runs(
         status=status,
         risk_level=risk_level,
         search=search,
+        include_demo=include_demo,
     )
     rows, total = repository.list_runs(db, filters)
     return RunListResponse(

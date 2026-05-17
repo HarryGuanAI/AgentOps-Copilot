@@ -1,14 +1,15 @@
 import { fetchJson } from "@/lib/api/client";
+import { demoModeQuery } from "@/lib/demo-mode";
 import type { EvaluationItem, EvidenceItem, RunDetail, RunListResponse, SpanItem } from "@/lib/types/runs";
 
-export async function getRuns() {
-  return fetchJson<RunListResponse>("/v1/runs?page_size=50", {
+export async function getRuns({ includeDemo = true }: { includeDemo?: boolean } = {}) {
+  return fetchJson<RunListResponse>(`/v1/runs?page_size=50&${demoModeQuery(includeDemo)}`, {
     cache: "no-store"
   });
 }
 
-export async function getHighRiskRagRuns() {
-  return fetchJson<RunListResponse>("/v1/runs?agent_type=rag&risk_level=high&page_size=20", {
+export async function getHighRiskRagRuns({ includeDemo = true }: { includeDemo?: boolean } = {}) {
+  return fetchJson<RunListResponse>(`/v1/runs?agent_type=rag&risk_level=high&page_size=20&${demoModeQuery(includeDemo)}`, {
     cache: "no-store"
   });
 }
@@ -27,4 +28,20 @@ export async function getRunEvidence(runId: string) {
 
 export async function getRunEvaluation(runId: string) {
   return fetchJson<EvaluationItem>(`/v1/runs/${runId}/evaluation`, { cache: "no-store" });
+}
+
+export async function getRunEvidenceOrEmpty(runId: string) {
+  try {
+    return await getRunEvidence(runId);
+  } catch {
+    return [];
+  }
+}
+
+export async function getRunEvaluationOrNull(runId: string) {
+  try {
+    return await getRunEvaluation(runId);
+  } catch {
+    return null;
+  }
 }

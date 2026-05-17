@@ -13,9 +13,10 @@ def list_reports(
     report_type: str | None = None,
     page: int = 1,
     page_size: int = 20,
+    include_demo: bool = True,
     db: Session = Depends(get_db),
 ) -> ReportListResponse:
-    items, total = service.list_reports(db, report_type=report_type, page=page, page_size=page_size)
+    items, total = service.list_reports(db, report_type=report_type, page=page, page_size=page_size, include_demo=include_demo)
     return ReportListResponse(
         items=[service.report_response(db, item) for item in items],
         total=total,

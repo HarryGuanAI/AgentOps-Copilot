@@ -1,6 +1,7 @@
 const baseUrl = process.env.AGENTOPS_VERIFY_BASE_URL ?? "http://localhost";
 const apiBaseUrl = process.env.AGENTOPS_VERIFY_API_BASE_URL ?? `${baseUrl}/api/v1`;
 const coreRunId = process.env.AGENTOPS_VERIFY_RUN_ID ?? "demo_run_rag_shanghai_travel_hallucination";
+const demoCookie = "agentops-demo-mode=on";
 
 function assert(condition, message) {
   if (!condition) {
@@ -14,8 +15,8 @@ async function fetchJson(url, options) {
   return response.json();
 }
 
-async function fetchText(url) {
-  const response = await fetch(url);
+async function fetchText(url, init) {
+  const response = await fetch(url, init);
   assert(response.ok, `请求失败：${url} -> ${response.status}`);
   return response.text();
 }
@@ -26,7 +27,15 @@ await fetchJson(`${apiBaseUrl}/copilot/run-diagnosis`, {
   body: JSON.stringify({ run_id: coreRunId })
 });
 
-const pageHtml = (await fetchText(`${baseUrl}/copilot`)).replace(/<!--.*?-->/g, "").replace(/\s+/g, " ");
+const pageHtml = (
+  await fetchText(`${baseUrl}/copilot`, {
+    headers: {
+      Cookie: demoCookie
+    }
+  })
+)
+  .replace(/<!--.*?-->/g, "")
+  .replace(/\s+/g, " ");
 assert(pageHtml.includes("诊断助手工作区"), "Copilot 页面缺少诊断工作区标题");
 assert(pageHtml.includes("提示词库"), "Copilot 页面缺少提示词库");
 assert(pageHtml.includes("证据与动作"), "Copilot 页面缺少证据与动作面板");

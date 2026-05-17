@@ -1,8 +1,9 @@
 import { fetchJson } from "@/lib/api/client";
+import { demoModeQuery } from "@/lib/demo-mode";
 import type { AgentItem, AgentListResponse, AgentVersionListResponse } from "@/lib/types/agents";
 
-export async function getAgents() {
-  return fetchJson<AgentListResponse>("/v1/agents?page_size=20", {
+export async function getAgents({ includeDemo = true }: { includeDemo?: boolean } = {}) {
+  return fetchJson<AgentListResponse>(`/v1/agents?page_size=100&${demoModeQuery(includeDemo)}`, {
     cache: "no-store"
   });
 }

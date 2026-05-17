@@ -34,7 +34,7 @@ const metricDescriptions: Record<string, string> = {
   estimated_cost: "按 Demo 计费口径估算的模型调用成本，仅用于趋势观察。"
 };
 
-export function OverviewPage({ overview }: { overview: DashboardOverview }) {
+export function OverviewPage({ overview, demoModeEnabled }: { overview: DashboardOverview; demoModeEnabled: boolean }) {
   const metrics = overview.metrics;
   const maxRiskTrend = overview.risk_trends.reduce(
     (currentMax, item) => (item.run_count > currentMax.run_count ? item : currentMax),
@@ -51,14 +51,18 @@ export function OverviewPage({ overview }: { overview: DashboardOverview }) {
       <header className="flex items-start justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold tracking-normal">运行健康总览</h1>
-          <p className="mt-2 text-sm text-muted">汇总 Demo 工作区的运行质量、风险事件和 Agent 健康状态。</p>
+          <p className="mt-2 text-sm text-muted">
+            {demoModeEnabled
+              ? "汇总 Demo 与真实接入工作区的运行质量、风险事件和 Agent 健康状态。"
+              : "汇总真实接入 Agent 的运行质量、风险事件和接入配置状态。"}
+          </p>
         </div>
         <div
           className="rounded-lg border border-line bg-white px-4 py-3 text-right shadow-soft"
-          title="控制台状态用于说明当前页面已接入真实 Demo 数据与页面验证，不是可点击按钮。"
+          title="控制台状态用于说明当前页面的数据展示范围，不是可点击按钮。"
         >
           <p className="text-xs text-muted">控制台状态</p>
-          <p className="mt-1 text-sm font-semibold">总览已接入</p>
+          <p className="mt-1 text-sm font-semibold">{demoModeEnabled ? "演示与真实已接入" : "真实接入配置"}</p>
         </div>
       </header>
       <p className="text-xs text-muted">鼠标悬停可查看指标含义；待处理事项可点击进入对应页面。</p>

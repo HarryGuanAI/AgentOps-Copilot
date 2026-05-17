@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 from app.modules.agents.models import Agent, AgentVersion
 from app.modules.evaluations.models import Evaluation
 from app.modules.runs.models import Run, RunEvidence, Span
+from app.shared.demo_scope import exclude_demo_agents, exclude_demo_records
 
 
 @dataclass(slots=True)
@@ -17,9 +18,12 @@ class RunFilters:
     status: str | None = None
     risk_level: str | None = None
     search: str | None = None
+    include_demo: bool = True
 
 
 def _apply_filters(statement: Select, filters: RunFilters) -> Select:
+    if not filters.include_demo:
+        statement = statement.where(exclude_demo_records(Run), Run.source != "demo", exclude_demo_agents(Agent))
     if filters.agent_type:
         statement = statement.where(Agent.agent_type == filters.agent_type)
     if filters.agent_id:
@@ -81,4 +85,3 @@ def get_evaluation(session: Session, run_id: str) -> Evaluation | None:
     return session.scalar(
         select(Evaluation).where(Evaluation.run_id == run_id).order_by(Evaluation.created_at.desc()).limit(1)
     )
-

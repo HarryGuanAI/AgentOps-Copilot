@@ -22,11 +22,15 @@ from app.modules.evaluations.schemas import (
     SummaryRef,
 )
 from app.modules.runs.models import Run, RunEvidence
+from app.shared.demo_scope import exclude_demo_records
 
 
-def list_datasets(session: Session, *, page: int, page_size: int) -> tuple[list[Dataset], int]:
-    statement = select(Dataset).order_by(Dataset.created_at.desc())
-    total = session.scalar(select(func.count()).select_from(Dataset)) or 0
+def list_datasets(session: Session, *, page: int, page_size: int, include_demo: bool = True) -> tuple[list[Dataset], int]:
+    base = select(Dataset)
+    if not include_demo:
+        base = base.where(exclude_demo_records(Dataset))
+    statement = base.order_by(Dataset.created_at.desc())
+    total = session.scalar(select(func.count()).select_from(base.subquery())) or 0
     items = list(session.scalars(statement.offset((page - 1) * page_size).limit(page_size)))
     return items, total
 
@@ -165,9 +169,12 @@ def create_evaluation_job(session: Session, payload: EvaluationJobCreateRequest)
     return job
 
 
-def list_evaluation_jobs(session: Session, *, page: int, page_size: int) -> tuple[list[EvaluationJob], int]:
-    statement = select(EvaluationJob).order_by(EvaluationJob.created_at.desc())
-    total = session.scalar(select(func.count()).select_from(EvaluationJob)) or 0
+def list_evaluation_jobs(session: Session, *, page: int, page_size: int, include_demo: bool = True) -> tuple[list[EvaluationJob], int]:
+    base = select(EvaluationJob)
+    if not include_demo:
+        base = base.where(exclude_demo_records(EvaluationJob))
+    statement = base.order_by(EvaluationJob.created_at.desc())
+    total = session.scalar(select(func.count()).select_from(base.subquery())) or 0
     items = list(session.scalars(statement.offset((page - 1) * page_size).limit(page_size)))
     return items, total
 

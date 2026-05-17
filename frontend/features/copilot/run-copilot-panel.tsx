@@ -48,10 +48,10 @@ const pageQuickQuestions: Record<string, string[]> = {
   "/agents": ["哪些 Agent 风险最高？", "生产环境健康吗？", "怎么治理低分 Agent？"]
 };
 
-export function RunCopilotPanel() {
+export function RunCopilotPanel({ demoModeEnabled }: { demoModeEnabled: boolean }) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const runId = pathname === "/runs" ? searchParams.get("run_id") ?? coreRunId : null;
+  const runId = pathname === "/runs" ? searchParams.get("run_id") ?? (demoModeEnabled ? coreRunId : null) : null;
   const [diagnosis, setDiagnosis] = useState<RunDiagnosis | null>(null);
   const [activeQuestion, setActiveQuestion] = useState(quickQuestions[0]);
   const [isLoading, setIsLoading] = useState(false);
@@ -107,7 +107,7 @@ export function RunCopilotPanel() {
       .catch(() => {
         if (!cancelled) {
           if (!hasLoadedDiagnosis) {
-            setError("Copilot 诊断加载失败，请稍后重试。");
+            setError("这条运行暂无评测或证据数据，诊断助手暂不能生成诊断；可先查看运行轨迹和原始数据。");
             setDiagnosis(null);
           }
           setIsStreaming(false);
@@ -143,7 +143,7 @@ export function RunCopilotPanel() {
   };
 
   if (pathname !== "/runs") {
-    return <DefaultCopilotPanel />;
+    return <DefaultCopilotPanel demoModeEnabled={demoModeEnabled} />;
   }
 
   return (
@@ -288,7 +288,7 @@ function PanelList({ title, items, icon }: { title: string; items: string[]; ico
   );
 }
 
-function DefaultCopilotPanel() {
+function DefaultCopilotPanel({ demoModeEnabled }: { demoModeEnabled: boolean }) {
   const pathname = usePathname();
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>(defaultOverviewMessages);
@@ -346,7 +346,7 @@ function DefaultCopilotPanel() {
       <div className="mb-3 flex shrink-0 items-center justify-between">
         <div>
           <p className="text-sm font-semibold">诊断助手</p>
-          <p className="text-xs text-muted">当前范围：Demo 全量</p>
+          <p className="text-xs text-muted">当前范围：{demoModeEnabled ? "Demo + 真实接入" : "真实接入配置"}</p>
         </div>
         <div className="flex items-center gap-1">
           <button

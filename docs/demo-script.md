@@ -18,6 +18,8 @@ docker compose exec backend python scripts/seed_demo_data.py --reset-demo
 http://localhost
 ```
 
+左侧“演示功能开关”默认关闭，适合查看真实接入 Agent。演示 Demo 前点击“打开演示功能”，此时页面会同时展示 Demo 数据和真实接入 Agent。
+
 核心问题：
 
 ```text
@@ -40,6 +42,7 @@ http://localhost
 
 讲解要点：
 
+- 左侧演示功能开关支持在“真实接入配置”和“Demo + 真实接入”之间切换。
 - 总运行次数、成功率、平均评测分、高风险运行数等 8 个指标。
 - 指标卡片、风险趋势和 Agent 风险排行支持悬停查看含义。
 - 风险趋势进度条表示该风险等级运行次数占最高分组运行次数的比例，不表示平均分；每行会同时展示次数、百分比和独立平均分标签。
@@ -144,6 +147,7 @@ npm --prefix frontend run verify:overview
 npm --prefix frontend run verify:agents
 npm --prefix frontend run verify:reports
 npm --prefix frontend run verify:copilot
+npm --prefix frontend run verify:demo-mode
 ```
 
 后端与 SDK 验证：

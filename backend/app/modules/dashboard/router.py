@@ -9,5 +9,5 @@ router = APIRouter(tags=["dashboard"])
 
 
 @router.get("/dashboard/overview", response_model=DashboardOverviewResponse)
-def get_dashboard_overview(db: Session = Depends(get_db)) -> DashboardOverviewResponse:
-    return dashboard_overview_response(db)
+def get_dashboard_overview(include_demo: bool = True, db: Session = Depends(get_db)) -> DashboardOverviewResponse:
+    return dashboard_overview_response(db, include_demo=include_demo)

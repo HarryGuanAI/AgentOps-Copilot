@@ -1,4 +1,5 @@
 import { fetchJson } from "@/lib/api/client";
+import { demoModeQuery } from "@/lib/demo-mode";
 import type {
   DatasetCaseListResponse,
   DatasetListResponse,
@@ -7,8 +8,8 @@ import type {
   EvaluationJobListResponse
 } from "@/lib/types/evaluations";
 
-export async function getDatasets() {
-  return fetchJson<DatasetListResponse>("/v1/datasets?page_size=20", {
+export async function getDatasets({ includeDemo = true }: { includeDemo?: boolean } = {}) {
+  return fetchJson<DatasetListResponse>(`/v1/datasets?page_size=20&${demoModeQuery(includeDemo)}`, {
     cache: "no-store"
   });
 }
@@ -19,8 +20,8 @@ export async function getDatasetCases(datasetId: string) {
   });
 }
 
-export async function getEvaluationJobs() {
-  return fetchJson<EvaluationJobListResponse>("/v1/evaluation-jobs?page_size=20", {
+export async function getEvaluationJobs({ includeDemo = true }: { includeDemo?: boolean } = {}) {
+  return fetchJson<EvaluationJobListResponse>(`/v1/evaluation-jobs?page_size=20&${demoModeQuery(includeDemo)}`, {
     cache: "no-store"
   });
 }

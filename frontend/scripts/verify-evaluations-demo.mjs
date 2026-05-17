@@ -1,5 +1,6 @@
 const baseUrl = process.env.AGENTOPS_VERIFY_BASE_URL ?? "http://localhost";
 const apiBaseUrl = process.env.AGENTOPS_VERIFY_API_BASE_URL ?? `${baseUrl}/api/v1`;
+const demoCookie = "agentops-demo-mode=on";
 
 function assert(condition, message) {
   if (!condition) {
@@ -13,13 +14,21 @@ async function fetchJson(url) {
   return response.json();
 }
 
-async function fetchText(url) {
-  const response = await fetch(url);
+async function fetchText(url, init) {
+  const response = await fetch(url, init);
   assert(response.ok, `请求失败：${url} -> ${response.status}`);
   return response.text();
 }
 
-const pageHtml = (await fetchText(`${baseUrl}/evaluations`)).replace(/<!--.*?-->/g, "").replace(/\s+/g, " ");
+const pageHtml = (
+  await fetchText(`${baseUrl}/evaluations`, {
+    headers: {
+      Cookie: demoCookie
+    }
+  })
+)
+  .replace(/<!--.*?-->/g, "")
+  .replace(/\s+/g, " ");
 assert(pageHtml.includes("评测中心"), "Evaluations 页面缺少中文页面标题");
 assert(pageHtml.includes("数据集"), "Evaluations 页面缺少数据集区域");
 assert(pageHtml.includes("评测任务"), "Evaluations 页面缺少评测任务区域");

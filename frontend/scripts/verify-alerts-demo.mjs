@@ -1,5 +1,6 @@
 const baseUrl = process.env.AGENTOPS_VERIFY_BASE_URL ?? "http://localhost";
 const apiBaseUrl = process.env.AGENTOPS_VERIFY_API_BASE_URL ?? `${baseUrl}/api/v1`;
+const demoCookie = "agentops-demo-mode=on";
 
 function assert(condition, message) {
   if (!condition) {
@@ -13,13 +14,21 @@ async function fetchJson(url, init) {
   return response.json();
 }
 
-async function fetchText(url) {
-  const response = await fetch(url);
+async function fetchText(url, init) {
+  const response = await fetch(url, init);
   assert(response.ok, `请求失败：${url} -> ${response.status}`);
   return response.text();
 }
 
-const pageHtml = (await fetchText(`${baseUrl}/alerts`)).replace(/<!--.*?-->/g, "").replace(/\s+/g, " ");
+const pageHtml = (
+  await fetchText(`${baseUrl}/alerts`, {
+    headers: {
+      Cookie: demoCookie
+    }
+  })
+)
+  .replace(/<!--.*?-->/g, "")
+  .replace(/\s+/g, " ");
 assert(pageHtml.includes("告警中心"), "Alerts 页面缺少中文页面标题");
 assert(pageHtml.includes("待处理告警"), "Alerts 页面缺少中文待处理指标");
 assert(pageHtml.includes("紧急告警"), "Alerts 页面缺少中文紧急指标");

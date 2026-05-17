@@ -1,5 +1,6 @@
 const baseUrl = process.env.AGENTOPS_VERIFY_BASE_URL ?? "http://localhost";
 const apiBaseUrl = process.env.AGENTOPS_VERIFY_API_BASE_URL ?? `${baseUrl}/api/v1`;
+const demoCookie = "agentops-demo-mode=on";
 
 function assert(condition, message) {
   if (!condition) {
@@ -13,13 +14,21 @@ async function fetchJson(url) {
   return response.json();
 }
 
-async function fetchText(url) {
-  const response = await fetch(url);
+async function fetchText(url, init) {
+  const response = await fetch(url, init);
   assert(response.ok, `请求失败：${url} -> ${response.status}`);
   return response.text();
 }
 
-const pageHtml = (await fetchText(`${baseUrl}/overview`)).replace(/<!--.*?-->/g, "").replace(/\s+/g, " ");
+const pageHtml = (
+  await fetchText(`${baseUrl}/overview`, {
+    headers: {
+      Cookie: demoCookie
+    }
+  })
+)
+  .replace(/<!--.*?-->/g, "")
+  .replace(/\s+/g, " ");
 const overview = await fetchJson(`${apiBaseUrl}/dashboard/overview`);
 const maxRiskTrend = overview.risk_trends.reduce(
   (currentMax, item) => (item.run_count > currentMax.run_count ? item : currentMax),
@@ -35,10 +44,11 @@ const expectedExampleText = `例如${riskLabel(exampleTrend.risk_level)} ${examp
 const expectedTrendBadgeText = `${exampleTrend.run_count} / ${Math.max(maxRiskTrend.run_count, 1)}，约 ${examplePercent}%`;
 
 assert(pageHtml.includes("运行健康总览"), "Overview 页面缺少运行健康总览");
-assert(pageHtml.includes("当前范围（固定）"), "Overview 页面左侧缺少固定范围说明");
-assert(pageHtml.includes("当前看板使用固定 Demo 数据口径"), "Overview 页面缺少范围不可点击说明");
+assert(pageHtml.includes("演示功能已打开"), "Overview 页面左侧缺少演示功能打开说明");
+assert(pageHtml.includes("关闭演示功能"), "Overview 页面左侧缺少关闭演示功能按钮");
+assert(pageHtml.includes("Demo + 真实接入"), "Overview 页面缺少 Demo 与真实接入混合口径说明");
 assert(pageHtml.includes("控制台状态"), "Overview 页面缺少状态标签说明");
-assert(pageHtml.includes("总览已接入"), "Overview 页面缺少总览接入状态");
+assert(pageHtml.includes("演示与真实已接入"), "Overview 页面缺少总览接入状态");
 assert(pageHtml.includes("鼠标悬停可查看指标含义"), "Overview 页面缺少指标提示说明");
 assert(pageHtml.includes("当前筛选范围内记录的运行总量"), "Overview 页面缺少总运行数含义提示");
 assert(pageHtml.includes('data-layout="responsive-overview-metrics"'), "Overview 指标卡缺少自适应布局标记");

@@ -29,7 +29,7 @@ AgentOps Copilot 是一个面向企业 AI Agent 的可观测、自动评测与�
 - Python SDK 第一版接入能力，可用 `AgentOpsClient.from_env()`、`AgentOpsClient.trace()`、`trace.span()` 和 `AgentOpsLangGraphCallback` 采集 RAG / Workflow Agent 运行，并可配置常见敏感字段脱敏和超长字符串截断。
 - Phase 4 评测闭环，可在 Trace 上报后触发 `run_evaluation_pipeline`，默认使用规则评测，也可通过 `EVALUATOR_MODE=model_real` 接入真实 DeepSeek 评测模型，并提供 Dataset、Evaluation Job、样本级结果 API 与前端评测中心页面。
 - Phase 6 控制台闭环，提供 Dashboard、Agents、Alerts、Alert Rules 和 Reports API，并将 `/overview`、`/agents`、`/alerts` 和报告区域升级为真实数据页面。
-- Phase 7 成品化收尾，提供 `/copilot` 全屏诊断工作区、中文化工作台导航、总览指标悬停说明、风险趋势进度条口径说明与百分比标签、待处理事项优先级标识、可拖拽诊断助手侧栏、按页面变化的局部连续对话体验、部署指南、SDK 接入指南、Demo 演示脚本和页面级验证脚本。
+- Phase 7 成品化收尾，提供 `/copilot` 全屏诊断工作区、中文化工作台导航、全局演示功能开关、总览指标悬停说明、风险趋势进度条口径说明与百分比标签、待处理事项优先级标识、可拖拽诊断助手侧栏、按页面变化的局部连续对话体验、部署指南、SDK 接入指南、Demo 演示脚本和页面级验证脚本。
 
 已完成的设计文档：
 
@@ -131,6 +131,7 @@ POST  /api/v1/reports
 - Alerts API：支持按状态和严重级别查询，返回关联 Agent、Run 和规则摘要。
 - Alert Rules API：支持查看规则，并调整启用状态、阈值、时间窗口和默认严重级别。
 - Reports API：支持报告列表、Markdown 报告详情读取和报告保存。
+- 前端工作台：左侧提供“打开演示功能 / 关闭演示功能”开关，关闭时只展示真实接入 Agent、运行和配置入口；打开时展示 Demo 数据，并同时保留真实接入 Agent。
 - 前端 `/overview` 页面：展示核心指标、风险趋势、Agent 风险排行和最近异常；指标、趋势和排行支持悬停查看含义，指标区和主体分栏会随可用宽度自适应重排；风险趋势进度条按“当前风险等级运行次数 / 最高分组运行次数”归一化展示，并单独显示次数占比、百分比和平均分；最近异常可区分“需要处理”和“仅供观察”，并跳转到对应运行或告警处理页面。
 - 前端 `/agents` 页面：展示 Agent 健康矩阵、接入状态、当前版本、版本列表和健康摘要。
 - 前端 `/alerts` 页面：展示告警处理队列、规则阈值、处理摘要和关联报告。
@@ -145,6 +146,7 @@ POST  /api/v1/reports
 - `verify:evaluations` 可验证评测中心页面、Datasets API、Dataset Cases API、Evaluation Jobs API 和样本级结果 API。
 - `verify:alerts` 可验证告警中心页面、Alerts API、Alert Rules API、Reports API 和告警确认状态流转。
 - `verify:overview`、`verify:agents`、`verify:reports` 和 `verify:copilot` 可验证总览、Agent 管理、报告和诊断助手全屏页演示链路。
+- `verify:demo-mode` 可验证关闭演示时隐藏 Demo Agent、打开演示时 Demo 与真实接入 Agent 同时展示，以及 API 的 `include_demo=false` 过滤口径。
 - Copilot 后端已拆分 `context_builder`、`rule_diagnoser`、`model_diagnoser` 和 `orchestrator`，并支持在 `rule`、`model_fake` 与 `model_real` 三种诊断器之间切换；`model_fake` 已经过 prompt payload、fake client 和结构化结果校验链路，`model_real` 已接入 DeepSeek/OpenAI-compatible Chat Completions 客户端、超时、错误分类和手动验证脚本。
 - SDK 第一版已支持手动埋点、LangGraph callback 第一段、环境变量初始化、Span 输入输出记录、可配置敏感字段脱敏、可配置超长字符串截断、异常状态标记和失败不影响业务主流程的同步上报。
 - Phase 4 已支持 Trace 上报后的 Run 级规则评测、可选真实 DeepSeek Run 级模型评测、Dataset 回归评测、样本级结果查询和 Evaluations 页面；默认演示链路仍保持规则评测以避免外部模型依赖。
@@ -193,6 +195,7 @@ npm run verify:agents
 npm run verify:alerts
 npm run verify:reports
 npm run verify:copilot
+npm run verify:demo-mode
 ```
 
 验证 SDK 到 Ingestion API 的写入链路：

@@ -22,8 +22,13 @@ router = APIRouter(tags=["evaluations"])
 
 
 @router.get("/datasets", response_model=DatasetListResponse)
-def list_datasets(page: int = 1, page_size: int = 20, db: Session = Depends(get_db)) -> DatasetListResponse:
-    items, total = service.list_datasets(db, page=page, page_size=page_size)
+def list_datasets(
+    page: int = 1,
+    page_size: int = 20,
+    include_demo: bool = True,
+    db: Session = Depends(get_db),
+) -> DatasetListResponse:
+    items, total = service.list_datasets(db, page=page, page_size=page_size, include_demo=include_demo)
     return DatasetListResponse(
         items=[service.dataset_response(item) for item in items],
         total=total,
@@ -96,9 +101,10 @@ def create_dataset_case_from_run(
 def list_evaluation_jobs(
     page: int = 1,
     page_size: int = 20,
+    include_demo: bool = True,
     db: Session = Depends(get_db),
 ) -> EvaluationJobListResponse:
-    items, total = service.list_evaluation_jobs(db, page=page, page_size=page_size)
+    items, total = service.list_evaluation_jobs(db, page=page, page_size=page_size, include_demo=include_demo)
     return EvaluationJobListResponse(
         items=[service.job_response(db, item) for item in items],
         total=total,

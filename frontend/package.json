@@ -14,7 +14,8 @@
     "verify:overview": "node scripts/verify-overview-demo.mjs",
     "verify:agents": "node scripts/verify-agents-demo.mjs",
     "verify:reports": "node scripts/verify-reports-demo.mjs",
-    "verify:copilot": "node scripts/verify-copilot-demo.mjs"
+    "verify:copilot": "node scripts/verify-copilot-demo.mjs",
+    "verify:demo-mode": "node scripts/verify-demo-mode.mjs"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.51.1",
