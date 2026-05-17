@@ -3,7 +3,7 @@ from __future__ import annotations
 from hashlib import sha1
 from uuid import uuid4
 
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from app.modules.agents.models import Agent, AgentVersion
@@ -22,13 +22,13 @@ from app.modules.evaluations.schemas import (
     SummaryRef,
 )
 from app.modules.runs.models import Run, RunEvidence
-from app.shared.demo_scope import exclude_demo_records
+from app.shared.demo_scope import exclude_demo_agents, exclude_demo_records
 
 
 def list_datasets(session: Session, *, page: int, page_size: int, include_demo: bool = True) -> tuple[list[Dataset], int]:
     base = select(Dataset)
     if not include_demo:
-        base = base.where(exclude_demo_records(Dataset))
+        base = base.where(_exclude_test_dataset_records())
     statement = base.order_by(Dataset.created_at.desc())
     total = session.scalar(select(func.count()).select_from(base.subquery())) or 0
     items = list(session.scalars(statement.offset((page - 1) * page_size).limit(page_size)))
@@ -172,7 +172,19 @@ def create_evaluation_job(session: Session, payload: EvaluationJobCreateRequest)
 def list_evaluation_jobs(session: Session, *, page: int, page_size: int, include_demo: bool = True) -> tuple[list[EvaluationJob], int]:
     base = select(EvaluationJob)
     if not include_demo:
-        base = base.where(exclude_demo_records(EvaluationJob))
+        base = (
+            base.join(Dataset, EvaluationJob.dataset_id == Dataset.id)
+            .join(Agent, EvaluationJob.agent_id == Agent.id)
+            .where(
+                exclude_demo_records(EvaluationJob),
+                _exclude_test_dataset_records(),
+                exclude_demo_agents(Agent),
+                ~EvaluationJob.id.like("test_%"),
+                ~EvaluationJob.name.ilike("%Phase%"),
+                ~EvaluationJob.name.ilike("%Worker Dataset%"),
+                ~EvaluationJob.name.ilike("%WorkerDataset%"),
+            )
+        )
     statement = base.order_by(EvaluationJob.created_at.desc())
     total = session.scalar(select(func.count()).select_from(base.subquery())) or 0
     items = list(session.scalars(statement.offset((page - 1) * page_size).limit(page_size)))
@@ -308,3 +320,15 @@ def _stable_id(prefix: str, *parts: str) -> str:
     raw = ":".join(parts)
     suffix = sha1(raw.encode("utf-8")).hexdigest()[:24]
     return f"{prefix}_{suffix}"
+
+
+def _exclude_test_dataset_records():
+    metadata_source = Dataset.metadata_["source"].astext
+    return (
+        exclude_demo_records(Dataset)
+        & ~Dataset.id.like("test_%")
+        & ~Dataset.name.ilike("%Phase%")
+        & ~Dataset.name.ilike("%Worker Dataset%")
+        & ~Dataset.name.ilike("%WorkerDataset%")
+        & or_(metadata_source.is_(None), metadata_source.notin_(("demo", "test")))
+    )

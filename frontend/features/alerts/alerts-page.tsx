@@ -59,10 +59,24 @@ export function AlertsPage({
       </header>
 
       <div className="grid grid-cols-4 gap-3">
-        <Metric label="待处理告警" value={String(openAlerts.length)} icon={<BellRing className="h-4 w-4" />} description="状态仍为待处理的告警数量，代表需要运营或开发继续跟进的事项。" />
-        <Metric label="紧急告警" value={String(criticalAlerts.length)} icon={<AlertTriangle className="h-4 w-4" />} description="严重级别为紧急的告警数量，通常需要优先排查。" />
-        <Metric label="启用规则" value={String(enabledRules.length)} icon={<SlidersHorizontal className="h-4 w-4" />} description="当前正在生效的告警规则数量，决定系统会监控哪些风险指标。" />
+        <Metric label="待处理告警" value={String(openAlerts.length)} icon={<BellRing className="h-4 w-4" />} description="状态为 open 的告警数量，代表需要运营或开发继续跟进的事项。" />
+        <Metric label="紧急告警" value={String(criticalAlerts.length)} icon={<AlertTriangle className="h-4 w-4" />} description="严重级别为 critical 的告警数量，通常需要优先排查。" />
+        <Metric label="启用规则" value={String(enabledRules.length)} icon={<SlidersHorizontal className="h-4 w-4" />} description="当前正在运行的告警规则数量，决定系统会监控哪些风险指标。" />
         <Metric label="报告数量" value={String(reports.length)} icon={<FileText className="h-4 w-4" />} description="已生成的诊断或治理报告数量，用于沉淀处理结论。" />
+      </div>
+
+      <div
+        className="explainable-card rounded-lg border border-blue-200 bg-blue-50 p-4 text-sm leading-6 text-muted shadow-soft"
+        data-hint="这里解释告警与高风险运行的区别，避免把风险等级和处理事项混在一起。"
+      >
+        <p className="font-semibold text-ink">告警不是高风险本身。</p>
+        <p className="mt-1">
+          高风险运行是评测结果，表示某次 Run 的风险等级较高；告警是规则触发后的处理事项，通常由高风险、失败率、
+          幻觉风险、成本异常或延迟异常等条件生成，用来进入人工跟进队列。
+        </p>
+        <p className="mt-1">
+          待处理告警表示状态为 open；紧急告警表示严重级别为 critical；启用规则表示当前正在运行的告警规则。
+        </p>
       </div>
 
       <div className="grid grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] gap-5">

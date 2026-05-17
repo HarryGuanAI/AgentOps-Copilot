@@ -1,4 +1,5 @@
 import { Bot, CheckCircle2, FileText, History, Library, MessageSquareText, ShieldAlert, Sparkles } from "lucide-react";
+import Link from "next/link";
 import type { ReactNode } from "react";
 
 import type { CopilotActionSummary, CopilotMessageSummary, CopilotSessionSummary } from "@/lib/types/copilot";
@@ -13,14 +14,16 @@ const prompts = [
 
 export function CopilotWorkspacePage({
   sessions,
+  selectedSessionId,
   messages,
   actions
 }: {
   sessions: CopilotSessionSummary[];
+  selectedSessionId: string | null;
   messages: CopilotMessageSummary[];
   actions: CopilotActionSummary[];
 }) {
-  const selectedSession = sessions[0] ?? null;
+  const selectedSession = sessions.find((session) => session.id === selectedSessionId) ?? sessions[0] ?? null;
   const evidenceRefs = messages.flatMap((message) => message.evidence_refs ?? []);
 
   return (
@@ -41,14 +44,22 @@ export function CopilotWorkspacePage({
 
       <div className="grid grid-cols-[260px_minmax(0,1fr)_300px] gap-5">
         <aside className="space-y-4">
-          <PanelTitle icon={<History className="h-4 w-4" />} title="会话" />
+          <PanelTitle icon={<History className="h-4 w-4" />} title="历史会话" />
+          <p className="text-xs leading-5 text-muted">会话是历史诊断会话，点击任意会话可以切换中间对话内容。</p>
           <div
             className="explainable-card rounded-lg border border-line bg-white shadow-soft"
             data-hint="会话列表保存诊断助手围绕运行、评测或告警产生的连续对话。"
           >
             {sessions.length ? (
               sessions.map((session) => (
-                <article key={session.id} className="border-b border-line p-3 last:border-b-0">
+                <Link
+                  key={session.id}
+                  href={`/copilot?session_id=${session.id}`}
+                  data-role="copilot-session-link"
+                  className={`block border-b border-line p-3 transition hover:bg-blue-50 last:border-b-0 ${
+                    session.id === selectedSession?.id ? "bg-blue-50" : ""
+                  }`}
+                >
                   <div className="flex items-start justify-between gap-2">
                     <h2 className="min-w-0 truncate text-sm font-semibold" title={session.title}>
                       {session.title}
@@ -56,7 +67,7 @@ export function CopilotWorkspacePage({
                     <Badge>{session.pending_action_count} 个动作</Badge>
                   </div>
                   <p className="mt-2 line-clamp-2 text-xs text-muted">{session.last_message_preview ?? "暂无消息"}</p>
-                </article>
+                </Link>
               ))
             ) : (
               <p className="p-4 text-sm text-muted">暂无会话。可先在运行追踪页面诊断一条高风险运行。</p>
@@ -68,6 +79,7 @@ export function CopilotWorkspacePage({
             className="explainable-card rounded-lg border border-line bg-white p-3 shadow-soft"
             data-hint="提示词库提供常见诊断问题入口，帮助快速追问风险原因、证据缺口和下一步动作。"
           >
+            <p className="mb-3 text-xs leading-5 text-muted">提示词库是可复用的问题模板，用于快速发起常见诊断追问。</p>
             <div className="grid gap-2">
               {prompts.map((prompt) => (
                 <button
@@ -97,7 +109,7 @@ export function CopilotWorkspacePage({
                   </div>
                   <Badge>{selectedSession.message_count} 条消息</Badge>
                 </div>
-                <div className="mt-4 space-y-3">
+                <div data-role="copilot-message-scroll" className="mt-4 max-h-[560px] space-y-3 overflow-y-auto pr-2">
                   {messages.map((message) => (
                     <article key={message.id} className="rounded-lg border border-line bg-slate-50 p-3">
                       <div className="flex items-center gap-2 text-xs text-muted">
@@ -117,6 +129,7 @@ export function CopilotWorkspacePage({
 
         <aside className="space-y-4">
           <PanelTitle icon={<ShieldAlert className="h-4 w-4" />} title="证据与动作" />
+          <p className="text-xs leading-5 text-muted">证据与动作记录助手引用的依据和需要人工确认的操作。</p>
           <div
             className="explainable-card rounded-lg border border-line bg-white p-4 shadow-soft"
             data-hint="证据引用展示诊断回答所依据的运行证据、评测结论或告警上下文。"

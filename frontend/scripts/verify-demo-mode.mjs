@@ -74,4 +74,36 @@ assert(
   "关闭演示 Overview 不应返回 demo_ 最近事项"
 );
 
+const realDatasets = await fetchJson(`${apiBaseUrl}/datasets?include_demo=false&page_size=100`);
+assert(
+  realDatasets.items.every((item) => !isTestOrDemoRecord(item)),
+  "关闭演示 Datasets 不应返回 demo/test/Phase 测试数据集"
+);
+
+const realEvaluationJobs = await fetchJson(`${apiBaseUrl}/evaluation-jobs?include_demo=false&page_size=100`);
+assert(
+  realEvaluationJobs.items.every((item) => !isTestOrDemoRecord(item) && !isTestOrDemoRecord(item.dataset)),
+  "关闭演示 Evaluation Jobs 不应返回 demo/test/Phase 测试任务"
+);
+
+const realReports = await fetchJson(`${apiBaseUrl}/reports?include_demo=false&page_size=100`);
+assert(
+  realReports.items.every((item) => !isTestOrDemoRecord(item) && !String(item.title ?? "").includes("Phase")),
+  "关闭演示 Reports 不应返回 demo/test/Phase 测试报告"
+);
+
+function isTestOrDemoRecord(item) {
+  if (!item) {
+    return false;
+  }
+  const text = `${item.id ?? ""} ${item.name ?? ""} ${item.title ?? ""} ${item.description ?? ""}`;
+  return (
+    text.includes("demo_") ||
+    text.includes("test_") ||
+    text.includes("Phase") ||
+    item.metadata?.source === "test" ||
+    item.metadata?.source === "demo"
+  );
+}
+
 console.log("Demo mode verification passed.");

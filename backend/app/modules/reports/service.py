@@ -23,7 +23,13 @@ def list_reports(
 ) -> tuple[list[Report], int]:
     statement = select(Report)
     if not include_demo:
-        statement = statement.where(exclude_demo_records(Report))
+        statement = statement.where(
+            exclude_demo_records(Report),
+            ~Report.id.like("test_%"),
+            ~Report.title.ilike("%Phase%"),
+            ~Report.title.ilike("%Worker Dataset%"),
+            ~Report.title.ilike("%WorkerDataset%"),
+        )
     if report_type:
         statement = statement.where(Report.report_type == report_type)
 

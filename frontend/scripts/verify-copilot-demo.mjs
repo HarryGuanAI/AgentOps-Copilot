@@ -41,6 +41,11 @@ assert(pageHtml.includes("explainable-card"), "Copilot 页面缺少统一悬浮�
 assert(pageHtml.includes("data-hint="), "Copilot 页面缺少悬浮解释内容");
 assert(pageHtml.includes("提示词库"), "Copilot 页面缺少提示词库");
 assert(pageHtml.includes("证据与动作"), "Copilot 页面缺少证据与动作面板");
+assert(pageHtml.includes("历史会话"), "Copilot 页面缺少历史会话定义");
+assert(pageHtml.includes("data-role=\"copilot-session-link\""), "Copilot 页面缺少可点击历史会话入口");
+assert(pageHtml.includes("data-role=\"copilot-message-scroll\""), "Copilot 页面缺少对话区滚动容器");
+assert(pageHtml.includes("提示词库是可复用的问题模板"), "Copilot 页面缺少提示词库定义");
+assert(pageHtml.includes("证据与动作记录助手引用的依据和需要人工确认的操作"), "Copilot 页面缺少证据与动作定义");
 assert(pageHtml.includes("当前范围"), "Copilot 页面缺少中文范围说明");
 assert(pageHtml.includes("加入回归测试集"), "Copilot 页面缺少建议动作");
 assert(pageHtml.includes("650 元"), "Copilot 页面缺少核心无证据金额结论");

@@ -1298,6 +1298,8 @@ Trace 数据采用结构化字段 + JSONB 的混合设计：
 
 系统包含内置告警规则，并支持常用阈值配置。Celery Worker 会基于最近的运行记录和评测结果计算告警条件，并把告警记录保存到 PostgreSQL，供页面和 Copilot 分析使用。
 
+告警与高风险运行不是同一个概念。高风险运行来自 Evaluation 的风险等级；告警是规则引擎根据高风险、失败率、延迟、成本、引用缺失等条件生成的处理事项。`status=open` 表示待处理告警，`severity=critical` 表示紧急告警，启用规则表示该规则会参与后续检测。
+
 ## 报告
 
 报告由 Worker 或 Copilot 模型生成，格式为 Markdown。报告保存到 PostgreSQL，前端负责渲染和复制。PDF 导出不属于 MVP 范围。
@@ -1321,6 +1323,8 @@ MVP 支持 Demo 模式和简单管理员登录。完整 RBAC 不在第一版范�
 ## Demo 与真实数据
 
 系统默认支持 Demo 数据，也支持可选真实 Trace 接入。Demo 记录和真实记录需要通过环境、来源或 metadata 字段区分。
+
+关闭演示功能时，查询层会排除 Demo、历史测试、探针、SDK 验证和 Phase/WorkerDataset 测试评测数据。Agent、Run、Overview、Alerts、Datasets、Evaluation Jobs 和 Reports 都应使用同一真实视图口径，避免开发验证数据混入真实接入页面。
 
 ## 部署
 

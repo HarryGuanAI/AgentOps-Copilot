@@ -30,6 +30,7 @@ AgentOps Copilot 是一个面向企业 AI Agent 的可观测、自动评测与�
 - Phase 4 评测闭环，可在 Trace 上报后触发 `run_evaluation_pipeline`，默认使用规则评测，也可通过 `EVALUATOR_MODE=model_real` 接入真实 DeepSeek 评测模型；Dataset 评测任务完成后，Worker 会自动写入样本级结果、任务汇总和一份可下载的 Markdown 评测报告。
 - Phase 6 控制台闭环，提供 Dashboard、Agents、Alerts、Alert Rules 和 Reports API，并将 `/overview`、`/agents`、`/alerts` 和报告区域升级为真实数据页面。
 - Phase 7 成品化收尾，提供 `/copilot` 全屏诊断工作区、中文化工作台导航、全局演示功能开关、总览指标悬停说明、风险趋势进度条口径说明与百分比标签、待处理事项优先级标识、可拖拽诊断助手侧栏、按页面变化的局部连续对话体验、部署指南、SDK 接入指南、Demo 演示脚本和页面级验证脚本。
+- 真实接入视图会过滤 Demo、历史测试、探针和 Phase/WorkerDataset 测试评测数据，避免评测中心、报告区和 Agent 页面混入非真实业务记录。
 
 已完成的设计文档：
 
@@ -147,7 +148,7 @@ POST  /api/v1/reports
 - `verify:evaluations` 可验证评测中心页面、Datasets API、Dataset Cases API、Evaluation Jobs API 和样本级结果 API。
 - `verify:alerts` 可验证告警中心页面、Alerts API、Alert Rules API、Reports API 和告警确认状态流转。
 - `verify:overview`、`verify:agents`、`verify:reports` 和 `verify:copilot` 可验证总览、Agent 管理、报告和诊断助手全屏页演示链路。
-- `verify:demo-mode` 可验证关闭演示时隐藏 Demo Agent、打开演示时 Demo 与真实接入 Agent 同时展示，以及 API 的 `include_demo=false` 过滤口径。
+- `verify:demo-mode` 可验证关闭演示时隐藏 Demo Agent、历史测试 Agent、探针运行和 Phase/WorkerDataset 测试评测数据，打开演示时 Demo 与真实接入 Agent 同时展示，以及 API 的 `include_demo=false` 过滤口径。
 - Copilot 后端已拆分 `context_builder`、`rule_diagnoser`、`model_diagnoser` 和 `orchestrator`，并支持在 `rule`、`model_fake` 与 `model_real` 三种诊断器之间切换；`model_fake` 已经过 prompt payload、fake client 和结构化结果校验链路，`model_real` 已接入 DeepSeek/OpenAI-compatible Chat Completions 客户端、超时、错误分类和手动验证脚本。
 - SDK 第一版已支持手动埋点、LangGraph callback 第一段、环境变量初始化、Span 输入输出记录、可配置敏感字段脱敏、可配置超长字符串截断、异常状态标记和失败不影响业务主流程的同步上报。
 - Phase 4 已支持 Trace 上报后的 Run 级规则评测、可选真实 DeepSeek Run 级模型评测、Dataset 回归评测、样本级结果查询和 Evaluations 页面；默认演示链路仍保持规则评测以避免外部模型依赖。
@@ -288,5 +289,7 @@ docker compose exec backend python scripts/seed_demo_data.py --reset-demo
 - Agent 版本来自 Trace 上报的 `agent_version`，结合 `prompt_hash` 区分同一 Agent 的模型、Prompt 或配置版本；业务 Agent 升级后应随 Trace 上报新的版本。
 - `/overview` 和 `/agents` 中高风险为 0 的 Agent 使用“无高风险运行”的中性表达，不再用绿色 `高风险 0`，避免把“无风险项”误解为一个绿色风险标签。
 - Copilot 规则诊断器已按 Agent 类型区分诊断口径：RAG 关注 retrieval、citation 和 evidence，Workflow 关注 workflow_node、tool_call、approval 和 checkpoint。
+- 告警中心中的“待处理告警”表示 `status=open` 的处理事项，“紧急告警”表示 `severity=critical` 的事项，“启用规则”表示当前正在运行的告警规则。告警不是高风险本身，而是由高风险、失败率、延迟、成本或引用缺失等规则条件触发的治理队列。
+- 诊断助手工作区中的会话是历史诊断会话，可点击切换；提示词库是可复用问题模板；证据与动作面板记录助手回答引用的依据和需要人工确认的操作。
 
 新窗口接手时可直接阅读 [交接提示词](docs/handoff-next-window.md)，其中包含当前状态、验证命令和后续优化方向。

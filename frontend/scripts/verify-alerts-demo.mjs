@@ -34,7 +34,14 @@ assert(pageHtml.includes("explainable-card"), "Alerts 页面缺少统一悬浮�
 assert(pageHtml.includes("data-hint="), "Alerts 页面缺少悬浮解释内容");
 assert(pageHtml.includes("待处理告警"), "Alerts 页面缺少中文待处理指标");
 assert(pageHtml.includes("紧急告警"), "Alerts 页面缺少中文紧急指标");
+assert(pageHtml.includes("启用规则"), "Alerts 页面缺少启用规则指标");
 assert(pageHtml.includes("报告数量"), "Alerts 页面缺少中文报告指标");
+assert(pageHtml.includes("告警不是高风险本身"), "Alerts 页面缺少告警与高风险关系说明");
+assert(pageHtml.includes("高风险运行是评测结果"), "Alerts 页面缺少高风险运行定义");
+assert(pageHtml.includes("告警是规则触发后的处理事项"), "Alerts 页面缺少告警定义");
+assert(pageHtml.includes("状态为 open"), "Alerts 页面缺少待处理告警状态解释");
+assert(pageHtml.includes("严重级别为 critical"), "Alerts 页面缺少紧急告警级别解释");
+assert(pageHtml.includes("当前正在运行的告警规则"), "Alerts 页面缺少启用规则解释");
 assert(pageHtml.includes("告警处理队列"), "Alerts 页面缺少告警处理队列");
 assert(pageHtml.includes("规则阈值"), "Alerts 页面缺少规则阈值区域");
 assert(pageHtml.includes("RAG 高幻觉风险比例升高"), "Alerts 页面缺少核心告警");
