@@ -290,7 +290,7 @@ GET /api/v1/runs/{run_id}/evaluation
 - Docker Compose 一键启动成功。
 - E2E 跑通第一条 RAG 幻觉风险演示流。
 - 文档能指导用户启动项目、查看 Demo、接入 SDK。
-- GitHub 仓库没有私有笔记或本地复盘内容。
+- GitHub 仓库不包含本地环境文件、真实密钥或生产敏感配置。
 
 演示价值：
 

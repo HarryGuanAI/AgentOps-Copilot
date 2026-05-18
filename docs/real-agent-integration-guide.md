@@ -135,9 +135,9 @@ RAG 输出中可以记录 evidence/citation 的结构化摘要，但不要上报
 9. 打开演示功能，确认 Demo 和真实 Agent 同时展示。
 10. 临时停止或隔离 AgentOps，确认 AgentOps 不可用时业务仍正常返回，日志只记录上报失败。
 
-## 协作提示词基线
+## 跨项目接入信息清单
 
-给外部项目接入窗口的提示词应包含：
+业务 Agent 接入 AgentOps Copilot 时，建议在项目文档中明确以下信息：
 
 - 项目路径、AgentOps Copilot 路径、AgentOps 本地地址和 Docker endpoint 写法。
 - Agent 名称、`agent_type`、`environment`、`agent_version`、`integration_type`。
@@ -148,7 +148,7 @@ RAG 输出中可以记录 evidence/citation 的结构化摘要，但不要上报
 - 敏感字段脱敏、超长字段截断、上报失败不影响业务的安全要求。
 - 页面验证目标：`/agents`、`/runs`、`/overview`、演示功能开关。
 
-公开文档和代码注释应保持中文、专业、开源口吻，不写入私有背景信息或真实密钥。
+公开文档和代码注释应保持中文、专业、开源口吻，不写入真实密钥、账号密码或生产环境敏感配置。
 
 ## 跨项目文档维护规则
 
@@ -166,13 +166,7 @@ RAG 输出中可以记录 evidence/citation 的结构化摘要，但不要上报
 - Evaluation、Evidence、告警和诊断助手的展示口径。
 - `/agents`、`/runs`、`/overview`、`/evaluations` 的真实接入验证步骤。
 
-私人进度、复盘和交接提示词只写入各项目被 `.gitignore` 忽略的本地笔记目录或规划文件：
-
-- AgentOps Copilot：`task_plan.md`、`findings.md`、`progress.md`、`.private/`。
-- Enterprise RAG Assistant：`private_notes/`。
-- 企业采购申请与审批 Agent：`task_plan.md`、`findings.md`、`progress.md`、`private_notes/`。
-
-公开文档不得包含真实密钥、真实账号密码、个人背景材料、个人复盘或仅面向本地演示的敏感说明。需要给后续窗口的接手提示词，应优先写入私人笔记；公开文档只保留可复用、专业、开源口吻的技术说明。
+公开文档不得包含真实密钥、真实账号密码、生产环境敏感配置或仅面向本地环境的说明。接入说明应只保留可复用、专业、开源口吻的技术内容。
 
 ## 评测、诊断和版本口径
 
